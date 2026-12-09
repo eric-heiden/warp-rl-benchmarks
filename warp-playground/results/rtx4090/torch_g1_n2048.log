@@ -1,0 +1,1170 @@
+I1117 12:01:28.586354 140068418479936 train.py:205] Training with: device=cuda:0, seed=0, local_rank=0, rank=0
+I1117 12:01:28.586748 140068418479936 train.py:216] Agent config:
+{
+  "seed": 42,
+  "nworld": 4096,
+  "max_iterations": 30000,
+  "num_steps_per_env": 24,
+  "obs_groups": {
+    "actor": [
+      "policy"
+    ],
+    "critic": [
+      "critic"
+    ]
+  },
+  "clip_actions": null,
+  "save_interval": 500,
+  "experiment_name": "RslRl-Experiment",
+  "run_name": "",
+  "logger": "tensorboard",
+  "resume": false,
+  "load_run": ".*",
+  "load_checkpoint": "model_.*.pt",
+  "torch_compile_mode": null,
+  "class_name": "OnPolicyRunner",
+  "actor": {
+    "class_name": "MLPModel",
+    "hidden_dims": [
+      512,
+      256,
+      128
+    ],
+    "activation": "elu",
+    "obs_normalization": true,
+    "distribution_cfg": {
+      "class_name": "GaussianDistribution",
+      "init_std": 1.0,
+      "std_type": "scalar"
+    }
+  },
+  "critic": {
+    "class_name": "MLPModel",
+    "hidden_dims": [
+      512,
+      256,
+      128
+    ],
+    "activation": "elu",
+    "obs_normalization": true,
+    "distribution_cfg": null
+  },
+  "algorithm": {
+    "class_name": "PPO",
+    "num_learning_epochs": 5,
+    "num_mini_batches": 4,
+    "learning_rate": 0.001,
+    "schedule": "adaptive",
+    "gamma": 0.99,
+    "lam": 0.95,
+    "entropy_coef": 0.005,
+    "desired_kl": 0.01,
+    "max_grad_norm": 1.0,
+    "value_loss_coef": 1.0,
+    "use_clipped_value_loss": true,
+    "clip_param": 0.2,
+    "normalize_advantage_per_mini_batch": false
+  },
+  "vecenv_wrapper_cfg": {
+    "is_finite_horizon": false
+  }
+}
+I1117 12:01:31.462942 140068418479936 train.py:250] Logging locally to <repo>/warp-playground/results/rtx4090/logs_torch_g1_n2048
+I1117 12:01:31.474326 140068418479936 train.py:284] Logged hparams to TensorBoard dir <repo>/warp-playground/results/rtx4090/logs_torch_g1_n2048
+Warp 1.20.0.dev0 initialized:
+   CUDA Toolkit 12.8, Driver 13.4
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.20.0.dev0
+Module mujoco_warp._src.set_const 3102572 load on device 'cuda:0' took 2.14 ms  (cached)
+Module mujoco_warp._src.smooth d9af302 load on device 'cuda:0' took 2.86 ms  (cached)
+Module _tile_cholesky_factorize_block__locals__kernel_1a2b7cc0 d507f73 load on device 'cuda:0' took 46.12 ms  (cached)
+Module _transmission__locals__kernel_14865284 1486528 load on device 'cuda:0' took 1.16 ms  (cached)
+Module _tile_cholesky_solve_block__locals__kernel_eb848a14 e1afa9e load on device 'cuda:0' took 49.51 ms  (cached)
+Module _nxn_broadphase__locals__kernel_634c7747 634c774 load on device 'cuda:0' took 3.94 ms  (cached)
+Module _nxn_broadphase__locals__kernel_634c7747 197edb7 load on device 'cuda:0' took 1.90 ms  (cached)
+Module _primitive_narrowphase__locals__primitive_narrowphase_f5b4a4d6 f5b4a4d load on device 'cuda:0' took 1.44 ms  (cached)
+Module mujoco_warp._src.constraint 0c3cd02 load on device 'cuda:0' took 0.92 ms  (cached)
+Module _friction_dof__locals__kernel_72e7df66 72e7df6 load on device 'cuda:0' took 1.04 ms  (cached)
+Module _limit_slide_hinge__locals__kernel_1513e0eb 1513e0e load on device 'cuda:0' took 1.18 ms  (cached)
+Module _efc_contact_init__locals__kernel_11721d89 11721d8 load on device 'cuda:0' took 1.07 ms  (cached)
+Module _efc_contact_jac_sparse__locals__kernel_97184150 9718415 load on device 'cuda:0' took 1.14 ms  (cached)
+Module _efc_contact_update__locals__kernel_991c62c3 991c62c load on device 'cuda:0' took 1.42 ms  (cached)
+Module _efc_nnz_overflow__locals__kernel_20400240 2040024 load on device 'cuda:0' took 0.91 ms  (cached)
+Module mujoco_warp._src.sensor 6e8f9b5 load on device 'cuda:0' took 2.81 ms  (cached)
+Module mujoco_warp._src.forward 12fda15 load on device 'cuda:0' took 4.17 ms  (cached)
+Module mujoco_warp._src.passive 4998e00 load on device 'cuda:0' took 1.77 ms  (cached)
+Module _gravity_force__locals__kernel_25beb6b7 25beb6b load on device 'cuda:0' took 1.15 ms  (cached)
+Module _qfrc_passive_kernel__locals__kernel_6321cc4a 6321cc4 load on device 'cuda:0' took 0.99 ms  (cached)
+Module _qfrc_actuator__locals__kernel_9810a69b 9810a69 load on device 'cuda:0' took 0.96 ms  (cached)
+Module _qfrc_smooth__locals__kernel_b541c71d b541c71 load on device 'cuda:0' took 0.96 ms  (cached)
+Module mujoco_warp._src.support 473d9c3 load on device 'cuda:0' took 0.94 ms  (cached)
+Module _tile_cholesky_factorize_solve_block__locals__kernel_ff844c41 bc427fb load on device 'cuda:0' took 73.15 ms  (cached)
+Module _solve_init_dof__locals__kernel_11168bf0 11168bf load on device 'cuda:0' took 1.02 ms  (cached)
+Module mujoco_warp._src.solver 91a0fd4 load on device 'cuda:0' took 1.21 ms  (cached)
+Module _solve_init_jaref_kernel__locals__kernel_e008c3ef e008c3e load on device 'cuda:0' took 0.96 ms  (cached)
+Module mul_m_kernel__locals___mul_m_25eef2c5 25eef2c load on device 'cuda:0' took 1.00 ms  (cached)
+Module _update_constraint_efc__locals__kernel_e6c1e89e e6c1e89 load on device 'cuda:0' took 1.07 ms  (cached)
+Module _update_constraint_init_qfrc_constraint_sparse__locals__kernel_2630602d 2630602 load on device 'cuda:0' took 0.96 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_04afffaf 04afffa load on device 'cuda:0' took 0.84 ms  (cached)
+Module _update_gradient_grad__locals__kernel_c8a2a32d c8a2a32 load on device 'cuda:0' took 0.89 ms  (cached)
+Module _update_gradient_init_h_sparse__locals__kernel_c9933f53 c9933f5 load on device 'cuda:0' took 0.84 ms  (cached)
+Module _JTDACJ_sparse__locals__kernel_9c768ff7 9c768ff load on device 'cuda:0' took 1.11 ms  (cached)
+Module _update_gradient_cholesky_blocked__locals__kernel_d287e738 dd05c79 load on device 'cuda:0' took 148.73 ms  (cached)
+Module _linesearch_jv_fused_kernel__locals__kernel_31074adb 31074ad load on device 'cuda:0' took 1.40 ms  (cached)
+Module _linesearch_iterative_kernel__locals__kernel_c9d1e052 d89e2cd load on device 'cuda:0' took 1.40 ms  (cached)
+Module _update_constraint_efc__locals__kernel_4d0d34be 4d0d34b load on device 'cuda:0' took 1.03 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_d3dfcec8 d3dfcec load on device 'cuda:0' took 1.02 ms  (cached)
+Module _update_gradient_grad__locals__kernel_254a52d3 254a52d load on device 'cuda:0' took 0.78 ms  (cached)
+Module _update_gradient_h_incremental_sparse__locals__kernel_b279e877 b279e87 load on device 'cuda:0' took 0.85 ms  (cached)
+Module _update_gradient_cholesky_blocked_skip_unchanged__locals__kernel_b1f9df58 bfa3dab load on device 'cuda:0' took 159.24 ms  (cached)
+Module _solve_done__locals__kernel_cb7fd325 cb7fd32 load on device 'cuda:0' took 1.48 ms  (cached)
+Module _cfrc_ext_contact__locals__kernel_82d7cc8b 82d7cc8 load on device 'cuda:0' took 0.98 ms  (cached)
+Module _contact_match_builder__locals___contact_match_fcab9895 fcab989 load on device 'cuda:0' took 0.94 ms  (cached)
+Module _contact_sort__locals__contact_sort_efaa31b6 3b30c5a load on device 'cuda:0' took 0.97 ms  (cached)
+Module mujoco_warp._src.derivative df2d9bb load on device 'cuda:0' took 2.00 ms  (cached)
+Module _qderiv_actuator_passive_actuation_sparse__locals__kernel_ca97b295 ca97b29 load on device 'cuda:0' took 1.28 ms  (cached)
+Module _next_time_builder__locals___next_time_a10013b5 a10013b load on device 'cuda:0' took 1.45 ms  (cached)
+Module reset_data__locals__reset_xfrc_applied_fc77d83a fc77d83 load on device 'cuda:0' took 0.98 ms  (cached)
+Module reset_data__locals__reset_M_ff3376e4 ff3376e load on device 'cuda:0' took 0.93 ms  (cached)
+Module reset_data__locals__reset_mocap_17ea44c5 17ea44c load on device 'cuda:0' took 0.74 ms  (cached)
+Module reset_data__locals__reset_contact_9d025efc 9d025ef load on device 'cuda:0' took 0.74 ms  (cached)
+Module reset_data__locals__reset_sleep_97440df3 97440df load on device 'cuda:0' took 0.72 ms  (cached)
+Module reset_data__locals__reset_nworld_bb81cca0 bb81cca load on device 'cuda:0' took 0.80 ms  (cached)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['policy']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=160, out_features=512, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=512, out_features=256, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=256, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=29, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (mlp): MLP(
+    (0): Linear(in_features=286, out_features=512, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=512, out_features=256, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=256, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=1, bias=True)
+  )
+)
+################################################################################
+[1m                            Learning iteration 0/15                             [0m 
+
+                            Total steps: 49152 
+                       Steps per second: 34607 
+                        Collection time: 1.172s 
+                          Learning time: 0.248s 
+                        Mean value loss: 1.1831
+                    Mean surrogate loss: -0.0089
+                      Mean entropy loss: 41.1382
+                            Mean reward: -1.94
+                    Mean episode length: 11.56
+                        Mean action std: 1.00
+     reward_step/motion_global_root_pos: 0.9057
+        Metrics/motion/sampling_entropy: 0.9587
+          reward_episode/action_rate_l2: 426.2337
+reward_episode/weighted/motion_body_ang_vel: 0.0007
+    reward_step/weighted/action_rate_l2: -0.1098
+        reward_step/motion_body_ang_vel: 0.0070
+  reward_episode/motion_global_root_ori: 4.6961
+     reward_episode/motion_body_lin_vel: 1.8875
+         Metrics/motion/error_joint_pos: 2.3746
+     reward_step/motion_global_root_ori: 0.5745
+        Metrics/motion/error_anchor_pos: 0.0938
+       reward_step/weighted/joint_limit: -0.0050
+        reward_step/motion_body_lin_vel: 0.2786
+            reward_step/self_collisions: 0.3924
+            reward_step/motion_body_pos: 0.8691
+   reward_step/weighted/motion_body_pos: 0.0174
+         reward_episode/self_collisions: 2.7600
+    Metrics/motion/error_anchor_lin_vel: 0.7764
+reward_step/weighted/motion_global_root_ori: 0.0057
+             reward_episode/joint_limit: 0.1941
+reward_episode/weighted/motion_body_pos: 0.1361
+reward_episode/weighted/motion_global_root_ori: 0.0470
+      Metrics/motion/sampling_top1_prob: 0.0220
+             reward_step/action_rate_l2: 54.8758
+          Metrics/motion/error_body_pos: 0.1189
+      Metrics/motion/error_body_lin_vel: 1.2400
+         reward_episode/motion_body_ori: 1.8452
+          Metrics/motion/error_body_rot: 0.6992
+    reward_episode/weighted/joint_limit: -0.0388
+         reward_episode/motion_body_pos: 6.8035
+       Metrics/motion/sampling_top1_bin: 0.4522
+reward_episode/weighted/motion_global_root_pos: 0.0718
+reward_episode/weighted/motion_body_lin_vel: 0.0378
+   reward_step/weighted/motion_body_ori: 0.0046
+   reward_step/weighted/self_collisions: -0.0785
+reward_episode/weighted/self_collisions: -0.5520
+reward_step/weighted/motion_body_lin_vel: 0.0056
+            reward_step/motion_body_ori: 0.2286
+    Metrics/motion/error_anchor_ang_vel: 3.7953
+reward_step/weighted/motion_global_root_pos: 0.0091
+     reward_episode/motion_body_ang_vel: 0.0352
+      Metrics/motion/error_body_ang_vel: 8.2189
+         Metrics/motion/error_joint_vel: 28.9783
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -0.8525
+        Metrics/motion/error_anchor_rot: 0.3856
+  reward_episode/motion_global_root_pos: 7.1825
+reward_episode/weighted/motion_body_ori: 0.0369
+                reward_step/joint_limit: 0.0252
+--------------------------------------------------------------------------------
+                         Iteration time: 1.42s
+                           Time elapsed: 0:00:01
+                                    ETA: 0:00:19
+
+################################################################################
+[1m                            Learning iteration 1/15                             [0m 
+
+                            Total steps: 98304 
+                       Steps per second: 55897 
+                        Collection time: 0.752s 
+                          Learning time: 0.128s 
+                        Mean value loss: 0.8129
+                    Mean surrogate loss: -0.0119
+                      Mean entropy loss: 41.1274
+                            Mean reward: -1.33
+                    Mean episode length: 10.01
+                        Mean action std: 1.00
+     reward_step/motion_global_root_pos: 0.8713
+        Metrics/motion/sampling_entropy: 0.9677
+          reward_episode/action_rate_l2: 568.5334
+reward_episode/weighted/motion_body_ang_vel: 0.0014
+    reward_step/weighted/action_rate_l2: -0.1103
+        reward_step/motion_body_ang_vel: 0.0061
+  reward_episode/motion_global_root_ori: 5.4186
+     reward_episode/motion_body_lin_vel: 2.6772
+         Metrics/motion/error_joint_pos: 2.4733
+     reward_step/motion_global_root_ori: 0.5341
+        Metrics/motion/error_anchor_pos: 0.1200
+       reward_step/weighted/joint_limit: -0.0054
+        reward_step/motion_body_lin_vel: 0.2561
+            reward_step/self_collisions: 0.3608
+            reward_step/motion_body_pos: 0.8399
+   reward_step/weighted/motion_body_pos: 0.0168
+         reward_episode/self_collisions: 4.0016
+    Metrics/motion/error_anchor_lin_vel: 0.8466
+reward_step/weighted/motion_global_root_ori: 0.0053
+             reward_episode/joint_limit: 0.2796
+reward_episode/weighted/motion_body_pos: 0.1727
+reward_episode/weighted/motion_global_root_ori: 0.0542
+      Metrics/motion/sampling_top1_prob: 0.0207
+             reward_step/action_rate_l2: 55.1424
+          Metrics/motion/error_body_pos: 0.1379
+      Metrics/motion/error_body_lin_vel: 1.2835
+         reward_episode/motion_body_ori: 2.0101
+          Metrics/motion/error_body_rot: 0.7604
+    reward_episode/weighted/joint_limit: -0.0559
+         reward_episode/motion_body_pos: 8.6349
+       Metrics/motion/sampling_top1_bin: 0.5066
+reward_episode/weighted/motion_global_root_pos: 0.0896
+reward_episode/weighted/motion_body_lin_vel: 0.0535
+   reward_step/weighted/motion_body_ori: 0.0040
+   reward_step/weighted/self_collisions: -0.0722
+reward_episode/weighted/self_collisions: -0.8003
+reward_step/weighted/motion_body_lin_vel: 0.0051
+            reward_step/motion_body_ori: 0.1977
+    Metrics/motion/error_anchor_ang_vel: 3.8339
+reward_step/weighted/motion_global_root_pos: 0.0087
+     reward_episode/motion_body_ang_vel: 0.0690
+      Metrics/motion/error_body_ang_vel: 8.1235
+         Metrics/motion/error_joint_vel: 28.2929
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.1371
+        Metrics/motion/error_anchor_rot: 0.4508
+  reward_episode/motion_global_root_pos: 8.9597
+reward_episode/weighted/motion_body_ori: 0.0402
+                reward_step/joint_limit: 0.0272
+--------------------------------------------------------------------------------
+                         Iteration time: 0.88s
+                           Time elapsed: 0:00:02
+                                    ETA: 0:00:14
+
+################################################################################
+[1m                            Learning iteration 2/15                             [0m 
+
+                            Total steps: 147456 
+                       Steps per second: 50311 
+                        Collection time: 0.845s 
+                          Learning time: 0.132s 
+                        Mean value loss: 0.6021
+                    Mean surrogate loss: -0.0133
+                      Mean entropy loss: 41.0975
+                            Mean reward: -1.59
+                    Mean episode length: 11.48
+                        Mean action std: 1.00
+     reward_step/motion_global_root_pos: 0.8757
+        Metrics/motion/sampling_entropy: 0.9673
+          reward_episode/action_rate_l2: 557.8209
+reward_episode/weighted/motion_body_ang_vel: 0.0013
+    reward_step/weighted/action_rate_l2: -0.1096
+        reward_step/motion_body_ang_vel: 0.0061
+  reward_episode/motion_global_root_ori: 5.4437
+     reward_episode/motion_body_lin_vel: 2.6240
+         Metrics/motion/error_joint_pos: 2.4793
+     reward_step/motion_global_root_ori: 0.5382
+        Metrics/motion/error_anchor_pos: 0.1174
+       reward_step/weighted/joint_limit: -0.0054
+        reward_step/motion_body_lin_vel: 0.2549
+            reward_step/self_collisions: 0.3184
+            reward_step/motion_body_pos: 0.8418
+   reward_step/weighted/motion_body_pos: 0.0168
+         reward_episode/self_collisions: 3.3039
+    Metrics/motion/error_anchor_lin_vel: 0.8325
+reward_step/weighted/motion_global_root_ori: 0.0054
+             reward_episode/joint_limit: 0.2733
+reward_episode/weighted/motion_body_pos: 0.1709
+reward_episode/weighted/motion_global_root_ori: 0.0544
+      Metrics/motion/sampling_top1_prob: 0.0217
+             reward_step/action_rate_l2: 54.8125
+          Metrics/motion/error_body_pos: 0.1365
+      Metrics/motion/error_body_lin_vel: 1.2855
+         reward_episode/motion_body_ori: 2.0047
+          Metrics/motion/error_body_rot: 0.7596
+    reward_episode/weighted/joint_limit: -0.0547
+         reward_episode/motion_body_pos: 8.5434
+       Metrics/motion/sampling_top1_bin: 0.6525
+reward_episode/weighted/motion_global_root_pos: 0.0888
+reward_episode/weighted/motion_body_lin_vel: 0.0525
+   reward_step/weighted/motion_body_ori: 0.0040
+   reward_step/weighted/self_collisions: -0.0637
+reward_episode/weighted/self_collisions: -0.6608
+reward_step/weighted/motion_body_lin_vel: 0.0051
+            reward_step/motion_body_ori: 0.1993
+    Metrics/motion/error_anchor_ang_vel: 3.8304
+reward_step/weighted/motion_global_root_pos: 0.0088
+     reward_episode/motion_body_ang_vel: 0.0639
+      Metrics/motion/error_body_ang_vel: 8.1691
+         Metrics/motion/error_joint_vel: 28.4160
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.1156
+        Metrics/motion/error_anchor_rot: 0.4414
+  reward_episode/motion_global_root_pos: 8.8819
+reward_episode/weighted/motion_body_ori: 0.0401
+                reward_step/joint_limit: 0.0269
+--------------------------------------------------------------------------------
+                         Iteration time: 0.98s
+                           Time elapsed: 0:00:03
+                                    ETA: 0:00:13
+
+################################################################################
+[1m                            Learning iteration 3/15                             [0m 
+
+                            Total steps: 196608 
+                       Steps per second: 53218 
+                        Collection time: 0.770s 
+                          Learning time: 0.153s 
+                        Mean value loss: 0.5121
+                    Mean surrogate loss: -0.0131
+                      Mean entropy loss: 41.0608
+                            Mean reward: -1.39
+                    Mean episode length: 10.59
+                        Mean action std: 1.00
+     reward_step/motion_global_root_pos: 0.8792
+        Metrics/motion/sampling_entropy: 0.9667
+          reward_episode/action_rate_l2: 536.3678
+reward_episode/weighted/motion_body_ang_vel: 0.0012
+    reward_step/weighted/action_rate_l2: -0.1091
+        reward_step/motion_body_ang_vel: 0.0062
+  reward_episode/motion_global_root_ori: 5.2897
+     reward_episode/motion_body_lin_vel: 2.4758
+         Metrics/motion/error_joint_pos: 2.4907
+     reward_step/motion_global_root_ori: 0.5353
+        Metrics/motion/error_anchor_pos: 0.1161
+       reward_step/weighted/joint_limit: -0.0054
+        reward_step/motion_body_lin_vel: 0.2528
+            reward_step/self_collisions: 0.2864
+            reward_step/motion_body_pos: 0.8434
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 2.9114
+    Metrics/motion/error_anchor_lin_vel: 0.8355
+reward_step/weighted/motion_global_root_ori: 0.0054
+             reward_episode/joint_limit: 0.2676
+reward_episode/weighted/motion_body_pos: 0.1661
+reward_episode/weighted/motion_global_root_ori: 0.0529
+      Metrics/motion/sampling_top1_prob: 0.0223
+             reward_step/action_rate_l2: 54.5565
+          Metrics/motion/error_body_pos: 0.1356
+      Metrics/motion/error_body_lin_vel: 1.2857
+         reward_episode/motion_body_ori: 1.9707
+          Metrics/motion/error_body_rot: 0.7608
+    reward_episode/weighted/joint_limit: -0.0535
+         reward_episode/motion_body_pos: 8.3051
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0864
+reward_episode/weighted/motion_body_lin_vel: 0.0495
+   reward_step/weighted/motion_body_ori: 0.0040
+   reward_step/weighted/self_collisions: -0.0573
+reward_episode/weighted/self_collisions: -0.5823
+reward_step/weighted/motion_body_lin_vel: 0.0051
+            reward_step/motion_body_ori: 0.1976
+    Metrics/motion/error_anchor_ang_vel: 3.7995
+reward_step/weighted/motion_global_root_pos: 0.0088
+     reward_episode/motion_body_ang_vel: 0.0600
+      Metrics/motion/error_body_ang_vel: 8.1470
+         Metrics/motion/error_joint_vel: 28.3406
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.0727
+        Metrics/motion/error_anchor_rot: 0.4396
+  reward_episode/motion_global_root_pos: 8.6358
+reward_episode/weighted/motion_body_ori: 0.0394
+                reward_step/joint_limit: 0.0271
+--------------------------------------------------------------------------------
+                         Iteration time: 0.92s
+                           Time elapsed: 0:00:04
+                                    ETA: 0:00:11
+
+################################################################################
+[1m                            Learning iteration 4/15                             [0m 
+
+                            Total steps: 245760 
+                       Steps per second: 52458 
+                        Collection time: 0.784s 
+                          Learning time: 0.153s 
+                        Mean value loss: 0.4447
+                    Mean surrogate loss: -0.0124
+                      Mean entropy loss: 41.0282
+                            Mean reward: -1.22
+                    Mean episode length: 10.01
+                        Mean action std: 1.00
+     reward_step/motion_global_root_pos: 0.8793
+        Metrics/motion/sampling_entropy: 0.9656
+          reward_episode/action_rate_l2: 546.4252
+reward_episode/weighted/motion_body_ang_vel: 0.0012
+    reward_step/weighted/action_rate_l2: -0.1089
+        reward_step/motion_body_ang_vel: 0.0057
+  reward_episode/motion_global_root_ori: 5.3399
+     reward_episode/motion_body_lin_vel: 2.5381
+         Metrics/motion/error_joint_pos: 2.4816
+     reward_step/motion_global_root_ori: 0.5382
+        Metrics/motion/error_anchor_pos: 0.1155
+       reward_step/weighted/joint_limit: -0.0055
+        reward_step/motion_body_lin_vel: 0.2508
+            reward_step/self_collisions: 0.2561
+            reward_step/motion_body_pos: 0.8403
+   reward_step/weighted/motion_body_pos: 0.0168
+         reward_episode/self_collisions: 2.6834
+    Metrics/motion/error_anchor_lin_vel: 0.8299
+reward_step/weighted/motion_global_root_ori: 0.0054
+             reward_episode/joint_limit: 0.2736
+reward_episode/weighted/motion_body_pos: 0.1680
+reward_episode/weighted/motion_global_root_ori: 0.0534
+      Metrics/motion/sampling_top1_prob: 0.0229
+             reward_step/action_rate_l2: 54.4477
+          Metrics/motion/error_body_pos: 0.1369
+      Metrics/motion/error_body_lin_vel: 1.2937
+         reward_episode/motion_body_ori: 1.9740
+          Metrics/motion/error_body_rot: 0.7606
+    reward_episode/weighted/joint_limit: -0.0547
+         reward_episode/motion_body_pos: 8.3980
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0878
+reward_episode/weighted/motion_body_lin_vel: 0.0508
+   reward_step/weighted/motion_body_ori: 0.0040
+   reward_step/weighted/self_collisions: -0.0512
+reward_episode/weighted/self_collisions: -0.5367
+reward_step/weighted/motion_body_lin_vel: 0.0050
+            reward_step/motion_body_ori: 0.1991
+    Metrics/motion/error_anchor_ang_vel: 3.8321
+reward_step/weighted/motion_global_root_pos: 0.0088
+     reward_episode/motion_body_ang_vel: 0.0625
+      Metrics/motion/error_body_ang_vel: 8.1901
+         Metrics/motion/error_joint_vel: 28.5251
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.0929
+        Metrics/motion/error_anchor_rot: 0.4470
+  reward_episode/motion_global_root_pos: 8.7836
+reward_episode/weighted/motion_body_ori: 0.0395
+                reward_step/joint_limit: 0.0273
+--------------------------------------------------------------------------------
+                         Iteration time: 0.94s
+                           Time elapsed: 0:00:05
+                                    ETA: 0:00:10
+
+################################################################################
+[1m                            Learning iteration 5/15                             [0m 
+
+                            Total steps: 294912 
+                       Steps per second: 53287 
+                        Collection time: 0.798s 
+                          Learning time: 0.125s 
+                        Mean value loss: 0.3890
+                    Mean surrogate loss: -0.0129
+                      Mean entropy loss: 40.9865
+                            Mean reward: -1.19
+                    Mean episode length: 9.85
+                        Mean action std: 0.99
+     reward_step/motion_global_root_pos: 0.8824
+        Metrics/motion/sampling_entropy: 0.9650
+          reward_episode/action_rate_l2: 531.6113
+reward_episode/weighted/motion_body_ang_vel: 0.0011
+    reward_step/weighted/action_rate_l2: -0.1086
+        reward_step/motion_body_ang_vel: 0.0059
+  reward_episode/motion_global_root_ori: 5.2951
+     reward_episode/motion_body_lin_vel: 2.4734
+         Metrics/motion/error_joint_pos: 2.4911
+     reward_step/motion_global_root_ori: 0.5362
+        Metrics/motion/error_anchor_pos: 0.1125
+       reward_step/weighted/joint_limit: -0.0055
+        reward_step/motion_body_lin_vel: 0.2537
+            reward_step/self_collisions: 0.2235
+            reward_step/motion_body_pos: 0.8441
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 2.3185
+    Metrics/motion/error_anchor_lin_vel: 0.8260
+reward_step/weighted/motion_global_root_ori: 0.0054
+             reward_episode/joint_limit: 0.2696
+reward_episode/weighted/motion_body_pos: 0.1656
+reward_episode/weighted/motion_global_root_ori: 0.0530
+      Metrics/motion/sampling_top1_prob: 0.0232
+             reward_step/action_rate_l2: 54.2793
+          Metrics/motion/error_body_pos: 0.1359
+      Metrics/motion/error_body_lin_vel: 1.2854
+         reward_episode/motion_body_ori: 1.9688
+          Metrics/motion/error_body_rot: 0.7615
+    reward_episode/weighted/joint_limit: -0.0539
+         reward_episode/motion_body_pos: 8.2786
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0866
+reward_episode/weighted/motion_body_lin_vel: 0.0495
+   reward_step/weighted/motion_body_ori: 0.0040
+   reward_step/weighted/self_collisions: -0.0447
+reward_episode/weighted/self_collisions: -0.4637
+reward_step/weighted/motion_body_lin_vel: 0.0051
+            reward_step/motion_body_ori: 0.1997
+    Metrics/motion/error_anchor_ang_vel: 3.9120
+reward_step/weighted/motion_global_root_pos: 0.0088
+     reward_episode/motion_body_ang_vel: 0.0554
+      Metrics/motion/error_body_ang_vel: 8.1847
+         Metrics/motion/error_joint_vel: 28.3653
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.0632
+        Metrics/motion/error_anchor_rot: 0.4459
+  reward_episode/motion_global_root_pos: 8.6643
+reward_episode/weighted/motion_body_ori: 0.0394
+                reward_step/joint_limit: 0.0276
+--------------------------------------------------------------------------------
+                         Iteration time: 0.92s
+                           Time elapsed: 0:00:06
+                                    ETA: 0:00:09
+
+################################################################################
+[1m                            Learning iteration 6/15                             [0m 
+
+                            Total steps: 344064 
+                       Steps per second: 53371 
+                        Collection time: 0.786s 
+                          Learning time: 0.135s 
+                        Mean value loss: 0.3506
+                    Mean surrogate loss: -0.0119
+                      Mean entropy loss: 40.9479
+                            Mean reward: -1.12
+                    Mean episode length: 10.12
+                        Mean action std: 0.99
+     reward_step/motion_global_root_pos: 0.8818
+        Metrics/motion/sampling_entropy: 0.9648
+          reward_episode/action_rate_l2: 526.7896
+reward_episode/weighted/motion_body_ang_vel: 0.0011
+    reward_step/weighted/action_rate_l2: -0.1077
+        reward_step/motion_body_ang_vel: 0.0062
+  reward_episode/motion_global_root_ori: 5.2263
+     reward_episode/motion_body_lin_vel: 2.4343
+         Metrics/motion/error_joint_pos: 2.4892
+     reward_step/motion_global_root_ori: 0.5362
+        Metrics/motion/error_anchor_pos: 0.1139
+       reward_step/weighted/joint_limit: -0.0054
+        reward_step/motion_body_lin_vel: 0.2509
+            reward_step/self_collisions: 0.2032
+            reward_step/motion_body_pos: 0.8429
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 2.0528
+    Metrics/motion/error_anchor_lin_vel: 0.8262
+reward_step/weighted/motion_global_root_ori: 0.0054
+             reward_episode/joint_limit: 0.2678
+reward_episode/weighted/motion_body_pos: 0.1644
+reward_episode/weighted/motion_global_root_ori: 0.0523
+      Metrics/motion/sampling_top1_prob: 0.0231
+             reward_step/action_rate_l2: 53.8390
+          Metrics/motion/error_body_pos: 0.1364
+      Metrics/motion/error_body_lin_vel: 1.2932
+         reward_episode/motion_body_ori: 1.9469
+          Metrics/motion/error_body_rot: 0.7629
+    reward_episode/weighted/joint_limit: -0.0536
+         reward_episode/motion_body_pos: 8.2185
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0859
+reward_episode/weighted/motion_body_lin_vel: 0.0487
+   reward_step/weighted/motion_body_ori: 0.0040
+   reward_step/weighted/self_collisions: -0.0406
+reward_episode/weighted/self_collisions: -0.4106
+reward_step/weighted/motion_body_lin_vel: 0.0050
+            reward_step/motion_body_ori: 0.2012
+    Metrics/motion/error_anchor_ang_vel: 3.8708
+reward_step/weighted/motion_global_root_pos: 0.0088
+     reward_episode/motion_body_ang_vel: 0.0568
+      Metrics/motion/error_body_ang_vel: 8.1895
+         Metrics/motion/error_joint_vel: 28.3801
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.0536
+        Metrics/motion/error_anchor_rot: 0.4437
+  reward_episode/motion_global_root_pos: 8.5941
+reward_episode/weighted/motion_body_ori: 0.0389
+                reward_step/joint_limit: 0.0271
+--------------------------------------------------------------------------------
+                         Iteration time: 0.92s
+                           Time elapsed: 0:00:06
+                                    ETA: 0:00:07
+
+################################################################################
+[1m                            Learning iteration 7/15                             [0m 
+
+                            Total steps: 393216 
+                       Steps per second: 53731 
+                        Collection time: 0.779s 
+                          Learning time: 0.136s 
+                        Mean value loss: 0.3418
+                    Mean surrogate loss: -0.0123
+                      Mean entropy loss: 40.9090
+                            Mean reward: -1.03
+                    Mean episode length: 9.32
+                        Mean action std: 0.99
+     reward_step/motion_global_root_pos: 0.8820
+        Metrics/motion/sampling_entropy: 0.9647
+          reward_episode/action_rate_l2: 525.1594
+reward_episode/weighted/motion_body_ang_vel: 0.0012
+    reward_step/weighted/action_rate_l2: -0.1073
+        reward_step/motion_body_ang_vel: 0.0060
+  reward_episode/motion_global_root_ori: 5.2754
+     reward_episode/motion_body_lin_vel: 2.4741
+         Metrics/motion/error_joint_pos: 2.4974
+     reward_step/motion_global_root_ori: 0.5398
+        Metrics/motion/error_anchor_pos: 0.1131
+       reward_step/weighted/joint_limit: -0.0056
+        reward_step/motion_body_lin_vel: 0.2508
+            reward_step/self_collisions: 0.1899
+            reward_step/motion_body_pos: 0.8429
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 1.8797
+    Metrics/motion/error_anchor_lin_vel: 0.8323
+reward_step/weighted/motion_global_root_ori: 0.0054
+             reward_episode/joint_limit: 0.2699
+reward_episode/weighted/motion_body_pos: 0.1651
+reward_episode/weighted/motion_global_root_ori: 0.0528
+      Metrics/motion/sampling_top1_prob: 0.0235
+             reward_step/action_rate_l2: 53.6330
+          Metrics/motion/error_body_pos: 0.1359
+      Metrics/motion/error_body_lin_vel: 1.2955
+         reward_episode/motion_body_ori: 1.9634
+          Metrics/motion/error_body_rot: 0.7632
+    reward_episode/weighted/joint_limit: -0.0540
+         reward_episode/motion_body_pos: 8.2566
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0863
+reward_episode/weighted/motion_body_lin_vel: 0.0495
+   reward_step/weighted/motion_body_ori: 0.0040
+   reward_step/weighted/self_collisions: -0.0380
+reward_episode/weighted/self_collisions: -0.3759
+reward_step/weighted/motion_body_lin_vel: 0.0050
+            reward_step/motion_body_ori: 0.1998
+    Metrics/motion/error_anchor_ang_vel: 3.8917
+reward_step/weighted/motion_global_root_pos: 0.0088
+     reward_episode/motion_body_ang_vel: 0.0611
+      Metrics/motion/error_body_ang_vel: 8.2376
+         Metrics/motion/error_joint_vel: 28.6581
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.0503
+        Metrics/motion/error_anchor_rot: 0.4445
+  reward_episode/motion_global_root_pos: 8.6336
+reward_episode/weighted/motion_body_ori: 0.0393
+                reward_step/joint_limit: 0.0280
+--------------------------------------------------------------------------------
+                         Iteration time: 0.91s
+                           Time elapsed: 0:00:07
+                                    ETA: 0:00:06
+
+################################################################################
+[1m                            Learning iteration 8/15                             [0m 
+
+                            Total steps: 442368 
+                       Steps per second: 51845 
+                        Collection time: 0.815s 
+                          Learning time: 0.133s 
+                        Mean value loss: 0.3210
+                    Mean surrogate loss: -0.0133
+                      Mean entropy loss: 40.8582
+                            Mean reward: -0.99
+                    Mean episode length: 9.45
+                        Mean action std: 0.99
+     reward_step/motion_global_root_pos: 0.8815
+        Metrics/motion/sampling_entropy: 0.9648
+          reward_episode/action_rate_l2: 528.5853
+reward_episode/weighted/motion_body_ang_vel: 0.0012
+    reward_step/weighted/action_rate_l2: -0.1065
+        reward_step/motion_body_ang_vel: 0.0060
+  reward_episode/motion_global_root_ori: 5.3021
+     reward_episode/motion_body_lin_vel: 2.4745
+         Metrics/motion/error_joint_pos: 2.5052
+     reward_step/motion_global_root_ori: 0.5388
+        Metrics/motion/error_anchor_pos: 0.1151
+       reward_step/weighted/joint_limit: -0.0054
+        reward_step/motion_body_lin_vel: 0.2493
+            reward_step/self_collisions: 0.1697
+            reward_step/motion_body_pos: 0.8408
+   reward_step/weighted/motion_body_pos: 0.0168
+         reward_episode/self_collisions: 1.7595
+    Metrics/motion/error_anchor_lin_vel: 0.8318
+reward_step/weighted/motion_global_root_ori: 0.0054
+             reward_episode/joint_limit: 0.2702
+reward_episode/weighted/motion_body_pos: 0.1666
+reward_episode/weighted/motion_global_root_ori: 0.0530
+      Metrics/motion/sampling_top1_prob: 0.0234
+             reward_step/action_rate_l2: 53.2394
+          Metrics/motion/error_body_pos: 0.1375
+      Metrics/motion/error_body_lin_vel: 1.2956
+         reward_episode/motion_body_ori: 1.9629
+          Metrics/motion/error_body_rot: 0.7680
+    reward_episode/weighted/joint_limit: -0.0540
+         reward_episode/motion_body_pos: 8.3297
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0873
+reward_episode/weighted/motion_body_lin_vel: 0.0495
+   reward_step/weighted/motion_body_ori: 0.0040
+   reward_step/weighted/self_collisions: -0.0339
+reward_episode/weighted/self_collisions: -0.3519
+reward_step/weighted/motion_body_lin_vel: 0.0050
+            reward_step/motion_body_ori: 0.1985
+    Metrics/motion/error_anchor_ang_vel: 3.8452
+reward_step/weighted/motion_global_root_pos: 0.0088
+     reward_episode/motion_body_ang_vel: 0.0595
+      Metrics/motion/error_body_ang_vel: 8.2078
+         Metrics/motion/error_joint_vel: 28.3746
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.0572
+        Metrics/motion/error_anchor_rot: 0.4547
+  reward_episode/motion_global_root_pos: 8.7309
+reward_episode/weighted/motion_body_ori: 0.0393
+                reward_step/joint_limit: 0.0270
+--------------------------------------------------------------------------------
+                         Iteration time: 0.95s
+                           Time elapsed: 0:00:08
+                                    ETA: 0:00:05
+
+################################################################################
+[1m                            Learning iteration 9/15                             [0m 
+
+                            Total steps: 491520 
+                       Steps per second: 51276 
+                        Collection time: 0.827s 
+                          Learning time: 0.131s 
+                        Mean value loss: 0.2710
+                    Mean surrogate loss: -0.0130
+                      Mean entropy loss: 40.8085
+                            Mean reward: -1.03
+                    Mean episode length: 9.93
+                        Mean action std: 0.99
+     reward_step/motion_global_root_pos: 0.8877
+        Metrics/motion/sampling_entropy: 0.9646
+          reward_episode/action_rate_l2: 509.3854
+reward_episode/weighted/motion_body_ang_vel: 0.0012
+    reward_step/weighted/action_rate_l2: -0.1055
+        reward_step/motion_body_ang_vel: 0.0060
+  reward_episode/motion_global_root_ori: 5.2643
+     reward_episode/motion_body_lin_vel: 2.4021
+         Metrics/motion/error_joint_pos: 2.4906
+     reward_step/motion_global_root_ori: 0.5507
+        Metrics/motion/error_anchor_pos: 0.1114
+       reward_step/weighted/joint_limit: -0.0053
+        reward_step/motion_body_lin_vel: 0.2503
+            reward_step/self_collisions: 0.1536
+            reward_step/motion_body_pos: 0.8455
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 1.5090
+    Metrics/motion/error_anchor_lin_vel: 0.8196
+reward_step/weighted/motion_global_root_ori: 0.0055
+             reward_episode/joint_limit: 0.2579
+reward_episode/weighted/motion_body_pos: 0.1626
+reward_episode/weighted/motion_global_root_ori: 0.0526
+      Metrics/motion/sampling_top1_prob: 0.0238
+             reward_step/action_rate_l2: 52.7276
+          Metrics/motion/error_body_pos: 0.1352
+      Metrics/motion/error_body_lin_vel: 1.2912
+         reward_episode/motion_body_ori: 1.9675
+          Metrics/motion/error_body_rot: 0.7588
+    reward_episode/weighted/joint_limit: -0.0516
+         reward_episode/motion_body_pos: 8.1290
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0853
+reward_episode/weighted/motion_body_lin_vel: 0.0480
+   reward_step/weighted/motion_body_ori: 0.0041
+   reward_step/weighted/self_collisions: -0.0307
+reward_episode/weighted/self_collisions: -0.3018
+reward_step/weighted/motion_body_lin_vel: 0.0050
+            reward_step/motion_body_ori: 0.2064
+    Metrics/motion/error_anchor_ang_vel: 3.8576
+reward_step/weighted/motion_global_root_pos: 0.0089
+     reward_episode/motion_body_ang_vel: 0.0578
+      Metrics/motion/error_body_ang_vel: 8.2213
+         Metrics/motion/error_joint_vel: 28.4233
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.0188
+        Metrics/motion/error_anchor_rot: 0.4412
+  reward_episode/motion_global_root_pos: 8.5278
+reward_episode/weighted/motion_body_ori: 0.0394
+                reward_step/joint_limit: 0.0266
+--------------------------------------------------------------------------------
+                         Iteration time: 0.96s
+                           Time elapsed: 0:00:09
+                                    ETA: 0:00:04
+
+################################################################################
+[1m                            Learning iteration 10/15                            [0m 
+
+                            Total steps: 540672 
+                       Steps per second: 54520 
+                        Collection time: 0.771s 
+                          Learning time: 0.131s 
+                        Mean value loss: 0.2752
+                    Mean surrogate loss: -0.0115
+                      Mean entropy loss: 40.7698
+                            Mean reward: -0.92
+                    Mean episode length: 9.58
+                        Mean action std: 0.99
+     reward_step/motion_global_root_pos: 0.8859
+        Metrics/motion/sampling_entropy: 0.9644
+          reward_episode/action_rate_l2: 503.3672
+reward_episode/weighted/motion_body_ang_vel: 0.0011
+    reward_step/weighted/action_rate_l2: -0.1054
+        reward_step/motion_body_ang_vel: 0.0059
+  reward_episode/motion_global_root_ori: 5.2546
+     reward_episode/motion_body_lin_vel: 2.3687
+         Metrics/motion/error_joint_pos: 2.5032
+     reward_step/motion_global_root_ori: 0.5475
+        Metrics/motion/error_anchor_pos: 0.1111
+       reward_step/weighted/joint_limit: -0.0053
+        reward_step/motion_body_lin_vel: 0.2473
+            reward_step/self_collisions: 0.1471
+            reward_step/motion_body_pos: 0.8444
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 1.4348
+    Metrics/motion/error_anchor_lin_vel: 0.8332
+reward_step/weighted/motion_global_root_ori: 0.0055
+             reward_episode/joint_limit: 0.2533
+reward_episode/weighted/motion_body_pos: 0.1614
+reward_episode/weighted/motion_global_root_ori: 0.0525
+      Metrics/motion/sampling_top1_prob: 0.0237
+             reward_step/action_rate_l2: 52.6845
+          Metrics/motion/error_body_pos: 0.1359
+      Metrics/motion/error_body_lin_vel: 1.2986
+         reward_episode/motion_body_ori: 1.9534
+          Metrics/motion/error_body_rot: 0.7620
+    reward_episode/weighted/joint_limit: -0.0507
+         reward_episode/motion_body_pos: 8.0715
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0847
+reward_episode/weighted/motion_body_lin_vel: 0.0474
+   reward_step/weighted/motion_body_ori: 0.0041
+   reward_step/weighted/self_collisions: -0.0294
+reward_episode/weighted/self_collisions: -0.2870
+reward_step/weighted/motion_body_lin_vel: 0.0049
+            reward_step/motion_body_ori: 0.2036
+    Metrics/motion/error_anchor_ang_vel: 3.8336
+reward_step/weighted/motion_global_root_pos: 0.0089
+     reward_episode/motion_body_ang_vel: 0.0566
+      Metrics/motion/error_body_ang_vel: 8.2066
+         Metrics/motion/error_joint_vel: 28.5304
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -1.0067
+        Metrics/motion/error_anchor_rot: 0.4376
+  reward_episode/motion_global_root_pos: 8.4735
+reward_episode/weighted/motion_body_ori: 0.0391
+                reward_step/joint_limit: 0.0264
+--------------------------------------------------------------------------------
+                         Iteration time: 0.90s
+                           Time elapsed: 0:00:10
+                                    ETA: 0:00:03
+
+################################################################################
+[1m                            Learning iteration 11/15                            [0m 
+
+                            Total steps: 589824 
+                       Steps per second: 54963 
+                        Collection time: 0.768s 
+                          Learning time: 0.126s 
+                        Mean value loss: 0.2451
+                    Mean surrogate loss: -0.0122
+                      Mean entropy loss: 40.7282
+                            Mean reward: -0.95
+                    Mean episode length: 9.03
+                        Mean action std: 0.98
+     reward_step/motion_global_root_pos: 0.8908
+        Metrics/motion/sampling_entropy: 0.9644
+          reward_episode/action_rate_l2: 499.3096
+reward_episode/weighted/motion_body_ang_vel: 0.0011
+    reward_step/weighted/action_rate_l2: -0.1048
+        reward_step/motion_body_ang_vel: 0.0059
+  reward_episode/motion_global_root_ori: 5.2540
+     reward_episode/motion_body_lin_vel: 2.3605
+         Metrics/motion/error_joint_pos: 2.4904
+     reward_step/motion_global_root_ori: 0.5529
+        Metrics/motion/error_anchor_pos: 0.1091
+       reward_step/weighted/joint_limit: -0.0052
+        reward_step/motion_body_lin_vel: 0.2461
+            reward_step/self_collisions: 0.1400
+            reward_step/motion_body_pos: 0.8469
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 1.3603
+    Metrics/motion/error_anchor_lin_vel: 0.8235
+reward_step/weighted/motion_global_root_ori: 0.0055
+             reward_episode/joint_limit: 0.2497
+reward_episode/weighted/motion_body_pos: 0.1612
+reward_episode/weighted/motion_global_root_ori: 0.0525
+      Metrics/motion/sampling_top1_prob: 0.0236
+             reward_step/action_rate_l2: 52.3876
+          Metrics/motion/error_body_pos: 0.1344
+      Metrics/motion/error_body_lin_vel: 1.2963
+         reward_episode/motion_body_ori: 1.9569
+          Metrics/motion/error_body_rot: 0.7572
+    reward_episode/weighted/joint_limit: -0.0499
+         reward_episode/motion_body_pos: 8.0616
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0847
+reward_episode/weighted/motion_body_lin_vel: 0.0472
+   reward_step/weighted/motion_body_ori: 0.0041
+   reward_step/weighted/self_collisions: -0.0280
+reward_episode/weighted/self_collisions: -0.2721
+reward_step/weighted/motion_body_lin_vel: 0.0049
+            reward_step/motion_body_ori: 0.2064
+    Metrics/motion/error_anchor_ang_vel: 3.8664
+reward_step/weighted/motion_global_root_pos: 0.0089
+     reward_episode/motion_body_ang_vel: 0.0555
+      Metrics/motion/error_body_ang_vel: 8.2425
+         Metrics/motion/error_joint_vel: 28.4561
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -0.9986
+        Metrics/motion/error_anchor_rot: 0.4352
+  reward_episode/motion_global_root_pos: 8.4735
+reward_episode/weighted/motion_body_ori: 0.0391
+                reward_step/joint_limit: 0.0262
+--------------------------------------------------------------------------------
+                         Iteration time: 0.89s
+                           Time elapsed: 0:00:11
+                                    ETA: 0:00:02
+
+################################################################################
+[1m                            Learning iteration 12/15                            [0m 
+
+                            Total steps: 638976 
+                       Steps per second: 55289 
+                        Collection time: 0.762s 
+                          Learning time: 0.127s 
+                        Mean value loss: 0.2213
+                    Mean surrogate loss: -0.0115
+                      Mean entropy loss: 40.6794
+                            Mean reward: -1.07
+                    Mean episode length: 10.41
+                        Mean action std: 0.98
+     reward_step/motion_global_root_pos: 0.8884
+        Metrics/motion/sampling_entropy: 0.9643
+          reward_episode/action_rate_l2: 498.4328
+reward_episode/weighted/motion_body_ang_vel: 0.0012
+    reward_step/weighted/action_rate_l2: -0.1042
+        reward_step/motion_body_ang_vel: 0.0061
+  reward_episode/motion_global_root_ori: 5.2587
+     reward_episode/motion_body_lin_vel: 2.3691
+         Metrics/motion/error_joint_pos: 2.4943
+     reward_step/motion_global_root_ori: 0.5507
+        Metrics/motion/error_anchor_pos: 0.1107
+       reward_step/weighted/joint_limit: -0.0052
+        reward_step/motion_body_lin_vel: 0.2477
+            reward_step/self_collisions: 0.1266
+            reward_step/motion_body_pos: 0.8457
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 1.2313
+    Metrics/motion/error_anchor_lin_vel: 0.8265
+reward_step/weighted/motion_global_root_ori: 0.0055
+             reward_episode/joint_limit: 0.2464
+reward_episode/weighted/motion_body_pos: 0.1616
+reward_episode/weighted/motion_global_root_ori: 0.0526
+      Metrics/motion/sampling_top1_prob: 0.0237
+             reward_step/action_rate_l2: 52.1079
+          Metrics/motion/error_body_pos: 0.1353
+      Metrics/motion/error_body_lin_vel: 1.2991
+         reward_episode/motion_body_ori: 1.9609
+          Metrics/motion/error_body_rot: 0.7624
+    reward_episode/weighted/joint_limit: -0.0493
+         reward_episode/motion_body_pos: 8.0787
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0849
+reward_episode/weighted/motion_body_lin_vel: 0.0474
+   reward_step/weighted/motion_body_ori: 0.0041
+   reward_step/weighted/self_collisions: -0.0253
+reward_episode/weighted/self_collisions: -0.2463
+reward_step/weighted/motion_body_lin_vel: 0.0050
+            reward_step/motion_body_ori: 0.2061
+    Metrics/motion/error_anchor_ang_vel: 3.8843
+reward_step/weighted/motion_global_root_pos: 0.0089
+     reward_episode/motion_body_ang_vel: 0.0586
+      Metrics/motion/error_body_ang_vel: 8.2585
+         Metrics/motion/error_joint_vel: 28.4677
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -0.9969
+        Metrics/motion/error_anchor_rot: 0.4386
+  reward_episode/motion_global_root_pos: 8.4879
+reward_episode/weighted/motion_body_ori: 0.0392
+                reward_step/joint_limit: 0.0260
+--------------------------------------------------------------------------------
+                         Iteration time: 0.89s
+                           Time elapsed: 0:00:12
+                                    ETA: 0:00:01
+
+################################################################################
+[1m                            Learning iteration 13/15                            [0m 
+
+                            Total steps: 688128 
+                       Steps per second: 55423 
+                        Collection time: 0.755s 
+                          Learning time: 0.132s 
+                        Mean value loss: 0.2075
+                    Mean surrogate loss: -0.0130
+                      Mean entropy loss: 40.6280
+                            Mean reward: -0.95
+                    Mean episode length: 9.33
+                        Mean action std: 0.98
+     reward_step/motion_global_root_pos: 0.8910
+        Metrics/motion/sampling_entropy: 0.9642
+          reward_episode/action_rate_l2: 487.5951
+reward_episode/weighted/motion_body_ang_vel: 0.0011
+    reward_step/weighted/action_rate_l2: -0.1037
+        reward_step/motion_body_ang_vel: 0.0059
+  reward_episode/motion_global_root_ori: 5.2187
+     reward_episode/motion_body_lin_vel: 2.3061
+         Metrics/motion/error_joint_pos: 2.4968
+     reward_step/motion_global_root_ori: 0.5545
+        Metrics/motion/error_anchor_pos: 0.1091
+       reward_step/weighted/joint_limit: -0.0050
+        reward_step/motion_body_lin_vel: 0.2452
+            reward_step/self_collisions: 0.1253
+            reward_step/motion_body_pos: 0.8467
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 1.1853
+    Metrics/motion/error_anchor_lin_vel: 0.8237
+reward_step/weighted/motion_global_root_ori: 0.0055
+             reward_episode/joint_limit: 0.2349
+reward_episode/weighted/motion_body_pos: 0.1592
+reward_episode/weighted/motion_global_root_ori: 0.0522
+      Metrics/motion/sampling_top1_prob: 0.0238
+             reward_step/action_rate_l2: 51.8279
+          Metrics/motion/error_body_pos: 0.1348
+      Metrics/motion/error_body_lin_vel: 1.3095
+         reward_episode/motion_body_ori: 1.9522
+          Metrics/motion/error_body_rot: 0.7612
+    reward_episode/weighted/joint_limit: -0.0470
+         reward_episode/motion_body_pos: 7.9604
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0836
+reward_episode/weighted/motion_body_lin_vel: 0.0461
+   reward_step/weighted/motion_body_ori: 0.0041
+   reward_step/weighted/self_collisions: -0.0251
+reward_episode/weighted/self_collisions: -0.2371
+reward_step/weighted/motion_body_lin_vel: 0.0049
+            reward_step/motion_body_ori: 0.2067
+    Metrics/motion/error_anchor_ang_vel: 3.8885
+reward_step/weighted/motion_global_root_pos: 0.0089
+     reward_episode/motion_body_ang_vel: 0.0563
+      Metrics/motion/error_body_ang_vel: 8.2809
+         Metrics/motion/error_joint_vel: 28.5065
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -0.9752
+        Metrics/motion/error_anchor_rot: 0.4352
+  reward_episode/motion_global_root_pos: 8.3592
+reward_episode/weighted/motion_body_ori: 0.0390
+                reward_step/joint_limit: 0.0248
+--------------------------------------------------------------------------------
+                         Iteration time: 0.89s
+                           Time elapsed: 0:00:13
+                                    ETA: 0:00:00
+
+################################################################################
+[1m                            Learning iteration 14/15                            [0m 
+
+                            Total steps: 737280 
+                       Steps per second: 54307 
+                        Collection time: 0.773s 
+                          Learning time: 0.133s 
+                        Mean value loss: 0.1980
+                    Mean surrogate loss: -0.0172
+                      Mean entropy loss: 40.5340
+                            Mean reward: -0.81
+                    Mean episode length: 9.50
+                        Mean action std: 0.98
+     reward_step/motion_global_root_pos: 0.8941
+        Metrics/motion/sampling_entropy: 0.9642
+          reward_episode/action_rate_l2: 476.0724
+reward_episode/weighted/motion_body_ang_vel: 0.0011
+    reward_step/weighted/action_rate_l2: -0.1029
+        reward_step/motion_body_ang_vel: 0.0057
+  reward_episode/motion_global_root_ori: 5.1580
+     reward_episode/motion_body_lin_vel: 2.2399
+         Metrics/motion/error_joint_pos: 2.4958
+     reward_step/motion_global_root_ori: 0.5594
+        Metrics/motion/error_anchor_pos: 0.1063
+       reward_step/weighted/joint_limit: -0.0051
+        reward_step/motion_body_lin_vel: 0.2404
+            reward_step/self_collisions: 0.1167
+            reward_step/motion_body_pos: 0.8468
+   reward_step/weighted/motion_body_pos: 0.0169
+         reward_episode/self_collisions: 1.0932
+    Metrics/motion/error_anchor_lin_vel: 0.8185
+reward_step/weighted/motion_global_root_ori: 0.0056
+             reward_episode/joint_limit: 0.2369
+reward_episode/weighted/motion_body_pos: 0.1567
+reward_episode/weighted/motion_global_root_ori: 0.0516
+      Metrics/motion/sampling_top1_prob: 0.0239
+             reward_step/action_rate_l2: 51.4337
+          Metrics/motion/error_body_pos: 0.1344
+      Metrics/motion/error_body_lin_vel: 1.3087
+         reward_episode/motion_body_ori: 1.9254
+          Metrics/motion/error_body_rot: 0.7638
+    reward_episode/weighted/joint_limit: -0.0474
+         reward_episode/motion_body_pos: 7.8368
+       Metrics/motion/sampling_top1_bin: 0.6591
+reward_episode/weighted/motion_global_root_pos: 0.0829
+reward_episode/weighted/motion_body_lin_vel: 0.0448
+   reward_step/weighted/motion_body_ori: 0.0042
+   reward_step/weighted/self_collisions: -0.0233
+reward_episode/weighted/self_collisions: -0.2186
+reward_step/weighted/motion_body_lin_vel: 0.0048
+            reward_step/motion_body_ori: 0.2081
+    Metrics/motion/error_anchor_ang_vel: 3.9195
+reward_step/weighted/motion_global_root_pos: 0.0089
+     reward_episode/motion_body_ang_vel: 0.0541
+      Metrics/motion/error_body_ang_vel: 8.2824
+         Metrics/motion/error_joint_vel: 28.5765
+reward_step/weighted/motion_body_ang_vel: 0.0001
+ reward_episode/weighted/action_rate_l2: -0.9521
+        Metrics/motion/error_anchor_rot: 0.4364
+  reward_episode/motion_global_root_pos: 8.2946
+reward_episode/weighted/motion_body_ori: 0.0385
+                reward_step/joint_limit: 0.0256
+--------------------------------------------------------------------------------
+                         Iteration time: 0.91s
+                           Time elapsed: 0:00:14
+                                    ETA: 0:00:00
+

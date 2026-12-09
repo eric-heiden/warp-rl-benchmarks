@@ -1,0 +1,63 @@
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb" (24 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.19.0
+setup 15.6 s | motion 441140 frames, 8842 bins | goal 730 critic_in 914 wm_in 133 | devices [CudaDevice(id=0)]
+Module mujoco.mjx.warp.ffi bc5cef1 load on device 'cuda:0' took 0.60 ms  (cached)
+aot compile: 164.7 s (excluded from the training clock)
+Module mujoco.mjx.third_party.mujoco_warp._src.smooth 1490cf8 load on device 'cuda:0' took 2.19 ms  (cached)
+Module _nxn_broadphase__locals__kernel_46db41cf 46db41c load on device 'cuda:0' took 0.47 ms  (cached)
+Module _nxn_broadphase__locals__kernel_46db41cf bc37f1f load on device 'cuda:0' took 0.38 ms  (cached)
+Module _primitive_narrowphase__locals__primitive_narrowphase_252a5667 252a566 load on device 'cuda:0' took 0.45 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.constraint 9feb269 load on device 'cuda:0' took 0.39 ms  (cached)
+Module _friction_dof__locals__kernel_877808d3 877808d load on device 'cuda:0' took 0.39 ms  (cached)
+Module _limit_slide_hinge__locals__kernel_71ef3326 71ef332 load on device 'cuda:0' took 0.42 ms  (cached)
+Module _efc_contact_init__locals__kernel_31a89aa1 31a89aa load on device 'cuda:0' took 0.38 ms  (cached)
+Module _efc_contact_jac_sparse__locals__kernel_e30905e0 e30905e load on device 'cuda:0' took 0.39 ms  (cached)
+Module _efc_contact_update__locals__kernel_a67f25cf a67f25c load on device 'cuda:0' took 0.40 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.forward 56f57c3 load on device 'cuda:0' took 0.55 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.passive d02089b load on device 'cuda:0' took 0.59 ms  (cached)
+Module _qfrc_passive_kernel__locals__kernel_887f05a4 887f05a load on device 'cuda:0' took 0.37 ms  (cached)
+Module _qfrc_smooth__locals__kernel_5d93552d 5d93552 load on device 'cuda:0' took 0.38 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.support d4bd46c load on device 'cuda:0' took 0.39 ms  (cached)
+Module _tile_cholesky_factorize_solve_block__locals__kernel_afa2fe10 16bafba load on device 'cuda:0' took 21.44 ms  (cached)
+Module _solve_init_dof__locals__kernel_a80c928f a80c928 load on device 'cuda:0' took 0.38 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.solver 634c6e0 load on device 'cuda:0' took 0.47 ms  (cached)
+Module _solve_init_jaref_kernel__locals__kernel_afee9a05 afee9a0 load on device 'cuda:0' took 0.37 ms  (cached)
+Module mul_m_kernel__locals___mul_m_2eb0ef19 2eb0ef1 load on device 'cuda:0' took 0.38 ms  (cached)
+Module _update_constraint_efc__locals__kernel_01e3395a 01e3395 load on device 'cuda:0' took 0.37 ms  (cached)
+Module _update_constraint_init_qfrc_constraint_sparse__locals__kernel_00ec98ca 00ec98c load on device 'cuda:0' took 0.38 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_eeeb13da eeeb13d load on device 'cuda:0' took 0.35 ms  (cached)
+Module _update_gradient_grad__locals__kernel_9654ebd0 9654ebd load on device 'cuda:0' took 0.35 ms  (cached)
+Module _update_gradient_init_h_sparse__locals__kernel_f37eaf9c f37eaf9 load on device 'cuda:0' took 0.37 ms  (cached)
+Module _JTDACJ_sparse__locals__kernel_2cbabc03 2cbabc0 load on device 'cuda:0' took 0.37 ms  (cached)
+Module _update_gradient_cholesky_blocked__locals__kernel_13a143ef bb53d53 load on device 'cuda:0' took 50.99 ms  (cached)
+Module _linesearch_jv_fused_kernel__locals__kernel_0b69f52d 0b69f52 load on device 'cuda:0' took 0.50 ms  (cached)
+Module _linesearch_iterative_kernel__locals__kernel_129ed0d4 252ad98 load on device 'cuda:0' took 0.50 ms  (cached)
+Module _update_constraint_efc__locals__kernel_81674199 8167419 load on device 'cuda:0' took 0.39 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_ba7e8e2f ba7e8e2 load on device 'cuda:0' took 0.36 ms  (cached)
+Module _update_gradient_grad__locals__kernel_4f2bb7a9 4f2bb7a load on device 'cuda:0' took 0.34 ms  (cached)
+Module _update_gradient_h_incremental_sparse__locals__kernel_96d0ac2d 96d0ac2 load on device 'cuda:0' took 0.37 ms  (cached)
+Module _update_gradient_cholesky_blocked_skip_unchanged__locals__kernel_c48335e7 9a9fb7e load on device 'cuda:0' took 59.80 ms  (cached)
+Module _solve_done__locals__kernel_e0425382 e042538 load on device 'cuda:0' took 0.51 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.derivative c38e6c8 load on device 'cuda:0' took 0.70 ms  (cached)
+Module _next_time_builder__locals___next_time_1cb22d2e 1cb22d2 load on device 'cuda:0' took 0.43 ms  (cached)
+warm-up: 64 collection steps 1.7 s
+it 50 | 0.32 min | wm 2.4922 e8 6.2053 | pi -0.955 v 0.0241 imag_r 0.266 surv 0.342 | sim_r 0.361 ep_len 37.0 ep_ret 0.328 term 0.96 | 2.85 it/s | pi_lr 1.60e-03 | probe fails 0
+it 100 | 0.59 min | wm 0.7969 e8 1.6208 | pi -1.831 v 0.0637 imag_r 0.256 surv 0.660 | sim_r 0.249 ep_len 55.3 ep_ret 0.220 term 0.98 | 3.06 it/s | pi_lr 1.60e-03 | probe fails 0
+it 150 | 0.87 min | wm 0.5378 e8 1.0214 | pi -3.292 v 0.0833 imag_r 0.306 surv 0.843 | sim_r 0.272 ep_len 105.4 ep_ret 0.097 term 0.98 | 3.06 it/s | pi_lr 1.60e-03 | probe fails 0
+it 200 | 1.14 min | wm 0.4310 e8 0.7995 | pi -4.642 v 0.0729 imag_r 0.395 surv 0.909 | sim_r 0.459 ep_len 188.6 ep_ret 0.183 term 0.89 | 3.08 it/s | pi_lr 1.60e-03 | probe fails 0
+it 250 | 1.40 min | wm 0.3705 e8 0.6797 | pi -5.661 v 0.0600 imag_r 0.479 surv 0.940 | sim_r 0.568 ep_len 323.9 ep_ret 0.377 term 0.58 | 3.13 it/s | pi_lr 1.60e-03 | probe fails 0
+it 300 | 1.67 min | wm 0.3364 e8 0.6048 | pi -6.347 v 0.0473 imag_r 0.540 surv 0.959 | sim_r 0.610 ep_len 477.9 ep_ret 0.481 term 0.07 | 3.15 it/s | pi_lr 1.60e-03 | probe fails 0
+it 350 | 1.93 min | wm 0.3196 e8 0.5815 | pi -6.704 v 0.0422 imag_r 0.580 surv 0.968 | sim_r 0.637 ep_len 468.0 ep_ret 0.517 term 0.07 | 3.16 it/s | pi_lr 1.60e-03 | probe fails 0
+it 400 | 2.19 min | wm 0.3126 e8 0.5577 | pi -7.034 v 0.0366 imag_r 0.610 surv 0.973 | sim_r 0.661 ep_len 438.1 ep_ret 0.541 term 0.14 | 3.17 it/s | pi_lr 1.60e-03 | probe fails 0
+it 450 | 2.45 min | wm 0.3009 e8 0.5272 | pi -7.271 v 0.0305 imag_r 0.658 surv 0.982 | sim_r 0.681 ep_len 430.7 ep_ret 0.570 term 0.17 | 3.20 it/s | pi_lr 1.60e-03 | probe fails 0
+it 500 | 2.72 min | wm 0.2759 e8 0.4751 | pi -7.733 v 0.0260 imag_r 0.700 surv 0.989 | sim_r 0.679 ep_len 466.4 ep_ret 0.626 term 0.06 | 3.20 it/s | pi_lr 1.60e-03 | probe fails 0
+it 550 | 2.98 min | wm 0.2141 e8 0.3703 | pi -7.893 v 0.0203 imag_r 0.742 surv 0.994 | sim_r 0.692 ep_len 470.5 ep_ret 0.651 term 0.06 | 3.20 it/s | pi_lr 1.60e-03 | probe fails 0
+it 600 | 3.24 min | wm 0.1722 e8 0.2993 | pi -8.045 v 0.0170 imag_r 0.776 surv 0.996 | sim_r 0.716 ep_len 440.8 ep_ret 0.638 term 0.12 | 3.20 it/s | pi_lr 1.60e-03 | probe fails 0
+it 650 | 3.50 min | wm 0.1711 e8 0.3001 | pi -8.234 v 0.0171 imag_r 0.794 surv 0.996 | sim_r 0.730 ep_len 440.4 ep_ret 0.649 term 0.14 | 3.20 it/s | pi_lr 1.60e-03 | probe fails 0
+it 700 | 3.76 min | wm 0.1737 e8 0.3008 | pi -8.303 v 0.0147 imag_r 0.806 surv 0.996 | sim_r 0.727 ep_len 482.8 ep_ret 0.703 term 0.04 | 3.20 it/s | pi_lr 1.60e-03 | probe fails 0
+done: 700 iterations in 3.76 min

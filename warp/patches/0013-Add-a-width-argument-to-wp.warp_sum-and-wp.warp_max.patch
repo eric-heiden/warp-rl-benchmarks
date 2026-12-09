@@ -1,0 +1,265 @@
+From fab59fb9b432666272dc17ccbacad2a4535ff6d6 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Wed, 11 Nov 2026 15:53:06 +0000
+Subject: [PATCH 13/18] Add a width argument to wp.warp_sum and wp.warp_max
+
+wp.warp_sum(x, width) / wp.warp_max(x, width) reduce independent segments of 'width'
+consecutive lanes (a power of two up to 32, like the width of CUDA's warp shuffles), e.g. two
+heads of 16 features per warp in a fused attention kernel. The width is validated at codegen
+time when it is a constant.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ changelog/+warp-reduce.added.md |  2 +-
+ warp/__init__.pyi               | 16 +++++++++---
+ warp/_src/builtins.py           | 27 +++++++++++++++-----
+ warp/native/warp_shuffle.h      | 36 ++++++++++++++-------------
+ warp/tests/test_warp_reduce.py  | 44 +++++++++++++++++++++++++++++++++
+ 5 files changed, 97 insertions(+), 28 deletions(-)
+
+diff --git a/changelog/+warp-reduce.added.md b/changelog/+warp-reduce.added.md
+index a17415ec0..13c1b7ef0 100644
+--- a/changelog/+warp-reduce.added.md
++++ b/changelog/+warp-reduce.added.md
+@@ -1 +1 @@
+-Add `wp.warp_sum()` and `wp.warp_max()`, warp-level reductions for SIMT kernels: a butterfly of `__shfl_xor_sync` over the 32 lanes of a warp that hands the result to every lane, without the shared memory and block synchronization of `wp.tile_sum()`, so a block can hold several independent groups of 32 threads (e.g. one warp per matrix row). Both are differentiable; on the CPU every thread is its own warp.
++Add `wp.warp_sum()` and `wp.warp_max()`, warp-level reductions for SIMT kernels: a butterfly of `__shfl_xor_sync` over the 32 lanes of a warp (or over independent segments of `width` lanes) that hands the result to every lane, without the shared memory and block synchronization of `wp.tile_sum()`, so a block can hold several independent groups of 32 threads (e.g. one warp per matrix row). Both are differentiable; on the CPU every thread is its own warp.
+diff --git a/warp/__init__.pyi b/warp/__init__.pyi
+index 2d9c78108..482b73ac1 100644
+--- a/warp/__init__.pyi
++++ b/warp/__init__.pyi
+@@ -6072,8 +6072,12 @@ def tile_sum(a: Tile[Any, tuple[int, ...]]) -> Tile[Any, tuple[Literal[1]]]:
+             [21.]"""
+     ...
+ 
+-def warp_sum(x: Scalar) -> Scalar:
+-    """Return the sum of ``x`` over the 32 threads of the warp.
++def warp_sum(x: Scalar, width: int32 | int = 32) -> Scalar:
++    """Return the sum of ``x`` over the 32 threads of the warp (or over segments of ``width`` lanes).
++
++    With ``width`` (a power of two up to 32), the warp is split into ``32 / width`` independent segments of
++    ``width`` consecutive lanes, each reduced on its own (like the ``width`` argument of CUDA's warp shuffles), e.g.
++    two 16-lane groups per warp for rows of 16 elements.
+ 
+     This is a warp-synchronous operation for SIMT kernels: on CUDA devices, all 32 threads of a warp (consecutive
+     thread indices ``32 * w ... 32 * w + 31`` of a launch whose ``block_dim`` is a multiple of 32) must reach the
+@@ -6101,11 +6105,15 @@ def warp_sum(x: Scalar) -> Scalar:
+                     out[row] = s"""
+     ...
+ 
+-def warp_max(x: Scalar) -> Scalar:
+-    """Return the maximum of ``x`` over the 32 threads of the warp.
++def warp_max(x: Scalar, width: int32 | int = 32) -> Scalar:
++    """Return the maximum of ``x`` over the 32 threads of the warp (or over segments of ``width`` lanes).
+ 
+     The gradient flows to every thread holding the maximum.
+ 
++    With ``width`` (a power of two up to 32), the warp is split into ``32 / width`` independent segments of
++    ``width`` consecutive lanes, each reduced on its own (like the ``width`` argument of CUDA's warp shuffles), e.g.
++    two 16-lane groups per warp for rows of 16 elements.
++
+     This is a warp-synchronous operation for SIMT kernels: on CUDA devices, all 32 threads of a warp (consecutive
+     thread indices ``32 * w ... 32 * w + 31`` of a launch whose ``block_dim`` is a multiple of 32) must reach the
+     call together, without divergent control flow; the launch dimension should be a multiple of 32. Every thread
+diff --git a/warp/_src/builtins.py b/warp/_src/builtins.py
+index ea6199559..6ae75c6a3 100644
+--- a/warp/_src/builtins.py
++++ b/warp/_src/builtins.py
+@@ -7946,8 +7946,21 @@ add_builtin(
+ )
+ 
+ 
++def warp_reduce_value_func(arg_types, arg_values):
++    if arg_types is None:
++        return Scalar
++    width = arg_values.get("width") if arg_values else None
++    if isinstance(width, int) and (width < 1 or width > 32 or width & (width - 1)):
++        raise ValueError(f"warp reduction width must be a power of two between 1 and 32, got {width}")
++    return arg_types["x"]
++
++
+ _WARP_REDUCE_NOTE = """
+ 
++    With ``width`` (a power of two up to 32), the warp is split into ``32 / width`` independent segments of
++    ``width`` consecutive lanes, each reduced on its own (like the ``width`` argument of CUDA's warp shuffles), e.g.
++    two 16-lane groups per warp for rows of 16 elements.
++
+     This is a warp-synchronous operation for SIMT kernels: on CUDA devices, all 32 threads of a warp (consecutive
+     thread indices ``32 * w ... 32 * w + 31`` of a launch whose ``block_dim`` is a multiple of 32) must reach the
+     call together, without divergent control flow; the launch dimension should be a multiple of 32. Every thread
+@@ -7961,9 +7974,10 @@ _WARP_REDUCE_NOTE = """
+ 
+ add_builtin(
+     "warp_sum",
+-    input_types={"x": Scalar},
+-    value_func=sametypes_create_value_func(Scalar),
+-    doc="""Return the sum of ``x`` over the 32 threads of the warp."""
++    input_types={"x": Scalar, "width": int},
++    defaults={"width": 32},
++    value_func=warp_reduce_value_func,
++    doc="""Return the sum of ``x`` over the 32 threads of the warp (or over segments of ``width`` lanes)."""
+     + _WARP_REDUCE_NOTE
+     + """
+ 
+@@ -7986,9 +8000,10 @@ add_builtin(
+ 
+ add_builtin(
+     "warp_max",
+-    input_types={"x": Scalar},
+-    value_func=sametypes_create_value_func(Scalar),
+-    doc="""Return the maximum of ``x`` over the 32 threads of the warp.
++    input_types={"x": Scalar, "width": int},
++    defaults={"width": 32},
++    value_func=warp_reduce_value_func,
++    doc="""Return the maximum of ``x`` over the 32 threads of the warp (or over segments of ``width`` lanes).
+ 
+     The gradient flows to every thread holding the maximum."""
+     + _WARP_REDUCE_NOTE,
+diff --git a/warp/native/warp_shuffle.h b/warp/native/warp_shuffle.h
+index 9981956a5..8ee68c56a 100644
+--- a/warp/native/warp_shuffle.h
++++ b/warp/native/warp_shuffle.h
+@@ -11,18 +11,17 @@ namespace wp {
+ #if defined(__CUDA_ARCH__)
+ #define WP_WARP_FULL_MASK 0xffffffffu
+ 
+-template <typename T> inline CUDA_CALLABLE_DEVICE T warp_butterfly_sum(T x)
++// segments of `width` lanes (a power of two <= 32): xor masks below `width` stay inside a segment
++template <typename T> inline CUDA_CALLABLE_DEVICE T warp_butterfly_sum(T x, int width)
+ {
+-    WP_PRAGMA_UNROLL
+-    for (int m = 16; m > 0; m >>= 1)
++    for (int m = width >> 1; m > 0; m >>= 1)
+         x += __shfl_xor_sync(WP_WARP_FULL_MASK, x, m);
+     return x;
+ }
+ 
+-template <typename T> inline CUDA_CALLABLE_DEVICE T warp_butterfly_max(T x)
++template <typename T> inline CUDA_CALLABLE_DEVICE T warp_butterfly_max(T x, int width)
+ {
+-    WP_PRAGMA_UNROLL
+-    for (int m = 16; m > 0; m >>= 1) {
++    for (int m = width >> 1; m > 0; m >>= 1) {
+         T y = __shfl_xor_sync(WP_WARP_FULL_MASK, x, m);
+         x = y > x ? y : x;
+     }
+@@ -30,39 +29,42 @@ template <typename T> inline CUDA_CALLABLE_DEVICE T warp_butterfly_max(T x)
+ }
+ #endif
+ 
+-template <typename T> inline CUDA_CALLABLE T warp_sum(T x)
++template <typename T> inline CUDA_CALLABLE T warp_sum(T x, int width)
+ {
+ #if defined(__CUDA_ARCH__)
+-    return warp_butterfly_sum(x);
++    return warp_butterfly_sum(x, width);
+ #else
+     return x;
+ #endif
+ }
+ 
+-template <typename T> inline CUDA_CALLABLE T warp_max(T x)
++template <typename T> inline CUDA_CALLABLE T warp_max(T x, int width)
+ {
+ #if defined(__CUDA_ARCH__)
+-    return warp_butterfly_max(x);
++    return warp_butterfly_max(x, width);
+ #else
+     return x;
+ #endif
+ }
+ 
+ // 16-bit floats are reduced in float32
+-inline CUDA_CALLABLE half warp_sum(half x) { return half(warp_sum(float(x))); }
+-inline CUDA_CALLABLE half warp_max(half x) { return half(warp_max(float(x))); }
++inline CUDA_CALLABLE half warp_sum(half x, int width) { return half(warp_sum(float(x), width)); }
++inline CUDA_CALLABLE half warp_max(half x, int width) { return half(warp_max(float(x), width)); }
+ #ifndef WP_NO_BFLOAT16
+-inline CUDA_CALLABLE bfloat16 warp_sum(bfloat16 x) { return bfloat16(warp_sum(float(x))); }
+-inline CUDA_CALLABLE bfloat16 warp_max(bfloat16 x) { return bfloat16(warp_max(float(x))); }
++inline CUDA_CALLABLE bfloat16 warp_sum(bfloat16 x, int width) { return bfloat16(warp_sum(float(x), width)); }
++inline CUDA_CALLABLE bfloat16 warp_max(bfloat16 x, int width) { return bfloat16(warp_max(float(x), width)); }
+ #endif
+ 
+ // every lane's output depends on every lane's input: the adjoint of the sum is the sum of the output adjoints
+-template <typename T> inline CUDA_CALLABLE void adj_warp_sum(T x, T& adj_x, T adj_ret) { adj_x += warp_sum(adj_ret); }
++template <typename T> inline CUDA_CALLABLE void adj_warp_sum(T x, int width, T& adj_x, int& adj_width, T adj_ret)
++{
++    adj_x += warp_sum(adj_ret, width);
++}
+ 
+ // the summed output adjoints flow to the lane(s) holding the maximum
+-template <typename T> inline CUDA_CALLABLE void adj_warp_max(T x, T ret, T& adj_x, T adj_ret)
++template <typename T> inline CUDA_CALLABLE void adj_warp_max(T x, int width, T ret, T& adj_x, int& adj_width, T adj_ret)
+ {
+-    T s = warp_sum(adj_ret);
++    T s = warp_sum(adj_ret, width);
+     if (x == ret)
+         adj_x += s;
+ }
+diff --git a/warp/tests/test_warp_reduce.py b/warp/tests/test_warp_reduce.py
+index 036608381..80341ef18 100644
+--- a/warp/tests/test_warp_reduce.py
++++ b/warp/tests/test_warp_reduce.py
+@@ -92,6 +92,48 @@ def test_warp_reduce_rows(test, device):
+     np.testing.assert_allclose(out.numpy(), (a * a).sum(1), rtol=1e-5)
+ 
+ 
++@wp.kernel(module="unique")
++def warp_segment_kernel(x: wp.array[float], s16: wp.array[float], m8: wp.array[float], s1: wp.array[float]):
++    i = wp.tid()
++    s16[i] = wp.warp_sum(x[i], 16)
++    m8[i] = wp.warp_max(x[i], width=8)
++    s1[i] = wp.warp_sum(x[i], 1)
++
++
++def test_warp_reduce_width(test, device):
++    rng = np.random.default_rng(3)
++    n = 32 * 5
++    x = rng.standard_normal(n).astype(np.float32)
++    s16, m8, s1 = (wp.zeros(n, dtype=float, device=device) for _ in range(3))
++    wp.launch(
++        warp_segment_kernel,
++        dim=n,
++        inputs=[wp.array(x, device=device)],
++        outputs=[s16, m8, s1],
++        block_dim=64,
++        device=device,
++    )
++    if wp.get_device(device).is_cuda:
++        e16 = np.repeat(x.reshape(-1, 16).sum(1), 16)
++        e8 = np.repeat(x.reshape(-1, 8).max(1), 8)
++    else:
++        e16, e8 = x, x
++    np.testing.assert_allclose(s16.numpy(), e16, rtol=1e-5, atol=1e-5)
++    np.testing.assert_allclose(m8.numpy(), e8, rtol=0, atol=0)
++    np.testing.assert_allclose(s1.numpy(), x, rtol=0, atol=0)
++
++
++def test_warp_reduce_width_check(test, device):
++    with test.assertRaisesRegex(ValueError, "power of two"):
++
++        @wp.kernel(module="unique")
++        def bad(x: wp.array[float]):
++            i = wp.tid()
++            x[i] = wp.warp_sum(x[i], 12)
++
++        wp.launch(bad, dim=32, inputs=[wp.zeros(32, dtype=float, device=device)], device=device)
++
++
+ @wp.kernel
+ def warp_grad_kernel(x: wp.array[float], w: wp.array[float], loss: wp.array[float]):
+     i = wp.tid()
+@@ -131,6 +173,8 @@ add_function_test(TestWarpReduce, "test_warp_reduce_types", test_warp_reduce_typ
+ add_function_test(TestWarpReduce, "test_warp_reduce_bfloat16", test_warp_reduce_bfloat16, devices=devices)
+ add_function_test(TestWarpReduce, "test_warp_reduce_rows", test_warp_reduce_rows, devices=devices)
+ add_function_test(TestWarpReduce, "test_warp_reduce_grad", test_warp_reduce_grad, devices=devices)
++add_function_test(TestWarpReduce, "test_warp_reduce_width", test_warp_reduce_width, devices=devices)
++add_function_test(TestWarpReduce, "test_warp_reduce_width_check", test_warp_reduce_width_check, devices=devices)
+ 
+ 
+ if __name__ == "__main__":
+-- 
+2.34.1
+

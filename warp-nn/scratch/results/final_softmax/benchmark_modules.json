@@ -1,0 +1,702 @@
+{
+  "metadata": {
+    "date": "2026-11-10T19:15:16+00:00",
+    "device": "cuda:0",
+    "device_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb (sm_120, 46 SMs, 24 GiB), CUDA driver 13.2, CUDA toolkit 12.9 (Warp) / 13.0 (PyTorch)",
+    "cpu": "AMD EPYC 9B45, 192 logical cores",
+    "cuda_graph": true,
+    "current_commit": "7808167b9535e48d68dcaf123c95a1cca9cabc9c",
+    "current_dirty": false,
+    "baseline_ref": null,
+    "baseline_commit": null,
+    "versions": "warp-nn unknown, Warp 1.20.0.dev0, PyTorch 2.11.0+cu130, Python 3.13.13",
+    "allow_tf32": true,
+    "warp_tf32": false,
+    "robust": false,
+    "batch_sizes": [
+      1,
+      50,
+      4096,
+      8192,
+      32768
+    ],
+    "timing": "30 interleaved samples (min. 10, within 5 s) of at least 20 ms each, shared by 2 instance sets (at least a complete cycle of orderings each), 50 ms warmup per implementation, 2 s device warmup",
+    "confidence": 0.95,
+    "min_effect": 0.02,
+    "seed": 0,
+    "title": "warp-nn modules benchmark"
+  },
+  "results": [
+    {
+      "category": "activations",
+      "module": "LogSoftmax",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 2.3843236409542206,
+            "q1_us": 2.381924625866217,
+            "q3_us": 2.3881008720204764,
+            "samples": 32,
+            "iterations": 10043
+          },
+          "current": {
+            "median_us": 4.095100255765708,
+            "q1_us": 4.094895992567921,
+            "q3_us": 4.0951480734584775,
+            "samples": 32,
+            "iterations": 5860
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 4.09519416081362,
+            "q1_us": 4.095051175453336,
+            "q3_us": 4.095288537113271,
+            "samples": 32,
+            "iterations": 5858
+          },
+          "current": {
+            "median_us": 4.099317949329526,
+            "q1_us": 4.099255322735601,
+            "q3_us": 4.099350417566338,
+            "samples": 32,
+            "iterations": 5855
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.5824318319440401,
+            "ci_low": 0.5817051262802237,
+            "ci_high": 0.5831594454580677,
+            "significant": true,
+            "strata": [
+              0.5831594454580677,
+              0.5817051262802237
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.9989902724625157,
+            "ci_low": 0.998972591564151,
+            "ci_high": 0.9990177546100725,
+            "significant": false,
+            "strata": [
+              0.9989968995550105,
+              0.9989836454139833
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "activations",
+      "module": "LogSoftmax",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 2.3940964093415844,
+            "q1_us": 2.3671674304359698,
+            "q3_us": 2.398851367480046,
+            "samples": 32,
+            "iterations": 10018
+          },
+          "current": {
+            "median_us": 4.095183005090724,
+            "q1_us": 4.094968116593445,
+            "q3_us": 4.095259462875053,
+            "samples": 32,
+            "iterations": 5859
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 4.099163246036656,
+            "q1_us": 4.099106420720671,
+            "q3_us": 4.099270512025142,
+            "samples": 32,
+            "iterations": 5853
+          },
+          "current": {
+            "median_us": 4.126340551690469,
+            "q1_us": 4.119478075113915,
+            "q3_us": 4.135408497641934,
+            "samples": 32,
+            "iterations": 5824
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.581377554534311,
+            "ci_low": 0.5748784943208216,
+            "ci_high": 0.5855191991603914,
+            "significant": true,
+            "strata": [
+              0.5855191991603914,
+              0.577265205651621
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.9931514818651839,
+            "ci_low": 0.9912018269451792,
+            "ci_high": 0.9951049716795599,
+            "significant": false,
+            "strata": [
+              0.9951049716795599,
+              0.9912018269451792
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "activations",
+      "module": "LogSoftmax",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 8.189913019732614,
+            "q1_us": 8.189614384685843,
+            "q3_us": 8.190037141696312,
+            "samples": 32,
+            "iterations": 3370
+          },
+          "current": {
+            "median_us": 12.284733107022387,
+            "q1_us": 12.284494993267252,
+            "q3_us": 12.284886959514008,
+            "samples": 32,
+            "iterations": 2646
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 16.390811475394162,
+            "q1_us": 16.390188784140534,
+            "q3_us": 16.39198584545326,
+            "samples": 32,
+            "iterations": 2082
+          },
+          "current": {
+            "median_us": 18.42683994530865,
+            "q1_us": 18.42658783481682,
+            "q3_us": 18.427442057003066,
+            "samples": 32,
+            "iterations": 1960
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.6666711668185065,
+            "ci_low": 0.6666591274883091,
+            "ci_high": 0.6666813974895288,
+            "significant": true,
+            "strata": [
+              0.6666666854940686,
+              0.6666756481730678
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.889501479496776,
+            "ci_low": 0.8894781149855657,
+            "ci_high": 0.8895425896842373,
+            "significant": true,
+            "strata": [
+              0.8894885138824054,
+              0.8895144453001398
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "activations",
+      "module": "LogSoftmax",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 12.296342442502175,
+            "q1_us": 12.29598469142217,
+            "q3_us": 12.296800827944676,
+            "samples": 32,
+            "iterations": 2486
+          },
+          "current": {
+            "median_us": 20.474601838147787,
+            "q1_us": 20.474308686866912,
+            "q3_us": 20.47528526349377,
+            "samples": 32,
+            "iterations": 1814
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 28.83089470725601,
+            "q1_us": 28.77762721430871,
+            "q3_us": 28.877946962085037,
+            "samples": 32,
+            "iterations": 1350
+          },
+          "current": {
+            "median_us": 36.659029622872666,
+            "q1_us": 35.378229154577085,
+            "q3_us": 38.026525867563905,
+            "samples": 32,
+            "iterations": 1118
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.6005542085027549,
+            "ci_low": 0.6005267951438077,
+            "ci_high": 0.6005719474006308,
+            "significant": true,
+            "strata": [
+              0.6005444442587005,
+              0.6005639729055661
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.7861873670511651,
+            "ci_low": 0.7575936820649829,
+            "ci_high": 0.8158602569468452,
+            "significant": true,
+            "strata": [
+              0.8158602569468452,
+              0.7575936820649829
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "activations",
+      "module": "LogSoftmax",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 183.49421174766925,
+            "q1_us": 183.47349967091128,
+            "q3_us": 183.53864837151306,
+            "samples": 32,
+            "iterations": 130
+          },
+          "current": {
+            "median_us": 183.5365150073749,
+            "q1_us": 183.48707637005998,
+            "q3_us": 183.92465062788688,
+            "samples": 32,
+            "iterations": 128
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 543.662341607904,
+            "q1_us": 543.3542669793082,
+            "q3_us": 543.8588189215145,
+            "samples": 32,
+            "iterations": 44
+          },
+          "current": {
+            "median_us": 542.8474555215375,
+            "q1_us": 542.525911111046,
+            "q3_us": 542.971371694214,
+            "samples": 32,
+            "iterations": 44
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.9989684697978998,
+            "ci_low": 0.9978609167827832,
+            "ci_high": 1.0000772521162795,
+            "significant": false,
+            "strata": [
+              0.9978609167827832,
+              1.0000772521162795
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.0015998704029696,
+            "ci_low": 1.0014288493301868,
+            "ci_high": 1.0017474140426108,
+            "significant": false,
+            "strata": [
+              1.0015213471889817,
+              1.0016783997734864
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "activations",
+      "module": "Softmax",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 2.4055124444440428,
+            "q1_us": 2.402248617156532,
+            "q3_us": 2.4085903079113336,
+            "samples": 32,
+            "iterations": 9994
+          },
+          "current": {
+            "median_us": 4.095028142773514,
+            "q1_us": 4.094892456402856,
+            "q3_us": 4.095159655392374,
+            "samples": 32,
+            "iterations": 5860
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 6.1424817736118715,
+            "q1_us": 6.142311005678915,
+            "q3_us": 6.1426996182945,
+            "samples": 32,
+            "iterations": 4138
+          },
+          "current": {
+            "median_us": 4.099389502838489,
+            "q1_us": 4.099262285479793,
+            "q3_us": 4.0996014654588,
+            "samples": 32,
+            "iterations": 5852
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.5875756171621819,
+            "ci_low": 0.5871341856582319,
+            "ci_high": 0.588017380552398,
+            "significant": true,
+            "strata": [
+              0.5871341856582319,
+              0.588017380552398
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.4983664318145988,
+            "ci_low": 1.498333162680691,
+            "ci_high": 1.4984176158922686,
+            "significant": true,
+            "strata": [
+              1.4983940664014008,
+              1.498338797737456
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "activations",
+      "module": "Softmax",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 2.37777984067184,
+            "q1_us": 2.370491259979395,
+            "q3_us": 2.3795491525487638,
+            "samples": 32,
+            "iterations": 10209
+          },
+          "current": {
+            "median_us": 4.095039227621003,
+            "q1_us": 4.094959734660706,
+            "q3_us": 4.09515991365162,
+            "samples": 32,
+            "iterations": 5860
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 6.142798598440153,
+            "q1_us": 6.142481239339141,
+            "q3_us": 6.14289451466298,
+            "samples": 32,
+            "iterations": 3982
+          },
+          "current": {
+            "median_us": 4.434031614065334,
+            "q1_us": 4.418098085790599,
+            "q3_us": 4.445757938275523,
+            "samples": 32,
+            "iterations": 5389
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.5799795023628322,
+            "ci_low": 0.578897267777737,
+            "ci_high": 0.5810637601595791,
+            "significant": true,
+            "strata": [
+              0.578897267777737,
+              0.5810637601595791
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.386060757425563,
+            "ci_low": 1.381589577789332,
+            "ci_high": 1.390546406950436,
+            "significant": true,
+            "strata": [
+              1.381589577789332,
+              1.390546406950436
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "activations",
+      "module": "Softmax",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 8.18996665488302,
+            "q1_us": 8.189728432733315,
+            "q3_us": 8.190096394436372,
+            "samples": 32,
+            "iterations": 3390
+          },
+          "current": {
+            "median_us": 10.247415043799428,
+            "q1_us": 10.247295738960577,
+            "q3_us": 10.247643324185912,
+            "samples": 32,
+            "iterations": 2806
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 23.85938576983908,
+            "q1_us": 23.103547945211545,
+            "q3_us": 24.52018198902916,
+            "samples": 32,
+            "iterations": 1584
+          },
+          "current": {
+            "median_us": 18.42700741970195,
+            "q1_us": 18.4266782047129,
+            "q3_us": 18.427231708383918,
+            "samples": 32,
+            "iterations": 1962
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.7992179358644147,
+            "ci_low": 0.7992057575741996,
+            "ci_high": 0.7992286143870667,
+            "significant": true,
+            "strata": [
+              0.7992197655107411,
+              0.7992161062222769
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.291316218557266,
+            "ci_low": 1.2531210143604412,
+            "ci_high": 1.330675614884714,
+            "significant": true,
+            "strata": [
+              1.330675614884714,
+              1.2531210143604412
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "activations",
+      "module": "Softmax",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 12.28790167301917,
+            "q1_us": 12.286063401686175,
+            "q3_us": 12.289378867930301,
+            "samples": 32,
+            "iterations": 2518
+          },
+          "current": {
+            "median_us": 18.426975928993443,
+            "q1_us": 18.42671830575001,
+            "q3_us": 18.427627986835734,
+            "samples": 32,
+            "iterations": 1938
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 121.7215531448331,
+            "q1_us": 121.32004100494284,
+            "q3_us": 122.11084184062513,
+            "samples": 32,
+            "iterations": 187
+          },
+          "current": {
+            "median_us": 36.12882434601689,
+            "q1_us": 34.87044780420169,
+            "q3_us": 37.4290469541341,
+            "samples": 32,
+            "iterations": 1118
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.666820144441683,
+            "ci_low": 0.6667179902322773,
+            "ci_high": 0.6669223143031074,
+            "significant": true,
+            "strata": [
+              0.6667179902322773,
+              0.6669223143031074
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 3.3695523392376288,
+            "ci_low": 3.2425158444267153,
+            "ci_high": 3.5015659172111677,
+            "significant": true,
+            "strata": [
+              3.5015659172111677,
+              3.2425158444267153
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "activations",
+      "module": "Softmax",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 183.38948650953134,
+            "q1_us": 183.30295928395714,
+            "q3_us": 183.46018082094056,
+            "samples": 32,
+            "iterations": 130
+          },
+          "current": {
+            "median_us": 183.28808377995045,
+            "q1_us": 183.2179611462147,
+            "q3_us": 183.31672736378601,
+            "samples": 32,
+            "iterations": 129
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 813.4554295490186,
+            "q1_us": 812.6956449511151,
+            "q3_us": 814.7154352627696,
+            "samples": 32,
+            "iterations": 30
+          },
+          "current": {
+            "median_us": 542.1252730725842,
+            "q1_us": 541.9439667920498,
+            "q3_us": 542.1780171507801,
+            "samples": 32,
+            "iterations": 44
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0006367574108364,
+            "ci_low": 0.9998721415586487,
+            "ci_high": 1.001401957975186,
+            "significant": false,
+            "strata": [
+              0.9998721415586487,
+              1.001401957975186
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.5011424088162668,
+            "ci_low": 1.499498241166393,
+            "ci_high": 1.5027883792606933,
+            "significant": true,
+            "strata": [
+              1.499498241166393,
+              1.5027883792606933
+            ]
+          }
+        }
+      },
+      "errors": {}
+    }
+  ]
+}

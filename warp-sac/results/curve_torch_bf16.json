@@ -1,0 +1,66 @@
+{
+ "args": {
+  "envs": 1024,
+  "pendulums": 1,
+  "batch": 8192,
+  "updates": 4,
+  "iterations": 1200,
+  "warmup": 10,
+  "log_every": 200,
+  "mode": "compile+graph",
+  "precision": "bf16",
+  "seed": 0,
+  "json": "results/curve_torch_bf16.json"
+ },
+ "setup_time": 3.6018182430416346,
+ "log": [
+  {
+   "iteration": 200,
+   "env_steps": 204800,
+   "return": -995.95751953125,
+   "critic_loss": 81.80203247070312,
+   "alpha": 0.08966988325119019,
+   "train_time": 4.174160412978381
+  },
+  {
+   "iteration": 400,
+   "env_steps": 409600,
+   "return": -565.3270874023438,
+   "critic_loss": 50.97430419921875,
+   "alpha": 0.08112070709466934,
+   "train_time": 8.424150893930346
+  },
+  {
+   "iteration": 600,
+   "env_steps": 614400,
+   "return": -380.204345703125,
+   "critic_loss": 43.01616287231445,
+   "alpha": 0.08047035336494446,
+   "train_time": 12.676062593702227
+  },
+  {
+   "iteration": 800,
+   "env_steps": 819200,
+   "return": -157.45555114746094,
+   "critic_loss": 29.303091049194336,
+   "alpha": 0.08609317988157272,
+   "train_time": 16.928675043862313
+  },
+  {
+   "iteration": 1000,
+   "env_steps": 1024000,
+   "return": -152.1082763671875,
+   "critic_loss": 19.49732208251953,
+   "alpha": 0.08852743357419968,
+   "train_time": 21.18167862482369
+  },
+  {
+   "iteration": 1200,
+   "env_steps": 1228800,
+   "return": -153.6461944580078,
+   "critic_loss": 7.508007526397705,
+   "alpha": 0.09593468904495239,
+   "train_time": 25.434766484890133
+  }
+ ]
+}

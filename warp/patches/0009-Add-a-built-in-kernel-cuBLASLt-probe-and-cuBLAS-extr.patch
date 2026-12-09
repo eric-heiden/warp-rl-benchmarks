@@ -1,0 +1,943 @@
+From 300c13bb550aaa6388c0e2bb55dae8435c773ab9 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Tue, 10 Nov 2026 22:57:18 +0000
+Subject: [PATCH 09/18] Add a built-in kernel, cuBLASLt probe and cuBLAS extras
+ to wp.gemm
+
+- CPU arrays, CUDA devices without a loadable cuBLASLt and API captures (apic=True), whose operation
+  stream cannot represent cuBLASLt calls, use a built-in Warp kernel with the same arguments and
+  epilogues. It is recorded like any kernel launch, so CPU graphs and saved graphs contain the GEMM.
+- wp.is_cublaslt_available() reports whether cuBLASLt can be loaded (like wp.is_cubql_available()).
+- Check that all arrays are on the device of 'a' with its dtype, and validate the epilogue arguments
+  (shapes of aux, grad_aux, bias and bias_grad; aux requires activation='gelu') before launching.
+- Fix float64 GEMMs on cuBLASLt: alpha and beta were passed as floats to plans with a double
+  scale type. The native run entry point now takes doubles.
+- Look for cuBLASLt in the Windows layout of the nvidia-cublas wheels, and add cublas-cu12 and
+  cublas-cu13 extras that install them.
+- Move the tests out of warp/tests/cuda (they now run on CPU and with the built-in kernel too).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ changelog/+cublaslt-gemm.added.md  |   2 +-
+ docs/api_reference/warp.rst        |   2 +
+ pyproject.toml                     |   6 +
+ uv.lock                            |  10 +-
+ warp/__init__.py                   |   1 +
+ warp/__init__.pyi                  |   1 +
+ warp/_src/gemm.py                  | 412 +++++++++++++++++++++++++++--
+ warp/native/cublaslt.cpp           |  22 +-
+ warp/tests/{cuda => }/test_gemm.py | 118 +++++++--
+ warp/tests/unittest_suites.py      |   2 +-
+ 10 files changed, 521 insertions(+), 55 deletions(-)
+ rename warp/tests/{cuda => }/test_gemm.py (63%)
+
+diff --git a/changelog/+cublaslt-gemm.added.md b/changelog/+cublaslt-gemm.added.md
+index 794261f5b..749c5b1de 100644
+--- a/changelog/+cublaslt-gemm.added.md
++++ b/changelog/+cublaslt-gemm.added.md
+@@ -1 +1 @@
+-Add `wp.gemm()`, a CUDA-graph-capturable GEMM backed by a runtime-loaded cuBLASLt (no link-time dependency) with per-shape plan caching, autotuning, pointer-alignment-aware algorithm selection, and fused bias/ReLU/GELU epilogues including backward (dGELU and bias-gradient) epilogues. Calls without an activation epilogue are differentiable through `wp.Tape` (the adjoint GEMMs and bias reduction are recorded on the tape). `record_tape=False` skips the recording, for callers that record their own backward pass.
++Add `wp.gemm()`, a CUDA-graph-capturable GEMM backed by a runtime-loaded cuBLASLt (no link-time dependency) with per-shape plan caching, autotuning, pointer-alignment-aware algorithm selection, and fused bias/ReLU/GELU epilogues including backward (dGELU and bias-gradient) epilogues. Calls without an activation epilogue are differentiable through `wp.Tape` (the adjoint GEMMs and bias reduction are recorded on the tape). `record_tape=False` skips the recording, for callers that record their own backward pass. CPU arrays, CUDA devices without cuBLASLt and API captures (`apic=True`) use a built-in Warp kernel (recorded in CPU graphs and saved graphs); `wp.is_cublaslt_available()` reports whether cuBLASLt can be loaded, and the `cublas-cu12`/`cublas-cu13` extras install it.
+diff --git a/docs/api_reference/warp.rst b/docs/api_reference/warp.rst
+index c111aaee8..189717b4d 100644
+--- a/docs/api_reference/warp.rst
++++ b/docs/api_reference/warp.rst
+@@ -196,6 +196,7 @@ Arrays
+    from_ptr
+    full
+    full_like
++   gemm
+    ones
+    ones_like
+    zeros
+@@ -262,6 +263,7 @@ Runtime
+    get_cpu_kernel_cache_key
+    init
+    is_cpu_available
++   is_cublaslt_available
+    is_cubql_available
+    is_cuda_available
+    print_diagnostics
+diff --git a/pyproject.toml b/pyproject.toml
+index ce5e10f60..0c4bf0278 100644
+--- a/pyproject.toml
++++ b/pyproject.toml
+@@ -66,6 +66,12 @@ torch-cu13 = [
+     "warp-lang[examples]",
+     "torch>=2.9.0",
+ ]
++cublas-cu12 = [
++    "nvidia-cublas-cu12",
++]
++cublas-cu13 = [
++    "nvidia-cublas>=13",
++]
+ dev = [
+     "warp-lang[examples]",
+     "warp-lang[docs]",
+diff --git a/uv.lock b/uv.lock
+index 7d6581b14..5a27448d1 100644
+--- a/uv.lock
++++ b/uv.lock
+@@ -2428,6 +2428,12 @@ benchmark = [
+     { name = "usd-core", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 'arm64') or (platform_machine == 'ARM64' and sys_platform == 'linux') or (platform_machine == 'arm64' and sys_platform == 'linux') or (sys_platform != 'linux' and sys_platform != 'win32')" },
+     { name = "usd-exchange", marker = "python_full_version < '3.13' and platform_machine == 'aarch64' and sys_platform == 'linux'" },
+ ]
++cublas-cu12 = [
++    { name = "nvidia-cublas-cu12" },
++]
++cublas-cu13 = [
++    { name = "nvidia-cublas" },
++]
+ dev = [
+     { name = "blosc", marker = "(platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 'arm64') or sys_platform != 'win32'" },
+     { name = "coverage" },
+@@ -2493,6 +2499,8 @@ requires-dist = [
+     { name = "myst-parser", marker = "extra == 'docs'" },
+     { name = "nlopt", marker = "(python_full_version < '3.15' and platform_machine != 'ARM64' and platform_machine != 'aarch64' and platform_machine != 'arm64' and extra == 'examples') or (python_full_version < '3.15' and sys_platform != 'win32' and extra == 'examples')" },
+     { name = "numpy" },
++    { name = "nvidia-cublas", marker = "extra == 'cublas-cu13'", specifier = ">=13" },
++    { name = "nvidia-cublas-cu12", marker = "extra == 'cublas-cu12'" },
+     { name = "nvidia-sphinx-theme", marker = "extra == 'docs'" },
+     { name = "nvtx", marker = "extra == 'dev'", specifier = ">=0.2.16" },
+     { name = "pillow", marker = "extra == 'examples'", specifier = ">=10.4.0" },
+@@ -2511,4 +2519,4 @@ requires-dist = [
+     { name = "warp-lang", extras = ["examples"], marker = "extra == 'torch-cu12'" },
+     { name = "warp-lang", extras = ["examples"], marker = "extra == 'torch-cu13'" },
+ ]
+-provides-extras = ["docs", "benchmark", "examples", "torch-cu12", "torch-cu13", "dev"]
++provides-extras = ["docs", "benchmark", "examples", "torch-cu12", "torch-cu13", "cublas-cu12", "cublas-cu13", "dev"]
+diff --git a/warp/__init__.py b/warp/__init__.py
+index e7eabedab..4a3fda3fe 100644
+--- a/warp/__init__.py
++++ b/warp/__init__.py
+@@ -324,6 +324,7 @@ from warp._src.types import constant as constant
+ from warp._src.types import address_of as address_of
+ from warp._src.utils import map as map
+ from warp._src.gemm import gemm as gemm
++from warp._src.gemm import is_cublaslt_available as is_cublaslt_available
+ from warp._src.builtins import static as static
+ 
+ 
+diff --git a/warp/__init__.pyi b/warp/__init__.pyi
+index a369a1b04..b736af93c 100644
+--- a/warp/__init__.pyi
++++ b/warp/__init__.pyi
+@@ -113,6 +113,7 @@ from warp._src.types import constant as constant
+ from warp._src.types import address_of as address_of
+ from warp._src.utils import map as map
+ from warp._src.gemm import gemm as gemm
++from warp._src.gemm import is_cublaslt_available as is_cublaslt_available
+ from warp._src.builtins import static as static
+ from warp._src.context import Kernel as Kernel
+ from warp._src.context import Function as Function
+diff --git a/warp/_src/gemm.py b/warp/_src/gemm.py
+index 8eeee93ca..08d9ad076 100644
+--- a/warp/_src/gemm.py
++++ b/warp/_src/gemm.py
+@@ -1,12 +1,16 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
+ 
+-"""cuBLASLt-backed GEMM for Warp arrays.
++"""GEMM for Warp arrays, backed by cuBLASLt on CUDA devices.
+ 
+ The wrapper loads cuBLASLt lazily at runtime (it is not linked into ``warp.so``), caches one heuristic plan
+ per problem shape and issues a single ``cublasLtMatmul()`` per call. Plans are created on the first call
+ (do a warm-up call before graph capture to keep plan creation outside of the captured region), and the
+ launch itself is safe for CUDA graph capture.
++
++CPU arrays, CUDA devices without a loadable cuBLASLt, and CUDA API captures (``apic=True``, whose operation
++stream cannot represent cuBLASLt calls) use a built-in Warp kernel instead: it supports the same arguments,
++is recorded like any other kernel launch, and is much slower than cuBLASLt for large problems.
+ """
+ 
+ from __future__ import annotations
+@@ -20,6 +24,12 @@ from typing import Any
+ 
+ import warp._src.context as _ctx
+ import warp._src.types as _types
++from warp._src.logger import log_warning
++
++_INSTALL_HINT = (
++    "install the cuBLAS wheel matching Warp's CUDA version (pip install warp-lang[cublas-cu12] or "
++    "warp-lang[cublas-cu13]), or set WARP_CUBLASLT_PATH to libcublasLt"
++)
+ 
+ # cudaDataType_t
+ _CUDA_R_32F, _CUDA_R_64F, _CUDA_R_16F, _CUDA_R_16BF = 0, 1, 2, 14
+@@ -74,7 +84,13 @@ def _lib_candidates():
+ 
+     for major in ("13", "12"):
+         yield from found(
+-            (f"nvidia/cu{major}/lib/libcublasLt.so.{major}*", f"nvidia/cublas/lib/libcublasLt.so.{major}*")
++            (
++                f"nvidia/cu{major}/lib/libcublasLt.so.{major}*",
++                f"nvidia/cublas/lib/libcublasLt.so.{major}*",
++                f"nvidia/cu{major}/bin/cublasLt64_{major}.dll",
++                f"nvidia/cu{major}/bin/*/cublasLt64_{major}.dll",
++                f"nvidia/cublas/bin/cublasLt64_{major}.dll",
++            )
+         )
+         yield f"libcublasLt.so.{major}"
+         yield f"cublasLt64_{major}.dll"
+@@ -112,7 +128,7 @@ def _setup_signatures(core):
+         ctypes.c_int,  # epilogue, bias_type, aux_ld, aux_type, tune, align
+     ]
+     core.wp_cublaslt_plan_create.restype = ctypes.c_void_p
+-    core.wp_cublaslt_plan_run.argtypes = [ctypes.c_void_p] * 7 + [ctypes.c_float, ctypes.c_float]
++    core.wp_cublaslt_plan_run.argtypes = [ctypes.c_void_p] * 7 + [ctypes.c_double, ctypes.c_double]
+     core.wp_cublaslt_plan_run.restype = ctypes.c_bool
+     core.wp_cublaslt_plan_destroy.argtypes = [ctypes.c_void_p]
+     core.wp_cublaslt_plan_destroy.restype = None
+@@ -121,7 +137,7 @@ def _setup_signatures(core):
+ def _ensure_loaded():
+     if _state["loaded"] is not None:
+         if not _state["loaded"]:
+-            raise RuntimeError("cuBLASLt could not be loaded; set WARP_CUBLASLT_PATH to libcublasLt")
++            raise RuntimeError(f"cuBLASLt could not be loaded; {_INSTALL_HINT}")
+         return
+     if _ctx.runtime is None:
+         _ctx.init()
+@@ -133,7 +149,49 @@ def _ensure_loaded():
+             _state["loaded"], _state["version"] = True, v
+             return
+     _state["loaded"] = False
+-    raise RuntimeError("cuBLASLt could not be loaded; set WARP_CUBLASLT_PATH to libcublasLt")
++    raise RuntimeError(f"cuBLASLt could not be loaded; {_INSTALL_HINT}")
++
++
++def is_cublaslt_available() -> bool:
++    """Return whether :func:`warp.gemm` can use cuBLASLt on CUDA devices.
++
++    cuBLASLt is loaded at runtime, on the first call of this function or of :func:`warp.gemm`, from the
++    ``nvidia-cublas`` wheels (``pip install warp-lang[cublas-cu12]`` or ``warp-lang[cublas-cu13]``), the CUDA
++    toolkit or the library search path; ``WARP_CUBLASLT_PATH`` selects a library explicitly. Without it,
++    :func:`warp.gemm` uses a much slower built-in Warp kernel.
++    """
++    if _ctx.runtime is None:
++        _ctx.init()
++    if not _ctx.is_cuda_available():
++        return False
++    try:
++        _ensure_loaded()
++    except RuntimeError:
++        return False
++    return True
++
++
++_force_fallback = False  # tests: use the built-in kernel on CUDA devices too
++
++
++def _select_backend(device) -> str:
++    """``"cublaslt"`` or ``"warp"`` (the built-in kernel) for a call on ``device``."""
++    if device.is_cpu or _force_fallback:
++        return "warp"
++    if _ctx._get_apic_capture_for_device(device) is not None:
++        log_warning(
++            "wp.gemm() inside an API capture (apic=True) uses the built-in Warp GEMM kernel, since the captured "
++            "operation stream cannot represent cuBLASLt calls; it is much slower than cuBLASLt for large problems.",
++            once=True,
++        )
++        return "warp"
++    if not is_cublaslt_available():
++        log_warning(
++            f"wp.gemm() uses the built-in Warp GEMM kernel, which is much slower than cuBLASLt: {_INSTALL_HINT}.",
++            once=True,
++        )
++        return "warp"
++    return "cublaslt"
+ 
+ 
+ def _destroy_plans():
+@@ -186,10 +244,14 @@ def gemm(
+     stream=None,
+     record_tape: bool = True,
+ ):
+-    """Compute ``out = activation(alpha * op(a) @ op(b) + bias) + beta * out`` with cuBLASLt.
++    """Compute ``out = activation(alpha * op(a) @ op(b) + bias) + beta * out``.
+ 
+-    All arrays are row-major with contiguous rows, either 2D ``(rows, cols)`` or 3D ``(batch, rows, cols)``.
+-    The call enqueues a single kernel launch on the device's current stream and can be captured in a CUDA graph.
++    All arrays are row-major with contiguous rows, either 2D ``(rows, cols)`` or 3D ``(batch, rows, cols)``, and
++    on the same device. On CUDA devices, the call enqueues a single cuBLASLt kernel launch on the device's current
++    stream and can be captured in a CUDA graph. cuBLASLt is loaded at runtime (see
++    :func:`warp.is_cublaslt_available`); CPU arrays, CUDA devices without cuBLASLt and API captures
++    (``apic=True``) use a built-in Warp kernel instead, which is recorded in CPU graphs and saved graphs like any
++    kernel launch but is much slower than cuBLASLt for large problems.
+ 
+     Args:
+         a: Left operand, shape ``(M, K)`` (or ``(K, M)`` if ``trans_a``).
+@@ -201,13 +263,14 @@ def gemm(
+         trans_b: Use the transpose of ``b``.
+         bias: Optional 1D array of length ``N`` added to each output row (fused epilogue).
+         activation: Optional fused activation: ``"relu"`` or ``"gelu"`` (tanh approximation).
+-        aux: Optional output buffer ``(M, N)`` storing the pre-activation data needed for a fused activation backward pass.
++        aux: Optional output buffer ``(M, N)`` storing the pre-activation values needed by the backward epilogue
++            (``grad_aux``). Requires ``activation="gelu"``.
+         grad_aux: If given, runs the backward epilogue ``out = (op(a) @ op(b)) * gelu'(grad_aux)`` where ``grad_aux`` is
+             the pre-activation buffer saved by a forward call with ``aux``. Requires ``activation="gelu"``.
+         bias_grad: Optional 1D output array of length ``N``. With ``grad_aux`` it receives the column sums of the result.
+             Without ``grad_aux`` (weight-gradient GEMM ``a.T @ b`` with ``trans_a=True``) it receives the column sums
+             of ``b`` over the reduction dimension, i.e. the bias gradient of a linear layer.
+-        tf32: Allow TF32 tensor cores for float32 inputs.
++        tf32: Allow TF32 tensor cores for float32 inputs (cuBLASLt only).
+         autotune: Number of cuBLASLt heuristic candidates to time on the first (non-captured) call with ``beta == 0``;
+             the fastest is kept. Use 0 or 1 to disable.
+         stream: CUDA stream to launch on, defaults to the current stream of the device.
+@@ -222,11 +285,27 @@ def gemm(
+     Returns:
+         The output array.
+     """
+-    _ensure_loaded()
++    if _ctx.runtime is None:
++        _ctx.init()
+     if a.dtype != b.dtype:
+         raise TypeError("gemm() operands must have the same dtype")
+     if a.dtype not in _DTYPES:
+         raise TypeError(f"gemm() unsupported dtype {a.dtype}")
++    for name, x in (
++        ("b", b),
++        ("out", out),
++        ("bias", bias),
++        ("aux", aux),
++        ("grad_aux", grad_aux),
++        ("bias_grad", bias_grad),
++    ):
++        if x is not None:
++            if x.device != a.device:
++                raise ValueError(
++                    f"gemm() array '{name}' is on device {x.device}, expected {a.device} (the device of 'a')"
++                )
++            if x.dtype != a.dtype:
++                raise TypeError(f"gemm() array '{name}' has dtype {x.dtype}, expected {a.dtype}")
+     M, K, lda, batch, sa = _mat_info(a, trans_a)
+     K2, N, ldb, batch_b, sb = _mat_info(b, trans_b)
+     if K != K2 or batch != batch_b:
+@@ -240,24 +319,110 @@ def gemm(
+         out = _ctx.empty(
+             ((batch, M, N) if a.ndim == 3 else (M, N)), dtype=a.dtype, device=a.device, requires_grad=recording
+         )
+-    M_c, N_c, ldc, batch_c, sc = _mat_info(out, False)
++    M_c, N_c, _ldc, batch_c, _sc = _mat_info(out, False)
+     if (M_c, N_c, batch_c) != (M, N, batch):
+         raise ValueError(
+             f"gemm() output shape ({batch_c}, {M_c}, {N_c}) does not match the product ({batch}, {M}, {N})"
+         )
++    if beta != 0.0 and activation is not None:
++        raise ValueError("gemm() does not support beta != 0 together with a fused activation")
++    if activation not in (None, "relu", "gelu"):
++        raise ValueError(f"gemm() unsupported activation {activation!r} (expected None, 'relu' or 'gelu')")
++    if aux is not None and activation != "gelu":
++        raise ValueError("gemm() aux requires activation='gelu'")
++    if grad_aux is not None and (activation != "gelu" or aux is not None):
++        raise ValueError("gemm() grad_aux requires activation='gelu' and no aux output")
++    if (
++        grad_aux is None
++        and bias_grad is not None
++        and (activation is not None or bias is not None or not trans_a or trans_b)
++    ):
++        raise ValueError(
++            "gemm() bias_grad without grad_aux requires trans_a=True, trans_b=False and no bias/activation"
++        )
++    for name, x in (("aux", aux), ("grad_aux", grad_aux)):
++        if x is not None and tuple(x.shape) != tuple(out.shape):
++            raise ValueError(f"gemm() {name} shape {tuple(x.shape)} does not match the output shape {tuple(out.shape)}")
++    for name, x in (("bias", bias), ("bias_grad", bias_grad)):
++        if x is not None and (x.ndim != 1 or x.shape[0] != N):
++            raise ValueError(f"gemm() {name} must be a 1D array of length {N}")
++    tape = _ctx.runtime.tape if record_tape else None
++    recorded = tape is not None and any(x is not None and x.requires_grad for x in (a, b, bias))
++    if recorded and (activation is not None or grad_aux is not None or bias_grad is not None or beta != 0.0):
++        raise RuntimeError(
++            "gemm() can only be recorded on a wp.Tape without fused activations or backward epilogues and with beta=0"
++        )
++    if _select_backend(a.device) == "warp":
++        _fallback_gemm(a, b, out, alpha, beta, trans_a, trans_b, bias, activation, aux, grad_aux, bias_grad, K)
++    else:
++        _ensure_loaded()
++        _cublaslt_gemm(
++            a,
++            b,
++            out,
++            alpha,
++            beta,
++            trans_a,
++            trans_b,
++            bias,
++            activation,
++            aux,
++            grad_aux,
++            bias_grad,
++            tf32,
++            autotune,
++            stream,
++            M,
++            N,
++            K,
++            lda,
++            ldb,
++            batch,
++            sa,
++            sb,
++        )
++
++    if recorded:
++        _record_backward(tape, a, b, out, bias, alpha, trans_a, trans_b, tf32, stream)
++    return out
++
++
++def _cublaslt_gemm(
++    a,
++    b,
++    out,
++    alpha,
++    beta,
++    trans_a,
++    trans_b,
++    bias,
++    activation,
++    aux,
++    grad_aux,
++    bias_grad,
++    tf32,
++    autotune,
++    stream,
++    M,
++    N,
++    K,
++    lda,
++    ldb,
++    batch,
++    sa,
++    sb,
++):
++    """Launch the GEMM with cuBLASLt (arguments validated by :func:`gemm`)."""
++    _, _, ldc, _, sc = _mat_info(out, False)
+     dt, _ = _DTYPES[a.dtype]
+     if a.dtype == _types.float64:
+         compute, scale = _COMPUTE_64F, _CUDA_R_64F
+     else:
+         compute = _COMPUTE_32F_TF32 if (tf32 and a.dtype == _types.float32) else _COMPUTE_32F
+         scale = _CUDA_R_32F
+-    if beta != 0.0 and activation is not None:
+-        raise ValueError("gemm() does not support beta != 0 together with a fused activation")
+     ep = _EP[(activation, bias is not None)]
+     aux_ld = 0
+     if aux is not None:
+-        if activation is None:
+-            raise ValueError("aux requires an activation")
+         ep = {
+             ("relu", True): _EP_RELU_AUX_BIAS,
+             ("relu", False): _EP_RELU_AUX,
+@@ -265,16 +430,12 @@ def gemm(
+             ("gelu", False): _EP_GELU_AUX,
+         }[(activation, bias is not None)]
+     if grad_aux is not None:
+-        if activation != "gelu" or aux is not None:
+-            raise ValueError("grad_aux requires activation='gelu' and no aux output")
+         ep = _EP_DGELU_BGRAD if bias_grad is not None else _EP_DGELU
+         aux_ld = N
+     elif aux is not None:
+         aux_ld = N
+     elif bias_grad is not None:
+         # weight-gradient GEMM out = op(a) @ op(b): fuse the column sums of op(b) over K (the batch) into bias_grad
+-        if activation is not None or bias is not None or not trans_a or trans_b:
+-            raise ValueError("bias_grad without grad_aux requires trans_a=True, trans_b=False and no bias/activation")
+         ep = _EP_BGRADA
+     # pointer alignment is part of the plan: cuBLASLt algorithms are only valid for the alignment they were chosen for
+     min_align = 256
+@@ -355,14 +516,209 @@ def gemm(
+     if not ok:
+         raise RuntimeError(f"gemm() launch failed: {_ctx.runtime.core.wp_get_error_string().decode()}")
+ 
+-    tape = _ctx.runtime.tape if record_tape else None
+-    if tape is not None and any(x is not None and x.requires_grad for x in (a, b, bias)):
+-        if activation is not None or aux is not None or grad_aux is not None or bias_grad is not None or beta != 0.0:
+-            raise RuntimeError(
+-                "gemm() can only be recorded on a wp.Tape without fused activations or backward epilogues and with beta=0"
+-            )
+-        _record_backward(tape, a, b, out, bias, alpha, trans_a, trans_b, tf32, stream)
+-    return out
++
++# ---------------------------------------------------------------------------------------------------------------------
++# Built-in Warp kernel (CPU arrays, CUDA without cuBLASLt, CUDA API captures)
++
++_fallback_cache: dict = {}
++_GELU_C0 = 0.7978845608028654  # sqrt(2 / pi)
++_GELU_C1 = 0.044715
++_GELU_C3 = 3.0 * _GELU_C1
++
++
++def _fallback_kernels(dtype, ndim: int):
++    """GEMM and column-sum kernels for ``dtype`` and 2D or 3D (batched) arrays, created on first use."""
++    key = (dtype, ndim)
++    if key in _fallback_cache:
++        return _fallback_cache[key]
++    import warp as wp  # noqa: PLC0415
++
++    ACC = wp.float64 if dtype == _types.float64 else wp.float32  # accumulation type
++
++    @wp.func
++    def gelu(z: Any):
++        u = z.dtype(_GELU_C0) * (z + z.dtype(_GELU_C1) * z * z * z)
++        return z.dtype(0.5) * z * (z.dtype(1.0) + wp.tanh(u))
++
++    @wp.func
++    def gelu_grad(z: Any):
++        u = z.dtype(_GELU_C0) * (z + z.dtype(_GELU_C1) * z * z * z)
++        t = wp.tanh(u)
++        return z.dtype(0.5) * (z.dtype(1.0) + t) + z.dtype(0.5) * z * (z.dtype(1.0) - t * t) * z.dtype(_GELU_C0) * (
++            z.dtype(1.0) + z.dtype(_GELU_C3) * z * z
++        )
++
++    @wp.func
++    def epilogue(
++        v: Any, bias_v: Any, has_bias: int, z: Any, aux_out: int, act: int, grad_mode: int, beta: Any, old: Any
++    ):
++        # returns (output, pre-activation)
++        if grad_mode != 0:
++            return v * gelu_grad(z), v
++        if has_bias != 0:
++            v = v + bias_v
++        pre = v
++        if act == 1:
++            v = wp.max(v, v.dtype(0.0))
++        elif act == 2:
++            v = gelu(v)
++        if beta != v.dtype(0.0):
++            v = v + beta * old
++        return v, pre
++
++    if ndim == 2:
++
++        @wp.kernel(enable_backward=False, module="unique")
++        def gemm_kernel(
++            a: wp.array2d[Any],
++            b: wp.array2d[Any],
++            out: wp.array2d[Any],
++            bias: wp.array1d[Any],
++            aux: wp.array2d[Any],  # pre-activation output, or the GELU input of the backward epilogue
++            K: int,
++            trans_a: int,
++            trans_b: int,
++            alpha: float,
++            beta: float,
++            act: int,
++            grad_mode: int,
++        ):
++            i, j = wp.tid()
++            s = ACC(0.0)
++            for k in range(K):
++                av = ACC(0.0)
++                bv = ACC(0.0)
++                if trans_a != 0:
++                    av = ACC(a[k, i])
++                else:
++                    av = ACC(a[i, k])
++                if trans_b != 0:
++                    bv = ACC(b[j, k])
++                else:
++                    bv = ACC(b[k, j])
++                s += av * bv
++            has_bias = int(bias.shape[0] > 0)
++            has_aux = int(aux.shape[0] > 0)
++            bias_v = ACC(0.0)
++            if has_bias != 0:
++                bias_v = ACC(bias[j])
++            z = ACC(0.0)
++            if grad_mode != 0:
++                z = ACC(aux[i, j])
++            old = ACC(0.0)
++            if beta != 0.0:
++                old = ACC(out[i, j])
++            r, pre = epilogue(s * ACC(alpha), bias_v, has_bias, z, has_aux, act, grad_mode, ACC(beta), old)
++            if has_aux != 0 and grad_mode == 0:
++                aux[i, j] = aux.dtype(pre)
++            out[i, j] = out.dtype(r)
++
++        @wp.kernel(enable_backward=False, module="unique")
++        def colsum_kernel(x: wp.array2d[Any], g: wp.array1d[Any]):
++            j = wp.tid()
++            s = ACC(0.0)
++            for r in range(x.shape[0]):
++                s += ACC(x[r, j])
++            g[j] = g.dtype(s)
++
++    else:
++
++        @wp.kernel(enable_backward=False, module="unique")
++        def gemm_kernel(
++            a: wp.array3d[Any],
++            b: wp.array3d[Any],
++            out: wp.array3d[Any],
++            bias: wp.array1d[Any],
++            aux: wp.array3d[Any],
++            K: int,
++            trans_a: int,
++            trans_b: int,
++            alpha: float,
++            beta: float,
++            act: int,
++            grad_mode: int,
++        ):
++            n, i, j = wp.tid()
++            s = ACC(0.0)
++            for k in range(K):
++                av = ACC(0.0)
++                bv = ACC(0.0)
++                if trans_a != 0:
++                    av = ACC(a[n, k, i])
++                else:
++                    av = ACC(a[n, i, k])
++                if trans_b != 0:
++                    bv = ACC(b[n, j, k])
++                else:
++                    bv = ACC(b[n, k, j])
++                s += av * bv
++            has_bias = int(bias.shape[0] > 0)
++            has_aux = int(aux.shape[0] > 0)
++            bias_v = ACC(0.0)
++            if has_bias != 0:
++                bias_v = ACC(bias[j])
++            z = ACC(0.0)
++            if grad_mode != 0:
++                z = ACC(aux[n, i, j])
++            old = ACC(0.0)
++            if beta != 0.0:
++                old = ACC(out[n, i, j])
++            r, pre = epilogue(s * ACC(alpha), bias_v, has_bias, z, has_aux, act, grad_mode, ACC(beta), old)
++            if has_aux != 0 and grad_mode == 0:
++                aux[n, i, j] = aux.dtype(pre)
++            out[n, i, j] = out.dtype(r)
++
++        @wp.kernel(enable_backward=False, module="unique")
++        def colsum_kernel(x: wp.array3d[Any], g: wp.array1d[Any]):
++            j = wp.tid()
++            s = ACC(0.0)
++            for n in range(x.shape[0]):
++                for r in range(x.shape[1]):
++                    s += ACC(x[n, r, j])
++            g[j] = g.dtype(s)
++
++    _fallback_cache[key] = (gemm_kernel, colsum_kernel)
++    return _fallback_cache[key]
++
++
++def _placeholder(dtype, ndim: int, device):
++    """Empty array standing in for an absent optional argument of the built-in kernels."""
++    key = ("placeholder", dtype, ndim, str(device))
++    if key not in _fallback_cache:
++        _fallback_cache[key] = _ctx.empty((0,) * ndim, dtype=dtype, device=device)
++    return _fallback_cache[key]
++
++
++def _fallback_gemm(a, b, out, alpha, beta, trans_a, trans_b, bias, activation, aux, grad_aux, bias_grad, K):
++    """Launch the GEMM with the built-in Warp kernels (arguments validated by :func:`gemm`)."""
++    gemm_kernel, colsum_kernel = _fallback_kernels(a.dtype, a.ndim)
++    device = a.device
++    act = {None: 0, "relu": 1, "gelu": 2}[activation]
++    side = grad_aux if grad_aux is not None else aux
++    _ctx.launch(
++        gemm_kernel,
++        dim=out.shape,
++        inputs=[
++            a,
++            b,
++            out,
++            bias if bias is not None else _placeholder(a.dtype, 1, device),
++            side if side is not None else _placeholder(a.dtype, a.ndim, device),
++            K,
++            int(trans_a),
++            int(trans_b),
++            float(alpha),
++            float(beta),
++            act,
++            int(grad_aux is not None),
++        ],
++        device=device,
++        record_tape=False,
++    )
++    if bias_grad is not None:
++        # column sums of the result (backward epilogue) or of b over the reduction dimension (weight gradient)
++        source = out if grad_aux is not None else b
++        _ctx.launch(colsum_kernel, dim=bias_grad.shape[0], inputs=[source, bias_grad], device=device, record_tape=False)
+ 
+ 
+ _colsum_kernel = None
+diff --git a/warp/native/cublaslt.cpp b/warp/native/cublaslt.cpp
+index da9635148..e7b26b30b 100644
+--- a/warp/native/cublaslt.cpp
++++ b/warp/native/cublaslt.cpp
+@@ -77,6 +77,7 @@ struct Plan {
+     bool has_bias = false;
+     bool has_aux = false;
+     bool has_bgrad = false;
++    bool scale_f64 = false;  // alpha and beta are doubles (CUDA_R_64F scale type)
+     size_t ws_needed = 0;
+     std::vector<cublasLtMatmulAlgo_t> algos;  // heuristic candidates (best first)
+     bool tuned = true;
+@@ -202,6 +203,7 @@ WP_API void* wp_cublaslt_plan_create(
+     cublasOperation_t opa = trans_b ? CUBLAS_OP_T : CUBLAS_OP_N;  // Lt "A" is our B
+     cublasOperation_t opb = trans_a ? CUBLAS_OP_T : CUBLAS_OP_N;  // Lt "B" is our A
+ 
++    p->scale_f64 = scale_type == CUDA_R_64F;
+     bool ok = lt_ok(
+         pfn_cublasLtMatmulDescCreate(&p->desc, (cublasComputeType_t)compute, (cudaDataType_t)scale_type),
+         "MatmulDescCreate"
+@@ -344,12 +346,16 @@ WP_API bool wp_cublaslt_plan_run(
+     void* C,
+     const void* bias,
+     void* aux,
+-    float alpha,
+-    float beta
++    double alpha,
++    double beta
+ )
+ {
+     Plan* p = static_cast<Plan*>(plan);
+     ContextGuard guard(p->context);
++    // the scalars must have the plan's scale type (float, or double for float64 GEMMs)
++    float alpha_f = float(alpha), beta_f = float(beta);
++    const void* alpha_ptr = p->scale_f64 ? static_cast<const void*>(&alpha) : static_cast<const void*>(&alpha_f);
++    const void* beta_ptr = p->scale_f64 ? static_cast<const void*>(&beta) : static_cast<const void*>(&beta_f);
+     if (p->has_bias || p->has_bgrad) {
+         const void* b = bias;
+         if (!lt_ok(
+@@ -366,7 +372,7 @@ WP_API bool wp_cublaslt_plan_run(
+             ))
+             return false;
+     }
+-    if (!p->tuned && beta == 0.0f) {
++    if (!p->tuned && beta == 0.0) {
+         cudaStreamCaptureStatus cap = cudaStreamCaptureStatusNone;
+         cudaStreamIsCapturing((cudaStream_t)stream, &cap);
+         if (cap == cudaStreamCaptureStatusNone) {
+@@ -380,8 +386,8 @@ WP_API bool wp_cublaslt_plan_run(
+                 bool good = true;
+                 for (int w = 0; w < 2 && good; ++w)  // warm-up
+                     good = pfn_cublasLtMatmul(
+-                               p->handle, p->desc, &alpha, B, p->la, A, p->lb, &beta, C, p->lc, C, p->ld, &p->algos[i],
+-                               p->workspace, p->workspace_size, (cudaStream_t)stream
++                               p->handle, p->desc, alpha_ptr, B, p->la, A, p->lb, beta_ptr, C, p->lc, C, p->ld,
++                               &p->algos[i], p->workspace, p->workspace_size, (cudaStream_t)stream
+                            )
+                         == CUBLAS_STATUS_SUCCESS;
+                 if (!good)
+@@ -390,7 +396,7 @@ WP_API bool wp_cublaslt_plan_run(
+                 cudaEventRecord(e0, (cudaStream_t)stream);
+                 for (int r = 0; r < reps; ++r)
+                     pfn_cublasLtMatmul(
+-                        p->handle, p->desc, &alpha, B, p->la, A, p->lb, &beta, C, p->lc, C, p->ld, &p->algos[i],
++                        p->handle, p->desc, alpha_ptr, B, p->la, A, p->lb, beta_ptr, C, p->lc, C, p->ld, &p->algos[i],
+                         p->workspace, p->workspace_size, (cudaStream_t)stream
+                     );
+                 cudaEventRecord(e1, (cudaStream_t)stream);
+@@ -411,7 +417,7 @@ WP_API bool wp_cublaslt_plan_run(
+     // Lt A = our B, Lt B = our A
+     return lt_ok(
+         pfn_cublasLtMatmul(
+-            p->handle, p->desc, &alpha, B, p->la, A, p->lb, &beta, C, p->lc, C, p->ld, &p->algo, p->workspace,
++            p->handle, p->desc, alpha_ptr, B, p->la, A, p->lb, beta_ptr, C, p->lc, C, p->ld, &p->algo, p->workspace,
+             p->workspace_size, (cudaStream_t)stream
+         ),
+         "cublasLtMatmul"
+@@ -471,7 +477,7 @@ WP_API void* wp_cublaslt_plan_create(
+ {
+     return nullptr;
+ }
+-WP_API bool wp_cublaslt_plan_run(void*, void*, const void*, const void*, void*, const void*, void*, float, float)
++WP_API bool wp_cublaslt_plan_run(void*, void*, const void*, const void*, void*, const void*, void*, double, double)
+ {
+     return false;
+ }
+diff --git a/warp/tests/cuda/test_gemm.py b/warp/tests/test_gemm.py
+similarity index 63%
+rename from warp/tests/cuda/test_gemm.py
+rename to warp/tests/test_gemm.py
+index 8ad90c455..23fdc31a3 100644
+--- a/warp/tests/cuda/test_gemm.py
++++ b/warp/tests/test_gemm.py
+@@ -1,8 +1,10 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
+ 
+-"""Tests for :func:`warp.gemm` (runtime-loaded cuBLASLt)."""
++"""Tests for :func:`warp.gemm` (runtime-loaded cuBLASLt, and the built-in Warp kernel used without it)."""
+ 
++import os
++import tempfile
+ import unittest
+ 
+ import numpy as np
+@@ -11,16 +13,6 @@ import warp as wp
+ from warp.tests.unittest_utils import *
+ 
+ 
+-def _cublaslt_available():
+-    try:
+-        from warp._src.gemm import _ensure_loaded  # noqa: PLC0415
+-
+-        _ensure_loaded()
+-        return True
+-    except Exception:
+-        return False
+-
+-
+ def _gelu_tanh(z):
+     return 0.5 * z * (1.0 + np.tanh(0.7978845608028654 * (z + 0.044715 * z**3)))
+ 
+@@ -147,9 +139,6 @@ def test_gemm_tape_backward(test, device):
+         assert_np_equal(bias.grad.numpy(), gn.sum(axis=0), tol=1e-4)
+ 
+ 
+-devices = get_selected_cuda_test_devices(mode="basic") if _cublaslt_available() else []
+-
+-
+ def test_gemm_record_tape_false(test, device):
+     rng = np.random.default_rng(3)
+     a = wp.array(rng.standard_normal((8, 5)).astype(np.float32), device=device, requires_grad=True)
+@@ -163,11 +152,95 @@ def test_gemm_record_tape_false(test, device):
+     np.testing.assert_allclose(out.numpy(), a.numpy() @ b.numpy(), rtol=1e-5, atol=1e-5)
+ 
+ 
++def test_gemm_float64_batched(test, device):
++    rng = np.random.default_rng(6)
++    a = rng.standard_normal((3, 10, 6))
++    b = rng.standard_normal((3, 5, 6))
++    c = rng.standard_normal((3, 10, 5))
++    out = wp.array(c, dtype=wp.float64, device=device)
++    wp.gemm(
++        wp.array(a, dtype=wp.float64, device=device),
++        wp.array(b, dtype=wp.float64, device=device),
++        out,
++        trans_b=True,
++        alpha=0.25,
++        beta=-1.5,
++    )
++    assert_np_equal(out.numpy(), 0.25 * a @ b.transpose(0, 2, 1) - 1.5 * c, tol=1e-12)
++
++
++def test_gemm_argument_checks(test, device):
++    a = wp.zeros((4, 3), dtype=float, device=device)
++    b = wp.zeros((3, 2), dtype=float, device=device)
++    with test.assertRaisesRegex(TypeError, "dtype"):
++        wp.gemm(a, b, wp.zeros((4, 2), dtype=wp.float64, device=device))
++    with test.assertRaisesRegex(ValueError, "aux requires activation='gelu'"):
++        wp.gemm(a, b, activation="relu", aux=wp.zeros((4, 2), dtype=float, device=device))
++    with test.assertRaisesRegex(ValueError, "shape"):
++        wp.gemm(a, a)
++    with test.assertRaisesRegex(ValueError, "bias must be a 1D array"):
++        wp.gemm(a, b, bias=wp.zeros(3, dtype=float, device=device))
++    other = "cuda:0" if device.is_cpu and wp.is_cuda_available() else "cpu"
++    with test.assertRaisesRegex(ValueError, "is on device"):
++        wp.gemm(a, wp.zeros((3, 2), dtype=float, device=other))
++
++
++def test_gemm_api_capture_save_load(test, device):
++    """A GEMM inside an API capture uses the built-in kernel, so saved graphs contain it."""
++    rng = np.random.default_rng(7)
++    an, bn = rng.standard_normal((24, 16)).astype(np.float32), rng.standard_normal((16, 8)).astype(np.float32)
++    biasn = rng.standard_normal(8).astype(np.float32)
++    a, b = wp.array(an, device=device), wp.array(bn, device=device)
++    bias = wp.array(biasn, device=device)
++    out = wp.zeros((24, 8), dtype=float, device=device)
++    wp.gemm(a, b, out, bias=bias, activation="relu")  # load the modules outside of the capture
++    out.zero_()
++    with wp.ScopedCapture(device=device, apic=True) as capture:
++        wp.gemm(a, b, out, bias=bias, activation="relu")
++    expected = np.maximum(an @ bn + biasn, 0.0)
++    wp.capture_launch(capture.graph)
++    assert_np_equal(out.numpy(), expected, tol=1e-4)
++    with tempfile.TemporaryDirectory() as tmpdir:
++        path = os.path.join(tmpdir, "gemm_graph")
++        wp.capture_save(capture.graph, path, inputs={"a": a, "b": b, "bias": bias}, outputs={"out": out})
++        loaded = wp.capture_load(path, device=device)
++        wp.capture_launch(loaded)
++        result = wp.zeros((24, 8), dtype=float, device=device)
++        loaded.get_param("out", result)
++        assert_np_equal(result.numpy(), expected, tol=1e-4)
++        del loaded
++
++
++def test_gemm_is_cublaslt_available(test, device):
++    available = wp.is_cublaslt_available()
++    test.assertIsInstance(available, bool)
++    if not wp.is_cuda_available():
++        test.assertFalse(available)
++
++
++def _with_builtin_kernel(fn):
++    """Run a test with the built-in Warp kernel on CUDA devices too."""
++
++    def wrapped(test, device):
++        import warp._src.gemm as gemm_module  # noqa: PLC0415
++
++        gemm_module._force_fallback = True
++        try:
++            fn(test, device)
++        finally:
++            gemm_module._force_fallback = False
++
++    return wrapped
++
++
+ class TestGemm(unittest.TestCase):
+     pass
+ 
+ 
+-for _name, _fn in [
++devices = get_test_devices(mode="basic")
++cuda_devices = get_selected_cuda_test_devices(mode="basic")
++
++_tests = [
+     ("test_gemm_basic", test_gemm_basic),
+     ("test_gemm_alpha_beta_bias_activation", test_gemm_alpha_beta_bias_activation),
+     ("test_gemm_backward_epilogues", test_gemm_backward_epilogues),
+@@ -175,8 +248,21 @@ for _name, _fn in [
+     ("test_gemm_graph_capture", test_gemm_graph_capture),
+     ("test_gemm_tape_backward", test_gemm_tape_backward),
+     ("test_gemm_record_tape_false", test_gemm_record_tape_false),
+-]:
++    ("test_gemm_float64_batched", test_gemm_float64_batched),
++]
++for _name, _fn in _tests:
+     add_function_test(TestGemm, _name, _fn, devices=devices, check_output=False)
++    # the built-in kernel on CUDA devices (used without cuBLASLt and in API captures)
++    add_function_test(
++        TestGemm, _name + "_builtin_kernel", _with_builtin_kernel(_fn), devices=cuda_devices, check_output=False
++    )
++add_function_test(TestGemm, "test_gemm_argument_checks", test_gemm_argument_checks, devices=devices, check_output=False)
++add_function_test(
++    TestGemm, "test_gemm_api_capture_save_load", test_gemm_api_capture_save_load, devices=devices, check_output=False
++)
++add_function_test(
++    TestGemm, "test_gemm_is_cublaslt_available", test_gemm_is_cublaslt_available, devices=devices, check_output=False
++)
+ 
+ 
+ if __name__ == "__main__":
+diff --git a/warp/tests/unittest_suites.py b/warp/tests/unittest_suites.py
+index a61a16d40..ee0971d01 100644
+--- a/warp/tests/unittest_suites.py
++++ b/warp/tests/unittest_suites.py
+@@ -106,7 +106,6 @@ def default_suite(test_loader: unittest.TestLoader = unittest.defaultTestLoader)
+     from warp.tests.cuda.test_cuda_arch_suffix import TestCudaArchSuffix
+     from warp.tests.cuda.test_cuda_max_registers import TestCudaMaxRegisters
+     from warp.tests.cuda.test_cuda_smem_spilling import TestCudaSmemSpilling
+-    from warp.tests.cuda.test_gemm import TestGemm
+     from warp.tests.cuda.test_kernel_attributes import TestKernelAttributes
+     from warp.tests.cuda.test_mempool import TestMempool
+     from warp.tests.cuda.test_multigpu import TestMultiGPU
+@@ -222,6 +221,7 @@ def default_suite(test_loader: unittest.TestLoader = unittest.defaultTestLoader)
+     from warp.tests.test_func_inline import TestFuncInline
+     from warp.tests.test_func_parameter_targets import TestFuncParameterTargets
+     from warp.tests.test_future_annotations import TestFutureAnnotations
++    from warp.tests.test_gemm import TestGemm
+     from warp.tests.test_generics import TestGenerics
+     from warp.tests.test_grad import TestGrad
+     from warp.tests.test_grad_customs import TestGradCustoms
+-- 
+2.34.1
+

@@ -1,0 +1,160 @@
+Warp 1.20.0.dev0 initialized:
+   CUDA Toolkit 12.9, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb" (24 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.20.0.dev0
+Module warpmimic.nn d4e5f16 load on device 'cuda:0' took 2.03 ms  (cached)
+Module warpmimic.probes 83f31d5 load on device 'cuda:0' took 0.84 ms  (cached)
+Module warpmimic.trainer 8909f09 load on device 'cuda:0' took 0.93 ms  (cached)
+Module warpmimic.mdp 1284788 load on device 'cuda:0' took 2.14 ms  (cached)
+setup 1.1 s | motion 441140 frames, 8842 bins | worlds 4096 + 1489 probes | params pi 9.13 M, wm 2.32 M, critic 0.27 M
+Module _activation_kernel__locals__kernel_aabb72d8 aabb72d load on device 'cuda:0' took 0.73 ms  (cached)
+Module mujoco_warp._src.smooth 15d766e load on device 'cuda:0' took 2.55 ms  (cached)
+Module _subtree_com_acc__locals__kernel_e59c070c e59c070 load on device 'cuda:0' took 0.48 ms  (cached)
+Module _crb_accumulate__locals__kernel_ae7b0bdb ae7b0bd load on device 'cuda:0' took 0.54 ms  (cached)
+Module _nxn_broadphase__locals__kernel_b23da08d b23da08 load on device 'cuda:0' took 0.49 ms  (cached)
+Module _nxn_broadphase__locals__kernel_b23da08d 384bad9 load on device 'cuda:0' took 0.44 ms  (cached)
+Module _primitive_narrowphase__locals__primitive_narrowphase_4e3510be 4e3510b load on device 'cuda:0' took 0.90 ms  (cached)
+Module mujoco_warp._src.constraint 0c3cd02 load on device 'cuda:0' took 0.41 ms  (cached)
+Module _friction_dof__locals__kernel_f06c08ec f06c08e load on device 'cuda:0' took 0.69 ms  (cached)
+Module _limit_slide_hinge__locals__kernel_54ba03c8 54ba03c load on device 'cuda:0' took 0.56 ms  (cached)
+Module _efc_contact_init__locals__kernel_2244291b 2244291 load on device 'cuda:0' took 0.51 ms  (cached)
+Module _efc_contact_jac_sparse__locals__kernel_97184150 9718415 load on device 'cuda:0' took 0.51 ms  (cached)
+Module _efc_contact_update__locals__kernel_991c62c3 991c62c load on device 'cuda:0' took 0.52 ms  (cached)
+Module _transmission__locals__kernel_14865284 1486528 load on device 'cuda:0' took 1.83 ms  (cached)
+Module mujoco_warp._src.forward fde9454 load on device 'cuda:0' took 1.68 ms  (cached)
+Module mujoco_warp._src.passive fd4d1b7 load on device 'cuda:0' took 0.78 ms  (cached)
+Module _gravity_force__locals__kernel_74756f14 74756f1 load on device 'cuda:0' took 0.45 ms  (cached)
+Module _qfrc_passive_kernel__locals__kernel_6321cc4a 6321cc4 load on device 'cuda:0' took 0.43 ms  (cached)
+Module _cfrc_backward__locals__kernel_9661ed65 9661ed6 load on device 'cuda:0' took 0.45 ms  (cached)
+Module _qfrc_actuator__locals__kernel_9810a69b 9810a69 load on device 'cuda:0' took 0.50 ms  (cached)
+Module _qfrc_smooth__locals__kernel_b541c71d b541c71 load on device 'cuda:0' took 0.47 ms  (cached)
+Module mujoco_warp._src.support 473d9c3 load on device 'cuda:0' took 0.51 ms  (cached)
+Module _tile_cholesky_factorize_solve_block__locals__kernel_ff844c41 bc427fb load on device 'cuda:0' took 27.21 ms  (cached)
+Module _solve_init_dof__locals__kernel_d472fec7 d472fec load on device 'cuda:0' took 0.49 ms  (cached)
+Module mujoco_warp._src.solver 49d4114 load on device 'cuda:0' took 0.88 ms  (cached)
+Module _solve_init_jaref_kernel__locals__kernel_e008c3ef e008c3e load on device 'cuda:0' took 0.49 ms  (cached)
+Module mul_m_kernel__locals___mul_m_25eef2c5 25eef2c load on device 'cuda:0' took 0.59 ms  (cached)
+Module _update_constraint_efc__locals__kernel_e6c1e89e e6c1e89 load on device 'cuda:0' took 0.47 ms  (cached)
+Module _update_constraint_init_qfrc_constraint_sparse__locals__kernel_2630602d 2630602 load on device 'cuda:0' took 0.49 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_04afffaf 04afffa load on device 'cuda:0' took 0.45 ms  (cached)
+Module _update_gradient_grad__locals__kernel_c8a2a32d c8a2a32 load on device 'cuda:0' took 0.44 ms  (cached)
+Module _update_gradient_init_h_sparse__locals__kernel_6b3a286f 6b3a286 load on device 'cuda:0' took 0.44 ms  (cached)
+Module _JTDACJ_sparse__locals__kernel_9c768ff7 9c768ff load on device 'cuda:0' took 0.49 ms  (cached)
+Module _update_gradient_cholesky_blocked__locals__kernel_d287e738 dd05c79 load on device 'cuda:0' took 54.57 ms  (cached)
+Module _linesearch_jv_fused_kernel__locals__kernel_31074adb 31074ad load on device 'cuda:0' took 0.59 ms  (cached)
+Module _linesearch_iterative_kernel__locals__kernel_bad6318f f898aa2 load on device 'cuda:0' took 0.70 ms  (cached)
+Module _update_constraint_efc__locals__kernel_4d0d34be 4d0d34b load on device 'cuda:0' took 0.51 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_d3dfcec8 d3dfcec load on device 'cuda:0' took 0.44 ms  (cached)
+Module _update_gradient_grad__locals__kernel_254a52d3 254a52d load on device 'cuda:0' took 0.43 ms  (cached)
+Module _update_gradient_h_incremental_sparse__locals__kernel_b279e877 b279e87 load on device 'cuda:0' took 0.47 ms  (cached)
+Module _update_gradient_cholesky_blocked_skip_unchanged__locals__kernel_b1f9df58 bfa3dab load on device 'cuda:0' took 61.83 ms  (cached)
+Module _solve_done__locals__kernel_cb7fd325 cb7fd32 load on device 'cuda:0' took 0.58 ms  (cached)
+Module mujoco_warp._src.derivative a1c8067 load on device 'cuda:0' took 1.27 ms  (cached)
+Module _qderiv_actuator_passive_actuation_sparse__locals__kernel_ca97b295 ca97b29 load on device 'cuda:0' took 0.49 ms  (cached)
+Module _next_time_builder__locals___next_time_faf4d669 faf4d66 load on device 'cuda:0' took 0.50 ms  (cached)
+collection graph ready 0.9 s
+Module warpmimic.sampling 0189fad load on device 'cuda:0' took 1.66 ms  (cached)
+Module warpmimic.mdp_diff ad61022 load on device 'cuda:0' took 9.12 ms  (cached)
+Module warpmimic.nn 6a271d9 load on device 'cuda:0' took 3.44 ms  (cached)
+Module warpmimic.nn d0ea2bb load on device 'cuda:0' took 3.03 ms  (cached)
+Module warpmimic.nn e807fc1 load on device 'cuda:0' took 5.86 ms  (cached)
+Module warpmimic.nn 187bd57 load on device 'cuda:0' took 3.78 ms  (cached)
+Module warpmimic.mdp_return d60b173 load on device 'cuda:0' took 0.81 ms  (cached)
+critic fit on a second stream, beside the next collection and world-model updates
+learner graphs ready 2.0 s (setup 4.0 s; excluded from the training clock)
+warm-up: 64 collection steps 1.0 s
+it 50 | 0.18 min | wm 2.5002 e8 6.2153 | pi -0.952 v 0.0229 imag_r 0.272 surv 0.317 | sim_r 0.393 ep_len 34.6 ep_ret 0.344 term 0.96 | 5.05 it/s | pi_lr 1.60e-03 | probe fails 0
+it 100 | 0.35 min | wm 0.7710 e8 1.5762 | pi -1.889 v 0.0661 imag_r 0.294 surv 0.573 | sim_r 0.332 ep_len 49.0 ep_ret 0.296 term 0.95 | 5.07 it/s | pi_lr 1.60e-03 | probe fails 0
+it 150 | 0.51 min | wm 0.5814 e8 1.1195 | pi -3.711 v 0.1003 imag_r 0.334 surv 0.845 | sim_r 0.326 ep_len 93.6 ep_ret 0.084 term 0.88 | 5.15 it/s | pi_lr 1.60e-03 | probe fails 0
+it 200 | 0.67 min | wm 0.4593 e8 0.8537 | pi -4.974 v 0.0784 imag_r 0.428 surv 0.905 | sim_r 0.485 ep_len 203.2 ep_ret 0.262 term 0.87 | 5.14 it/s | pi_lr 1.60e-03 | probe fails 0
+it 250 | 0.83 min | wm 0.3944 e8 0.7217 | pi -5.887 v 0.0659 imag_r 0.500 surv 0.942 | sim_r 0.580 ep_len 335.6 ep_ret 0.402 term 0.61 | 5.17 it/s | pi_lr 1.60e-03 | probe fails 0
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+it 300 | 0.99 min | wm 0.3564 e8 0.6423 | pi -6.466 v 0.0530 imag_r 0.542 surv 0.961 | sim_r 0.611 ep_len 475.3 ep_ret 0.492 term 0.07 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 350 | 1.15 min | wm 0.3346 e8 0.6062 | pi -6.729 v 0.0454 imag_r 0.581 surv 0.967 | sim_r 0.639 ep_len 460.3 ep_ret 0.526 term 0.09 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 400 | 1.31 min | wm 0.3288 e8 0.5872 | pi -7.010 v 0.0387 imag_r 0.615 surv 0.973 | sim_r 0.663 ep_len 435.9 ep_ret 0.564 term 0.14 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 450 | 1.47 min | wm 0.3213 e8 0.5598 | pi -7.350 v 0.0346 imag_r 0.661 surv 0.982 | sim_r 0.678 ep_len 406.1 ep_ret 0.567 term 0.23 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 500 | 1.63 min | wm 0.3002 e8 0.5230 | pi -7.712 v 0.0282 imag_r 0.711 surv 0.990 | sim_r 0.683 ep_len 467.8 ep_ret 0.615 term 0.04 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 550 | 1.80 min | wm 0.2411 e8 0.4239 | pi -7.883 v 0.0225 imag_r 0.749 surv 0.994 | sim_r 0.697 ep_len 399.9 ep_ret 0.497 term 0.05 | 5.18 it/s | pi_lr 1.60e-03 | probe fails 0
+it 600 | 1.96 min | wm 0.2078 e8 0.3641 | pi -8.076 v 0.0187 imag_r 0.777 surv 0.996 | sim_r 0.716 ep_len 407.3 ep_ret 0.569 term 0.10 | 5.20 it/s | pi_lr 1.60e-03 | probe fails 0
+it 650 | 2.12 min | wm 0.1972 e8 0.3463 | pi -8.285 v 0.0173 imag_r 0.793 surv 0.997 | sim_r 0.724 ep_len 424.9 ep_ret 0.615 term 0.14 | 5.20 it/s | pi_lr 1.60e-03 | probe fails 0
+it 700 | 2.28 min | wm 0.1999 e8 0.3499 | pi -8.365 v 0.0160 imag_r 0.806 surv 0.997 | sim_r 0.726 ep_len 478.1 ep_ret 0.688 term 0.04 | 5.20 it/s | pi_lr 1.60e-03 | probe fails 0
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+it 750 | 2.44 min | wm 0.1953 e8 0.3384 | pi -8.450 v 0.0154 imag_r 0.813 surv 0.997 | sim_r 0.722 ep_len 411.2 ep_ret 0.576 term 0.04 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 800 | 2.60 min | wm 0.1959 e8 0.3371 | pi -8.418 v 0.0146 imag_r 0.823 surv 0.997 | sim_r 0.743 ep_len 446.5 ep_ret 0.671 term 0.08 | 5.20 it/s | pi_lr 1.60e-03 | probe fails 0
+it 850 | 2.76 min | wm 0.1915 e8 0.3363 | pi -8.508 v 0.0128 imag_r 0.831 surv 0.997 | sim_r 0.753 ep_len 457.2 ep_ret 0.697 term 0.07 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 900 | 2.92 min | wm 0.1865 e8 0.3268 | pi -8.553 v 0.0133 imag_r 0.836 surv 0.997 | sim_r 0.744 ep_len 476.9 ep_ret 0.721 term 0.03 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 950 | 3.08 min | wm 0.1799 e8 0.3138 | pi -8.626 v 0.0123 imag_r 0.838 surv 0.997 | sim_r 0.745 ep_len 421.1 ep_ret 0.597 term 0.05 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 1000 | 3.24 min | wm 0.1763 e8 0.3159 | pi -8.578 v 0.0133 imag_r 0.841 surv 0.997 | sim_r 0.755 ep_len 450.2 ep_ret 0.722 term 0.05 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 0
+it 1050 | 3.45 min | wm 0.1803 e8 0.3182 | pi -8.631 v 0.0120 imag_r 0.846 surv 0.998 | sim_r 0.761 ep_len 464.0 ep_ret 0.717 term 0.07 | 4.02 it/s | pi_lr 1.60e-03 | probe fails 14
+it 1100 | 3.61 min | wm 0.1771 e8 0.3106 | pi -8.678 v 0.0109 imag_r 0.849 surv 0.998 | sim_r 0.752 ep_len 446.3 ep_ret 0.670 term 0.02 | 5.19 it/s | pi_lr 1.60e-03 | probe fails 14
+it 1150 | 3.81 min | wm 0.1771 e8 0.3138 | pi -8.631 v 0.0108 imag_r 0.850 surv 0.997 | sim_r 0.743 ep_len 467.7 ep_ret 0.726 term 0.06 | 4.08 it/s | pi_lr 1.60e-03 | probe fails 14
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+it 1200 | 3.99 min | wm 0.1756 e8 0.3127 | pi -8.583 v 0.0110 imag_r 0.852 surv 0.997 | sim_r 0.755 ep_len 437.4 ep_ret 0.680 term 0.09 | 4.61 it/s | pi_lr 1.60e-03 | probe fails 7
+it 1250 | 4.15 min | wm 0.1820 e8 0.3172 | pi -8.589 v 0.0103 imag_r 0.853 surv 0.997 | sim_r 0.758 ep_len 396.7 ep_ret 0.605 term 0.11 | 5.17 it/s | pi_lr 1.60e-03 | probe fails 7
+it 1300 | 4.37 min | wm 0.1828 e8 0.3139 | pi -8.631 v 0.0108 imag_r 0.851 surv 0.997 | sim_r 0.747 ep_len 481.1 ep_ret 0.737 term 0.05 | 3.77 it/s | pi_lr 1.60e-03 | probe fails 12
+it 1350 | 4.54 min | wm 0.1935 e8 0.3445 | pi -8.580 v 0.0104 imag_r 0.850 surv 0.997 | sim_r 0.743 ep_len 452.6 ep_ret 0.689 term 0.05 | 5.18 it/s | pi_lr 1.60e-03 | probe fails 12
+it 1400 | 4.74 min | wm 0.2036 e8 0.3520 | pi -8.610 v 0.0102 imag_r 0.850 surv 0.997 | sim_r 0.756 ep_len 451.7 ep_ret 0.712 term 0.09 | 4.09 it/s | pi_lr 1.60e-03 | probe fails 12
+lr decay trigger at it 1400 (ep_ret 0.712)
+it 1450 | 4.92 min | wm 0.1983 e8 0.3410 | pi -8.693 v 0.0098 imag_r 0.853 surv 0.997 | sim_r 0.760 ep_len 452.9 ep_ret 0.714 term 0.09 | 4.74 it/s | pi_lr 1.40e-03 | probe fails 2
+it 1500 | 5.08 min | wm 0.2075 e8 0.3567 | pi -8.691 v 0.0083 imag_r 0.854 surv 0.997 | sim_r 0.755 ep_len 448.9 ep_ret 0.680 term 0.04 | 5.18 it/s | pi_lr 1.20e-03 | probe fails 2
+it 1550 | 5.30 min | wm 0.2114 e8 0.3662 | pi -8.707 v 0.0080 imag_r 0.857 surv 0.997 | sim_r 0.761 ep_len 458.5 ep_ret 0.704 term 0.03 | 3.70 it/s | pi_lr 1.00e-03 | probe fails 0
+it 1600 | 5.46 min | wm 0.2053 e8 0.3546 | pi -8.792 v 0.0082 imag_r 0.861 surv 0.998 | sim_r 0.772 ep_len 469.9 ep_ret 0.738 term 0.03 | 5.19 it/s | pi_lr 8.04e-04 | probe fails 0
+it 1650 | 5.67 min | wm 0.2014 e8 0.3502 | pi -8.850 v 0.0069 imag_r 0.865 surv 0.998 | sim_r 0.778 ep_len 464.2 ep_ret 0.730 term 0.03 | 4.09 it/s | pi_lr 6.04e-04 | probe fails 0
+it 1700 | 5.83 min | wm 0.1919 e8 0.3320 | pi -8.876 v 0.0063 imag_r 0.869 surv 0.998 | sim_r 0.779 ep_len 464.2 ep_ret 0.723 term 0.01 | 4.96 it/s | pi_lr 4.04e-04 | probe fails 0
+it 1750 | 5.99 min | wm 0.1847 e8 0.3200 | pi -8.841 v 0.0061 imag_r 0.874 surv 0.998 | sim_r 0.786 ep_len 477.3 ep_ret 0.746 term 0.01 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 0
+it 1800 | 6.22 min | wm 0.1722 e8 0.2983 | pi -8.935 v 0.0060 imag_r 0.878 surv 0.998 | sim_r 0.797 ep_len 448.4 ep_ret 0.708 term 0.01 | 3.67 it/s | pi_lr 4.00e-04 | probe fails 0
+it 1850 | 6.38 min | wm 0.1591 e8 0.2737 | pi -8.916 v 0.0058 imag_r 0.882 surv 0.999 | sim_r 0.801 ep_len 481.1 ep_ret 0.784 term 0.01 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 0
+it 1900 | 6.59 min | wm 0.1483 e8 0.2560 | pi -8.941 v 0.0051 imag_r 0.885 surv 0.999 | sim_r 0.794 ep_len 475.0 ep_ret 0.757 term 0.01 | 4.07 it/s | pi_lr 4.00e-04 | probe fails 0
+it 1950 | 6.76 min | wm 0.1374 e8 0.2360 | pi -9.014 v 0.0050 imag_r 0.889 surv 0.999 | sim_r 0.795 ep_len 450.3 ep_ret 0.731 term 0.01 | 4.86 it/s | pi_lr 4.00e-04 | probe fails 0
+it 2000 | 6.92 min | wm 0.1317 e8 0.2263 | pi -8.981 v 0.0049 imag_r 0.891 surv 0.999 | sim_r 0.803 ep_len 452.9 ep_ret 0.748 term 0.02 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 0
+it 2050 | 7.15 min | wm 0.1248 e8 0.2166 | pi -9.098 v 0.0050 imag_r 0.893 surv 0.999 | sim_r 0.804 ep_len 441.6 ep_ret 0.714 term 0.01 | 3.66 it/s | pi_lr 4.00e-04 | probe fails 1
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+it 2100 | 7.31 min | wm 0.1209 e8 0.2050 | pi -9.070 v 0.0051 imag_r 0.897 surv 0.999 | sim_r 0.797 ep_len 427.3 ep_ret 0.688 term 0.01 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2150 | 7.51 min | wm 0.1195 e8 0.2048 | pi -9.096 v 0.0051 imag_r 0.897 surv 0.999 | sim_r 0.797 ep_len 443.1 ep_ret 0.715 term 0.01 | 4.06 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2200 | 7.68 min | wm 0.1173 e8 0.2020 | pi -9.082 v 0.0042 imag_r 0.897 surv 0.999 | sim_r 0.805 ep_len 438.9 ep_ret 0.733 term 0.00 | 4.90 it/s | pi_lr 4.00e-04 | probe fails 0
+it 2250 | 7.84 min | wm 0.1193 e8 0.2053 | pi -9.088 v 0.0044 imag_r 0.899 surv 0.999 | sim_r 0.804 ep_len 439.9 ep_ret 0.744 term 0.01 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 0
+it 2300 | 8.06 min | wm 0.1172 e8 0.2014 | pi -9.085 v 0.0043 imag_r 0.901 surv 0.999 | sim_r 0.800 ep_len 455.4 ep_ret 0.738 term 0.00 | 3.88 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2350 | 8.22 min | wm 0.1142 e8 0.1950 | pi -9.139 v 0.0048 imag_r 0.901 surv 0.999 | sim_r 0.799 ep_len 434.9 ep_ret 0.715 term 0.01 | 5.17 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2400 | 8.42 min | wm 0.1185 e8 0.1981 | pi -9.120 v 0.0041 imag_r 0.901 surv 0.999 | sim_r 0.810 ep_len 467.8 ep_ret 0.779 term 0.00 | 4.07 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2450 | 8.60 min | wm 0.1154 e8 0.1937 | pi -9.136 v 0.0042 imag_r 0.903 surv 0.999 | sim_r 0.811 ep_len 443.5 ep_ret 0.747 term 0.00 | 4.84 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2500 | 8.76 min | wm 0.1154 e8 0.1947 | pi -9.117 v 0.0041 imag_r 0.904 surv 0.999 | sim_r 0.806 ep_len 405.2 ep_ret 0.651 term 0.00 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2550 | 8.97 min | wm 0.1207 e8 0.2070 | pi -9.142 v 0.0039 imag_r 0.904 surv 0.999 | sim_r 0.803 ep_len 379.5 ep_ret 0.618 term 0.00 | 3.90 it/s | pi_lr 4.00e-04 | probe fails 2
+it 2600 | 9.13 min | wm 0.1216 e8 0.2055 | pi -9.168 v 0.0038 imag_r 0.904 surv 0.999 | sim_r 0.812 ep_len 415.2 ep_ret 0.697 term 0.01 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 2
+it 2650 | 9.33 min | wm 0.1173 e8 0.2009 | pi -9.145 v 0.0039 imag_r 0.906 surv 0.999 | sim_r 0.814 ep_len 406.7 ep_ret 0.685 term 0.00 | 4.09 it/s | pi_lr 4.00e-04 | probe fails 2
+it 2700 | 9.52 min | wm 0.1185 e8 0.2026 | pi -9.198 v 0.0039 imag_r 0.907 surv 0.999 | sim_r 0.807 ep_len 395.2 ep_ret 0.645 term 0.00 | 4.60 it/s | pi_lr 4.00e-04 | probe fails 0
+it 2750 | 9.68 min | wm 0.1191 e8 0.2058 | pi -9.198 v 0.0043 imag_r 0.908 surv 0.999 | sim_r 0.807 ep_len 385.8 ep_ret 0.638 term 0.00 | 5.18 it/s | pi_lr 4.00e-04 | probe fails 0
+it 2800 | 9.89 min | wm 0.1206 e8 0.2047 | pi -9.174 v 0.0038 imag_r 0.909 surv 0.999 | sim_r 0.815 ep_len 394.4 ep_ret 0.651 term 0.00 | 3.94 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2850 | 10.05 min | wm 0.1180 e8 0.2021 | pi -9.196 v 0.0035 imag_r 0.908 surv 0.999 | sim_r 0.816 ep_len 410.2 ep_ret 0.683 term 0.01 | 5.18 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2900 | 10.25 min | wm 0.1182 e8 0.2014 | pi -9.200 v 0.0039 imag_r 0.911 surv 0.999 | sim_r 0.811 ep_len 384.4 ep_ret 0.624 term 0.00 | 4.08 it/s | pi_lr 4.00e-04 | probe fails 1
+it 2950 | 10.42 min | wm 0.1179 e8 0.2002 | pi -9.230 v 0.0038 imag_r 0.911 surv 0.999 | sim_r 0.813 ep_len 399.6 ep_ret 0.668 term 0.00 | 5.05 it/s | pi_lr 4.00e-04 | probe fails 1
+it 3000 | 10.58 min | wm 0.1137 e8 0.1919 | pi -9.216 v 0.0034 imag_r 0.913 surv 0.999 | sim_r 0.821 ep_len 399.4 ep_ret 0.668 term 0.00 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 1
+it 3050 | 10.80 min | wm 0.1134 e8 0.1915 | pi -9.233 v 0.0034 imag_r 0.915 surv 0.999 | sim_r 0.826 ep_len 418.1 ep_ret 0.714 term 0.00 | 3.68 it/s | pi_lr 4.00e-04 | probe fails 0
+it 3100 | 10.97 min | wm 0.1051 e8 0.1764 | pi -9.246 v 0.0032 imag_r 0.916 surv 0.999 | sim_r 0.813 ep_len 410.8 ep_ret 0.694 term 0.00 | 5.18 it/s | pi_lr 4.00e-04 | probe fails 0
+it 3150 | 11.17 min | wm 0.1050 e8 0.1750 | pi -9.274 v 0.0028 imag_r 0.918 surv 0.999 | sim_r 0.815 ep_len 403.8 ep_ret 0.676 term 0.00 | 4.09 it/s | pi_lr 4.00e-04 | probe fails 0
+it 3200 | 11.34 min | wm 0.1036 e8 0.1730 | pi -9.268 v 0.0030 imag_r 0.918 surv 0.999 | sim_r 0.824 ep_len 387.8 ep_ret 0.662 term 0.00 | 4.88 it/s | pi_lr 4.00e-04 | probe fails 0
+it 3250 | 11.50 min | wm 0.1010 e8 0.1709 | pi -9.284 v 0.0028 imag_r 0.920 surv 0.999 | sim_r 0.827 ep_len 397.8 ep_ret 0.668 term 0.00 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 0
+it 3300 | 11.71 min | wm 0.0972 e8 0.1632 | pi -9.302 v 0.0028 imag_r 0.920 surv 0.999 | sim_r 0.819 ep_len 373.7 ep_ret 0.611 term 0.00 | 3.97 it/s | pi_lr 4.00e-04 | probe fails 0
+it 3350 | 11.87 min | wm 0.0969 e8 0.1641 | pi -9.311 v 0.0032 imag_r 0.920 surv 0.999 | sim_r 0.822 ep_len 362.2 ep_ret 0.596 term 0.00 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 0
+it 3400 | 12.07 min | wm 0.0940 e8 0.1586 | pi -9.317 v 0.0028 imag_r 0.921 surv 0.999 | sim_r 0.823 ep_len 362.6 ep_ret 0.594 term 0.00 | 4.10 it/s | pi_lr 4.00e-04 | probe fails 0
+it 3450 | 12.25 min | wm 0.0945 e8 0.1587 | pi -9.321 v 0.0028 imag_r 0.922 surv 0.999 | sim_r 0.824 ep_len 363.5 ep_ret 0.608 term 0.00 | 4.62 it/s | pi_lr 4.00e-04 | probe fails 0
+it 3500 | 12.42 min | wm 0.0926 e8 0.1546 | pi -9.314 v 0.0028 imag_r 0.923 surv 0.999 | sim_r 0.815 ep_len 366.8 ep_ret 0.602 term 0.01 | 5.19 it/s | pi_lr 4.00e-04 | probe fails 0
+done: 3500 iterations in 12.42 min (20 probe sweeps)

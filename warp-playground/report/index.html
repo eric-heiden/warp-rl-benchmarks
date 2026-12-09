@@ -1,0 +1,246 @@
+<title>All-Warp Playground PPO</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: single reading column (~72ch) with full-width figures; tables scroll inside their own boxes. */
+:root {
+  --bg: #fbfbf9; --panel: #f2f3ef; --fg: #161816; --fg-2: #4a4e49; --muted: #757a73; --rule: #d9dcd5; --accent: #2a6f4f;
+  --s-warp: #2a78d6; --s-torch: #eb6834; --s-lean: #1baf7a;
+  --f-display: "Space Grotesk", "IBM Plex Sans", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #141614; --panel: #1c1f1c; --fg: #ecede9; --fg-2: #c0c4bc; --muted: #969b93; --rule: #343832; --accent: #6fc39a;
+  --s-warp: #3987e5; --s-torch: #d95926; --s-lean: #199e70; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #141614; --panel: #1c1f1c; --fg: #ecede9; --fg-2: #c0c4bc; --muted: #969b93; --rule: #343832; --accent: #6fc39a;
+  --s-warp: #3987e5; --s-torch: #d95926; --s-lean: #199e70; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--f-body); }
+.wrap { max-width: 980px; margin: 0 auto; padding-block: 40px 72px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); display: grid; gap: 40px; }
+.prose { max-width: 72ch; display: grid; gap: 12px; min-width: 0; }
+h1, h2, h3 { font-family: var(--f-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(28px, 4.2vw, 40px); line-height: 1.1; font-weight: 600; }
+h2 { font-size: 22px; font-weight: 600; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; }
+.eyebrow { font: 500 12px/1.4 var(--f-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.lede { font-size: 17px; color: var(--fg-2); }
+code, .mono { font-family: var(--f-mono); font-size: 0.9em; }
+code { background: var(--panel); padding: 1px 5px; border-radius: 4px; }
+a { color: var(--accent); }
+section { display: grid; gap: 16px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px 24px; font: 13px/1.5 var(--f-mono); color: var(--fg-2); }
+.facts span b { color: var(--fg); font-weight: 500; }
+.verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.verdict div { border-top: 2px solid var(--rule); padding-top: 10px; display: grid; gap: 2px; }
+.verdict .num { font: 600 30px/1.1 var(--f-display); font-variant-numeric: tabular-nums; }
+.verdict .lbl { font-size: 13px; color: var(--fg-2); }
+.figure { background: var(--panel); border-radius: 8px; padding: 18px 18px 12px; display: grid; gap: 10px; min-width: 0; }
+.figure .cap { font-size: 13px; color: var(--fg-2); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--fg-2); }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { fill: var(--fg-2); font: 12px var(--f-body); }
+.chart .val { fill: var(--fg); font: 500 12px var(--f-mono); font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .hit { fill: transparent; cursor: default; }
+.multiples { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.tablebox { overflow-x: auto; min-width: 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+th:first-child, td:first-child { text-align: left; }
+th { font-weight: 600; color: var(--fg-2); font-size: 12.5px; }
+td.mono { font-family: var(--f-mono); font-size: 12.5px; }
+tr.sub td { color: var(--fg-2); }
+ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+li { padding-left: 2px; }
+.pill { display: inline-block; font: 500 11px/1.6 var(--f-mono); letter-spacing: 0.04em; padding: 0 7px; border-radius: 999px; border: 1px solid var(--rule); color: var(--fg-2); margin-left: 6px; vertical-align: 1px; }
+details summary { cursor: pointer; font-size: 13px; color: var(--fg-2); }
+details[open] summary { margin-bottom: 8px; }
+pre { background: var(--panel); padding: 12px 14px; border-radius: 6px; overflow-x: auto; font: 12.5px/1.55 var(--f-mono); margin: 0; }
+#tip { position: fixed; pointer-events: none; background: var(--fg); color: var(--bg); font: 12px/1.45 var(--f-mono); padding: 6px 9px; border-radius: 5px; white-space: nowrap; z-index: 20; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header class="prose">
+    <div class="eyebrow">Benchmark report · 2026-11-10</div>
+    <h1>MuJoCo Playground PPO, rewritten in Warp and captured as one CUDA graph</h1>
+    <p class="lede">The MuJoCo Playground trains with torch around MuJoCo Warp (reaf-sim environments, RSL-RL PPO). I re-implemented two of its tasks and the PPO trainer entirely in Warp, so that a whole training iteration (24 environment steps of physics, observations, rewards and resets, then GAE and 20–32 minibatch updates) replays as a single CUDA graph with no host synchronization, and compared it to the stock torch pipeline on the same GPU.</p>
+    <div class="facts">
+      <span>GPU <b>RTX PRO 6000 Blackwell, MIG 1g.24gb</b> (46 SMs, ~380 GB/s)</span>
+      <span>torch <b>2.11 cu130</b></span><span>RSL-RL <b>5.4.2</b></span><span>playground <b>1.0.1</b></span><span>mujoco_warp <b>4.0.0</b></span><span>Warp <b>1.20.0.dev (eric/warp-tensor)</b></span>
+    </div>
+  </header>
+
+  <section class="verdict" aria-label="Speedups">
+    <div><span class="num">1.9–2.2×</span><span class="lbl">CartpoleBalance, full training iteration (59.3 → 51.4 ms vs 113 ms)</span></div>
+    <div><span class="num">1.4–1.6×</span><span class="lbl">SO101PickCube, early training (593 → 531 ms vs 822 ms)</span></div>
+    <div><span class="num">1.1×</span><span class="lbl">SO101PickCube once the policy grasps (1.57 s vs 1.73 s): MuJoCo Warp's contact solver dominates both</span></div>
+  </section>
+
+  <section>
+    <div class="prose">
+      <h2>Iteration time</h2>
+      <p>Wall time of one PPO iteration (rollout + update), steady state. <em>Parity</em> does exactly the work the torch pipeline does, including reaf-sim's full <code>forward()</code> after every auto-reset. <em>Lean</em> adds programmatic dependent launch and only recomputes what the post-reset observations read (kinematics for PickCube, nothing for Cartpole). Lower is better.</p>
+    </div>
+    <div class="figure">
+      <div class="legend"><span><i style="background:var(--s-torch)"></i>torch playground (RSL-RL)</span><span><i style="background:var(--s-warp)"></i>all-Warp, parity</span><span><i style="background:var(--s-lean)"></i>all-Warp, lean</span></div>
+      <div class="chart" id="bars"></div>
+      <details><summary>Table view</summary>
+        <div class="tablebox"><table>
+          <thead><tr><th>Scenario</th><th>torch</th><th>Warp parity</th><th>Warp lean</th><th>Speedup (parity / lean)</th></tr></thead>
+          <tbody>
+            <tr><td>Cartpole, first 30 iterations</td><td>117 ms</td><td>59.3 ms</td><td>51.4 ms</td><td>1.97× / 2.28×</td></tr>
+            <tr><td>Cartpole, 200-iteration steady state</td><td>112.9 ms</td><td>57.9 ms</td><td>55.7 ms <span class="pill">PDL only</span></td><td>1.95× / 2.03×</td></tr>
+            <tr><td>PickCube, first 10 iterations</td><td>822 ms</td><td>593 ms</td><td>531 ms</td><td>1.39× / 1.55×</td></tr>
+            <tr><td>PickCube, iteration 300 (grasping)</td><td>1730 ms</td><td>1567 ms</td><td>not measured</td><td>1.10×</td></tr>
+          </tbody></table></div>
+      </details>
+      <p class="cap">Bars are scaled within each scenario relative to the torch bar; labels give absolute time and speedup. torch with <code>torch_compile_mode=default</code> measured 114.8 ms on Cartpole (no gain); RSL-RL rejects the CUDA-graph compile modes. Cartpole 200-iteration Warp runs used cuBLASLt 12.6 (before the library-order fix), the other Warp rows cuBLASLt 13.1.</p>
+    </div>
+  </section>
+
+  <section>
+    <div class="prose">
+      <h2>Where the time goes</h2>
+      <p>Both pipelines simulate the same model with the same MuJoCo Warp code, so the simulator costs the same in each. The all-Warp version removes the torch layers around it: reaf-sim's per-step torch ops, the <code>done_mask.any()</code> and <code>.item()</code> host syncs, and RSL-RL's eager minibatch updates.</p>
+    </div>
+    <div class="tablebox"><table>
+      <thead><tr><th>Per iteration</th><th>torch collection</th><th>Warp rollout</th><th>torch learning</th><th>Warp update</th></tr></thead>
+      <tbody>
+        <tr><td>Cartpole (4096 envs, RK4, 24 steps; 5 epochs × 4 minibatches)</td><td>56–60 ms</td><td>26–34 ms</td><td>57 ms</td><td>25 ms</td></tr>
+        <tr class="sub"><td>&nbsp;&nbsp;of which MuJoCo Warp step + reset forward</td><td colspan="2" style="text-align:center">≈ 27 ms in both (0.95 ms step + 0.23 ms forward, ×24)</td><td></td><td></td></tr>
+        <tr><td>PickCube early (8192 envs, 4 substeps; 8 × 4 minibatches)</td><td>421 ms</td><td>197–237 ms</td><td>402 ms</td><td>331 ms</td></tr>
+        <tr><td>PickCube grasping (iteration 300)</td><td>1330 ms</td><td>≈ 1230 ms</td><td>403 ms</td><td>331 ms</td></tr>
+        <tr class="sub"><td>&nbsp;&nbsp;of which MuJoCo Warp contact solve + collision</td><td colspan="2" style="text-align:center">≈ 1070 ms in both (Newton ~690, CCD ~267, contact setup ~115)</td><td></td><td></td></tr>
+      </tbody></table></div>
+    <p class="cap prose" style="color:var(--fg-2);font-size:13px">The Warp update for PickCube is DRAM-bound: the ELU passes over 49 152 × 512 activations take 150 ms of its 331 ms at the slice's ~380 GB/s, the same traffic torch pays. Beating it further needs GEMMs with fused ELU epilogues.</p>
+  </section>
+
+  <section>
+    <div class="prose">
+      <h2>Does it still learn the same thing?</h2>
+      <p>The SO101PickCube port was checked against the torch environment in lockstep: from identical states and actions (noise, delay and randomization off), observations agree to 1.2 × 10⁻⁶ and rewards to 4 × 10⁻⁹ over 60 control steps. Learning curves with the playground's configs and different seeds:</p>
+    </div>
+    <div class="multiples">
+      <div class="figure"><h3>CartpoleBalance</h3><div class="legend"><span><i style="background:var(--s-torch)"></i>torch</span><span><i style="background:var(--s-warp)"></i>all-Warp</span></div><div class="chart" id="lc-cart"></div><p class="cap">Mean episode return vs PPO iteration. torch: RSL-RL rolling 100-episode mean; Warp: episodes finished in each 5-iteration window.</p></div>
+      <div class="figure"><h3>SO101PickCube</h3><div class="legend"><span><i style="background:var(--s-torch)"></i>torch</span><span><i style="background:var(--s-warp)"></i>all-Warp</span></div><div class="chart" id="lc-pick"></div><p class="cap">Same metric. Final: torch 185.4, Warp 175.5 (a second Warp run: 166.9).</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="prose">
+      <h2>Changes to Warp</h2>
+      <p>On branch <code>eric/warp-tensor</code> of the Warp fork, with unit tests (<code>test_gemm</code>, <code>test_capture_static_alloc</code>, <code>test_pdl</code>) and changelog fragments.</p>
+    </div>
+    <ul class="prose">
+      <li><b><code>wp.gemm</code></b>: cuBLASLt loaded at runtime (no link dependency), one cached plan per shape, measured autotuning over the top heuristic candidates (≈3% per GEMM), bias/ReLU/GELU and backward dGELU/bias-gradient epilogues, plans keyed on pointer alignment so views into flat parameter buffers stay valid, and a preference for the newest cuBLASLt. Loading CUDA 13's cuBLASLt instead of a system 12.6 copy cut the PickCube update from 455 to 359 ms.</li>
+      <li><b>Capture arenas</b> (<code>ScopedCapture(static_alloc=True)</code>): allocations during capture come from graph-owned memory instead of graph alloc/free nodes. This is what makes MuJoCo Warp's <code>forward()</code>, which allocates temporaries, legal inside a <code>capture_if</code> body, so "forward only if some world reset" stays on the GPU.</li>
+      <li><b>Programmatic dependent launch</b> (<code>wp.config.enable_pdl</code>): kernels start with <code>griddepcontrol.wait</code> and launch with PDL, overlapping launch processing with the previous kernel's tail. Cartpole's MuJoCo Warp step: 900 → 853 µs, bitwise-identical state after 300 steps; no effect on PickCube's large kernels.</li>
+    </ul>
+    <p class="prose">In the trainer itself (separate repo <code>warp-playground</code>): bias gradients are fused into the ELU-backward kernel instead of cuBLASLt's BGRADA epilogue, which had forced non-tensor-core GEMMs plus an extra kernel (update 359 → 331 ms).</p>
+  </section>
+
+  <section>
+    <div class="prose">
+      <h2>What limits the speedup</h2>
+    </div>
+    <ul class="prose">
+      <li><b>MuJoCo Warp under contact.</b> With the gripper on the cube, a control step takes ~41 ms at 8192 worlds. The top kernels per iteration are <code>_update_gradient_JTCJ_dense</code> (281 ms, ~10 Newton iterations per substep), line search (151 ms), two convex CCD kernels (267 ms) and constraint updates (120 ms). Tuning MuJoCo Warp's launch knobs (JTCJ occupancy factor, solver block sizes) gained at most 6%. A large gain here means algorithmic work in the solver.</li>
+      <li><b>Small-model launch latency.</b> Cartpole's RK4 step is ~325 kernels of 2–14 µs each, and runs only 22% faster with 4× fewer worlds. A trivial Warp kernel also takes ~0.23 µs longer than the same kernel built with nvcc, in the same process and stream; I did not isolate the cause.</li>
+      <li><b>Fused tile-GEMM MLPs</b> (cuBLASDx through <code>wp.tile_matmul</code>) were exact but about 3× slower than cuBLAS plus elementwise kernels at these layer sizes, so the trainer uses cuBLASLt.</li>
+      <li><b>Playground configuration quirk.</b> Attaching the SO101 robot keeps the scene's solver defaults (100 iterations, 50 line-search steps) instead of the robot MJCF's 10 / 20. Honoring the robot's values would change the physics, so neither pipeline does.</li>
+    </ul>
+  </section>
+
+  <section>
+    <div class="prose"><h2>Reproduce</h2></div>
+    <pre>cd ~/repos/mujoco_playground                       # playground venv (torch only needed for the baseline)
+uv run --extra rl python -m mujoco_playground.rl.rsl_rl.train --env SO101PickCube --overrides '{"max_iterations": 300}'
+PYTHONPATH=../warp-tensor:../warp-playground .venv/bin/python -m wpg.train --env SO101PickCube --iterations 300 --pdl
+PYTHONPATH=../warp-tensor:../warp-playground .venv/bin/python -m wpg.train --env CartpoleBalance --iterations 200 --pdl --reset_forward none
+PYTHONPATH=../warp-tensor:../warp-playground .venv/bin/python ../warp-playground/bench/validate_pick.py</pre>
+  </section>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const DATA = {
+  bars: [
+    {label: "Cartpole · first 30 it", torch: 117, warp: 59.3, lean: 51.4},
+    {label: "Cartpole · 200-it steady", torch: 112.9, warp: 57.9, lean: 55.7},
+    {label: "PickCube · first 10 it", torch: 822, warp: 593, lean: 531},
+    {label: "PickCube · grasping (it 300)", torch: 1730, warp: 1567, lean: null},
+  ],
+  cart_torch: [[5,73.2],[10,115.8],[15,153.5],[20,181.9],[25,217.5],[30,259.9],[35,291.3],[40,327.0],[45,357.1],[50,368.6],[55,378.9],[60,361.2],[65,373.2],[70,454.2],[75,509.7],[80,580.3],[85,586.4],[90,609.2],[95,569.1],[100,554.5],[105,904.5],[110,952.1],[115,956.4],[120,955.5],[125,952.3],[130,955.7],[135,954.8],[140,966.4],[145,966.3],[150,966.9],[155,966.2],[160,965.4],[165,968.0],[170,969.2],[175,969.9],[180,971.3],[185,971.9],[190,973.8],[195,974.7],[200,974.1]],
+  cart_warp: [[5,53.5],[10,114.8],[15,157.5],[20,195.2],[25,232.3],[30,271.5],[35,312.8],[40,357.7],[45,405.1],[50,444.2],[55,527.7],[60,573.1],[65,614.0],[70,668.1],[75,615.9],[80,634.6],[85,845.7],[90,861.8],[95,861.3],[100,866.8],[105,871.4],[110,879.5],[115,887.2],[120,901.1],[125,919.5],[130,935.0],[135,948.5],[140,957.8],[145,964.3],[150,971.6],[155,976.9],[160,975.5],[165,973.0],[170,968.4],[175,958.7],[180,942.1],[185,922.9],[190,907.7],[195,895.3],[200,885.5]],
+  pick_torch: [[5,-0.2],[10,-0.2],[15,0.2],[20,1.2],[25,2.2],[30,4.0],[35,5.3],[40,7.3],[45,11.3],[50,12.5],[55,17.1],[60,18.9],[65,20.5],[70,23.8],[75,25.9],[80,26.8],[85,28.6],[90,29.4],[95,34.7],[100,37.5],[105,37.3],[110,40.9],[115,48.9],[120,62.7],[125,62.4],[130,66.9],[135,84.1],[140,89.3],[145,82.7],[150,108.4],[155,114.8],[160,117.9],[165,125.9],[170,133.6],[175,136.4],[180,139.7],[185,147.9],[190,155.6],[195,166.0],[200,168.4],[205,170.5],[210,170.3],[215,172.8],[220,178.7],[225,181.4],[230,181.6],[235,181.5],[240,182.2],[245,181.2],[250,184.0],[255,184.2],[260,186.3],[265,185.5],[270,186.6],[275,186.1],[280,184.9],[285,184.9],[290,179.6],[295,184.5],[300,185.4]],
+  pick_warp: [[5,-0.1],[10,-0.2],[15,-0.1],[20,0.4],[25,1.1],[30,1.9],[35,3.2],[40,4.6],[45,6.6],[50,9.3],[55,12.1],[60,14.9],[65,17.8],[70,20.6],[75,23.6],[80,26.0],[85,27.9],[90,30.7],[95,32.3],[100,34.3],[105,35.9],[110,37.7],[115,39.3],[120,41.0],[125,43.1],[130,44.3],[135,45.8],[140,47.8],[145,49.4],[150,51.6],[155,54.8],[160,58.5],[165,64.4],[170,71.2],[175,80.6],[180,91.3],[185,101.8],[190,114.2],[195,122.3],[200,129.3],[205,135.5],[210,138.4],[215,143.5],[220,144.2],[225,149.5],[230,152.4],[235,156.2],[240,157.1],[245,159.4],[250,161.7],[255,162.3],[260,163.5],[265,167.3],[270,166.7],[275,168.5],[280,171.9],[285,171.4],[290,173.8],[295,173.5],[300,175.5]],
+};
+const NS = "http://www.w3.org/2000/svg";
+const tip = document.getElementById("tip");
+function el(tag, attrs, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+function showTip(evt, html) { tip.innerHTML = html; tip.hidden = false; const x = Math.min(evt.clientX + 14, window.innerWidth - tip.offsetWidth - 8); tip.style.left = x + "px"; tip.style.top = (evt.clientY + 14) + "px"; }
+function hideTip() { tip.hidden = true; }
+const fmt = v => v >= 1000 ? (v / 1000).toFixed(2) + " s" : v.toFixed(v < 100 ? 1 : 0) + " ms";
+
+// Grouped bars, each scenario on its own scale (ms differ by 30x between tasks); bars normalized to the torch bar.
+function drawBars() {
+  const host = document.getElementById("bars");
+  const W = 900, labelW = 210, rowH = 24, gap = 3, groupGap = 22, right = 70;
+  const series = [["torch", "var(--s-torch)", "torch"], ["warp", "var(--s-warp)", "Warp parity"], ["lean", "var(--s-lean)", "Warp lean"]];
+  let H = 8; const rows = [];
+  for (const g of DATA.bars) { const n = series.filter(s => g[s[0]] != null).length; rows.push({g, y: H, n}); H += n * (rowH + gap) + groupGap; }
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Iteration time per scenario, torch vs all-Warp"}, host);
+  const plotW = W - labelW - right;
+  for (const r of rows) {
+    const max = r.g.torch; let y = r.y;
+    el("text", {x: 0, y: r.y + rowH * 0.72, "font-weight": 600}, svg).textContent = r.g.label;
+    for (const [key, color, name] of series) {
+      const v = r.g[key]; if (v == null) continue;
+      const w = Math.max(2, plotW * v / max);
+      el("rect", {x: labelW, y, width: w, height: rowH, rx: 4, fill: color}, svg);
+      const t = el("text", {x: labelW + w + 6, y: y + rowH * 0.7, class: "val"}, svg);
+      t.textContent = fmt(v) + (key !== "torch" ? `  ${(max / v).toFixed(2)}×` : "");
+      const hit = el("rect", {x: labelW, y: y - gap / 2, width: plotW + right, height: rowH + gap, class: "hit"}, svg);
+      hit.addEventListener("mousemove", e => showTip(e, `${r.g.label}<br>${name}: ${fmt(v)}${key !== "torch" ? ` · ${(max / v).toFixed(2)}× vs torch` : ""}`));
+      hit.addEventListener("mouseleave", hideTip);
+      y += rowH + gap;
+    }
+  }
+}
+
+function drawLines(id, a, b, yMax) {
+  const host = document.getElementById(id);
+  const W = 460, H = 250, L = 44, R = 12, T = 10, B = 30;
+  const xMax = a[a.length - 1][0];
+  const sx = x => L + (W - L - R) * x / xMax, sy = y => T + (H - T - B) * (1 - Math.max(y, 0) / yMax);
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Learning curves, torch vs all-Warp"}, host);
+  const ticks = yMax > 500 ? [0, 250, 500, 750, 1000] : [0, 50, 100, 150, 200];
+  for (const t of ticks) { el("line", {x1: L, x2: W - R, y1: sy(t), y2: sy(t), class: "grid"}, svg); el("text", {x: L - 6, y: sy(t) + 4, "text-anchor": "end"}, svg).textContent = t; }
+  const xt = xMax > 250 ? [0, 100, 200, 300] : [0, 50, 100, 150, 200];
+  for (const t of xt) el("text", {x: sx(t), y: H - 10, "text-anchor": "middle"}, svg).textContent = t;
+  const path = pts => pts.map((p, i) => (i ? "L" : "M") + sx(p[0]).toFixed(1) + "," + sy(p[1]).toFixed(1)).join("");
+  el("path", {d: path(a), fill: "none", stroke: "var(--s-torch)", "stroke-width": 2, "stroke-linejoin": "round"}, svg);
+  el("path", {d: path(b), fill: "none", stroke: "var(--s-warp)", "stroke-width": 2, "stroke-linejoin": "round"}, svg);
+  const cross = el("line", {y1: T, y2: H - B, stroke: "var(--muted)", "stroke-width": 1, visibility: "hidden"}, svg);
+  const da = el("circle", {r: 4, fill: "var(--s-torch)", stroke: "var(--panel)", "stroke-width": 2, visibility: "hidden"}, svg);
+  const db = el("circle", {r: 4, fill: "var(--s-warp)", stroke: "var(--panel)", "stroke-width": 2, visibility: "hidden"}, svg);
+  const hit = el("rect", {x: L, y: T, width: W - L - R, height: H - T - B, class: "hit"}, svg);
+  hit.addEventListener("mousemove", e => {
+    const box = svg.getBoundingClientRect(); const px = (e.clientX - box.left) * W / box.width;
+    const it = Math.max(5, Math.min(xMax, Math.round(((px - L) / (W - L - R) * xMax) / 5) * 5));
+    const pa = a.find(p => p[0] === it), pb = b.find(p => p[0] === it); if (!pa || !pb) return;
+    for (const [c, p] of [[da, pa], [db, pb]]) { c.setAttribute("cx", sx(p[0])); c.setAttribute("cy", sy(p[1])); c.setAttribute("visibility", "visible"); }
+    cross.setAttribute("x1", sx(it)); cross.setAttribute("x2", sx(it)); cross.setAttribute("visibility", "visible");
+    showTip(e, `iteration ${it}<br>torch ${pa[1].toFixed(1)}<br>Warp  ${pb[1].toFixed(1)}`);
+  });
+  hit.addEventListener("mouseleave", () => { hideTip(); for (const c of [cross, da, db]) c.setAttribute("visibility", "hidden"); });
+}
+drawBars();
+drawLines("lc-cart", DATA.cart_torch, DATA.cart_warp, 1000);
+drawLines("lc-pick", DATA.pick_torch, DATA.pick_warp, 200);
+</script>

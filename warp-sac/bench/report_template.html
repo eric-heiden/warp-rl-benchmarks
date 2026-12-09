@@ -1,0 +1,188 @@
+<title>Warp SAC Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column; result tables and the two-panel learning-curve chart in their own containers. */
+:root {
+  --bg: #f4f6f5;
+  --panel: #ffffff;
+  --fg: #18211f;
+  --muted: #5a6763;
+  --line: #d8dfdc;
+  --accent: #0c6b66;
+  --win: #11734b;
+  --win-bg: #dcf1e6;
+  --lose: #a23a1c;
+  --lose-bg: #f8e1d8;
+  --par-bg: #e7ebe9;
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111615; --panel: #182020; --fg: #e2e9e6; --muted: #9aa8a3; --line: #2b3735; --accent: #5cc3b9;
+    --win: #7fd9a8; --win-bg: #173527; --lose: #f1a083; --lose-bg: #3e2219; --par-bg: #232d2b;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111615; --panel: #182020; --fg: #e2e9e6; --muted: #9aa8a3; --line: #2b3735; --accent: #5cc3b9;
+  --win: #7fd9a8; --win-bg: #173527; --lose: #f1a083; --lose-bg: #3e2219; --par-bg: #232d2b;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+main { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+.prose { max-width: 70ch; display: flex; flex-direction: column; gap: 10px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.1rem; line-height: 1.15; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.meta, .note { color: var(--muted); font-size: 0.86rem; max-width: 80ch; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.stat .big { font-family: var(--display); font-size: 2.1rem; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.stat .sub { color: var(--muted); font-size: 0.86rem; }
+.tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { padding: 6px 10px; text-align: left; white-space: nowrap; }
+thead th { font-family: var(--mono); font-weight: 500; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+tbody td { border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+td.cfg { font-weight: 600; }
+.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+td.strong { font-weight: 600; color: var(--fg); }
+.chip { display: inline-block; min-width: 4.4em; text-align: center; padding: 1px 7px; border-radius: 4px; font-family: var(--mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.chip.win { background: var(--win-bg); color: var(--win); }
+.chip.lose { background: var(--lose-bg); color: var(--lose); }
+.chip.par { background: var(--par-bg); color: var(--muted); }
+ul, ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; max-width: 82ch; }
+code { font-family: var(--mono); font-size: 0.88em; }
+/* chart */
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.panel { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.panel figcaption { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.panel svg { width: 100%; height: auto; display: block; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.axis { stroke: var(--muted); stroke-width: 1; }
+.tick { fill: var(--muted); font-family: var(--mono); font-size: 10px; }
+.endlabel { fill: var(--fg); font-family: var(--body); font-size: 11px; font-weight: 500; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.line.s1 { stroke: var(--s1); } .line.s2 { stroke: var(--s2); } .line.s3 { stroke: var(--s3); }
+.mk { stroke: var(--panel); stroke-width: 2; }
+.mk.s1 { fill: var(--s1); } .mk.s2 { fill: var(--s2); } .mk.s3 { fill: var(--s3); }
+.crosshair { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.hit { fill: transparent; cursor: crosshair; }
+.readout { min-height: 1.4em; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 0.85rem; align-items: center; }
+.legend .sw { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main>
+  <header class="prose">
+    <div class="eyebrow">warp-sac · Warp fork branch eric/warp-tensor</div>
+    <h1>Warp SAC Pipeline</h1>
+    <p>A minimal FastSAC-style training pipeline written entirely in Warp. Every iteration runs as one CUDA graph: the policy step for all environments, the environment step and replay-buffer write, four critic updates, and two actor and temperature updates. Matching PyTorch and JAX versions run the same algorithm, networks, initialization scheme and hyperparameters.</p>
+    <p class="meta">RTX PRO 6000 Blackwell Server Edition, MIG 1g.24gb slice (46 SMs). Warp with cuBLASLt from CUDA 13.1; PyTorch 2.11 (CUDA 13.0); JAX 0.12 (CUDA 13).</p>
+  </header>
+
+  <section>
+    <h2>At a glance</h2>
+    <div class="stats">{{STATS}}</div>
+    <p class="note">bf16 mixed precision, 1024 pendulum environments, batch 8192, steady state.</p>
+  </section>
+
+  <section>
+    <h2>Time per training iteration</h2>
+    <p class="note">Steady-state milliseconds per iteration; lower is better. "PyTorch compile + graph" compiles the whole iteration with <code>torch.compile</code> and captures it in one CUDA graph. "JAX" jits the whole iteration with donated state. The last column divides the fastest non-Warp time by Warp's.</p>
+    <h3>TF32 (float32 activations, TF32 tensor-core GEMMs)</h3>
+    {{TF32}}
+    <h3>bf16 mixed precision</h3>
+    {{BF16}}
+    <p class="note">Mixed precision means bf16 activations and GEMM operands with float32 master weights, gradients, LayerNorm math and losses. PyTorch uses <code>torch.autocast(bfloat16)</code>, as FastTD3 and FastSAC do. JAX uses bf16 matmul operands with float32 accumulation.</p>
+  </section>
+
+  <section>
+    <h2>Same learning, different speed</h2>
+    <div class="legend"><span><span class="sw" style="background: var(--s1)"></span>Warp</span><span><span class="sw" style="background: var(--s2)"></span>PyTorch (compile + graph)</span><span><span class="sw" style="background: var(--s3)"></span>JAX</span></div>
+    <div class="charts">{{CHART}}</div>
+    <p class="note">Mean episode return (200 steps, reward per step between about −16 and 0) of the episodes finished in each 200-iteration window, on the default configuration. All environments run synchronized episodes, so each window holds exactly one episode per environment. About −150 solves the swing-up.</p>
+    {{CURVE_TABLE}}
+  </section>
+
+  <section>
+    <h2>Setup cost</h2>
+    <p class="note">Seconds before the first fast iteration on the default configuration. For Warp this covers kernel compilation, cuBLASLt plan creation and autotuning, and graph capture. JAX's first ~75 s after compilation also run 10–60× slower than steady state on this 4-CPU machine.</p>
+    {{SETUP}}
+  </section>
+
+  <section class="prose">
+    <h2>Inside the Warp iteration</h2>
+    <ol>
+      <li>Actor forward for all environments and tanh-Gaussian sampling, then one kernel that steps the pendulums, writes the transition into the per-environment ring buffers and resets finished episodes.</li>
+      <li>Four critic updates. Each samples a batch, runs the actor on the next states and the target critics to form the clipped double-Q target, and runs both critics as one batched ensemble. The hand-written backward pass is followed by one AdamW kernel over the critic's flat parameter buffer and one Polyak kernel.</li>
+      <li>An actor update after every second critic update. The critic backward computes the gradient with respect to the actions only. One kernel turns it into gradients for the policy mean and log-std, including the entropy terms, then the actor backward, AdamW, and a one-thread temperature update.</li>
+    </ol>
+    <p>Every hidden layer is a <code>wp.gemm</code> (cuBLASLt) followed by a fused LayerNorm and SiLU kernel. The ensemble MLP's gradients match PyTorch autograd to within 5e-7. An iteration is about 260 kernels, with under 40 µs of idle time between them in the graph.</p>
+  </section>
+
+  <section class="prose">
+    <h2>Changes on the Warp branch</h2>
+    <ul>
+      <li><b><code>wp.gemm</code> without cuBLASLt:</b> CPU arrays, CUDA devices without a loadable cuBLASLt, and API captures (<code>apic=True</code>) now use a built-in Warp kernel with the same arguments and epilogues. Saved graphs and CPU graphs therefore contain the GEMM instead of silently dropping it.</li>
+      <li><b>Probe, checks and extras:</b> <code>wp.is_cublaslt_available()</code> (Warp NN uses it to keep its own kernels when cuBLASLt is missing), device and dtype checks, and <code>cublas-cu12</code> / <code>cublas-cu13</code> pip extras.</li>
+      <li><b>Mixed precision:</b> float16 and bfloat16 operands can now write float32 outputs. This gives the bf16 pipeline its float32 weight gradients and losses.</li>
+      <li><b>Fix:</b> float64 GEMMs on cuBLASLt passed float scale factors to plans that read doubles, producing wrong results. The new tests caught it.</li>
+    </ul>
+  </section>
+
+  <section class="prose">
+    <h2>Where the time goes, and next steps</h2>
+    <p>At batch 8192, GEMMs take about half of Warp's iteration and the memory-bound LayerNorm kernels most of the rest. Tuning their backward pass (threads per row, rows per block) made batch 1024 1.3× faster. bf16 then gave another 1.4–1.5× at batch 8192 (1.2× at batch 1024) by halving activation traffic and doubling tensor-core throughput.</p>
+    <ul>
+      <li>Record cuBLASLt GEMMs as native API-capture operations, so saved graphs keep cuBLASLt speed instead of the built-in kernel.</li>
+      <li>FastSAC's distributional (C51) critic, observation normalization, and a MuJoCo Warp robot task for an end-to-end comparison where simulation shares the GPU.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(function () {
+  const data = {{DATA}};
+  const names = { warp: "Warp", torch: "PyTorch", jax: "JAX" };
+  const W = 330, PADL = 52, PADR = 64;
+  const xs = [200, 400, 600, 800, 1000, 1200];
+  document.querySelectorAll(".panel").forEach((fig) => {
+    const svg = fig.querySelector("svg");
+    const prec = svg.dataset.prec;
+    const hit = svg.querySelector(".hit");
+    const cross = svg.querySelector(".crosshair");
+    const out = fig.querySelector(".readout");
+    const show = (evt) => {
+      const r = svg.getBoundingClientRect();
+      const x = ((evt.clientX - r.left) / r.width) * W;
+      const it = xs.reduce((a, b) => (Math.abs(b - (200 + ((x - PADL) / (W - PADL - PADR)) * 1000)) < Math.abs(a - (200 + ((x - PADL) / (W - PADL - PADR)) * 1000)) ? b : a));
+      const px = PADL + ((it - 200) / 1000) * (W - PADL - PADR);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      const parts = Object.keys(names).map((k) => {
+        const p = data[prec][k].find((d) => d[0] === it);
+        return `${names[k]} ${p && p[1] === p[1] ? Math.round(p[1]) : "–"}`;
+      });
+      out.textContent = `iteration ${it}: ` + parts.join(" · ");
+    };
+    hit.addEventListener("mousemove", show);
+    hit.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); out.textContent = ""; });
+  });
+})();
+</script>

@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet,noimageindex">
+<title>All-Warp RL Training</title>
+<meta name="description" content="Warp extensions for tensor workloads, two reinforcement-learning trainers and neural robot dynamics models (transformer, LSTM, MLP, FlashNeRD) written entirely in Warp, each step one CUDA graph, compared with PyTorch and JAX.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: one reading column (70ch) with wide figures; every chart scales within one 1040px column. */
+:root {
+  color-scheme: light;
+  --bg: #f4f6f5;
+  --panel: #ffffff;
+  --fg: #17201e;
+  --muted: #56635f;
+  --faint: #7c8985;
+  --line: #d6dedb;
+  --accent: #0c6b66;
+  --code-bg: #eef2f0;
+  --warp: #2a78d6;
+  --torch: #eb6834;
+  --jax: #1baf7a;
+  --eager: #a3aba8;
+  --seg1: #6250d6;
+  --seg2: #e87ba4;
+  --seg3: #eda100;
+  --seg4: #008300;
+  --seg5: #a3aba8;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #101514; --panel: #171e1d; --fg: #e3eae7; --muted: #9eaca7; --faint: #7d8a86; --line: #2a3533;
+    --accent: #5cc3b9; --code-bg: #1d2625;
+    --warp: #3987e5; --torch: #d95926; --jax: #199e70; --eager: #66706d;
+    --seg1: #9085e9; --seg2: #d55181; --seg3: #c98500; --seg4: #008300; --seg5: #66706d;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.6;
+  padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px));
+  padding-top: max(40px, env(safe-area-inset-top, 0px)); padding-bottom: max(72px, env(safe-area-inset-bottom, 0px));
+}
+main { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px; }
+section { display: flex; flex-direction: column; gap: 16px; }
+.col { max-width: 70ch; display: flex; flex-direction: column; gap: 14px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: 0.002em; }
+h1 { font-size: clamp(2.3rem, 5vw, 3.4rem); line-height: 1.05; }
+h2 { font-size: 1.65rem; line-height: 1.2; }
+h3 { font-size: 1.15rem; line-height: 1.3; margin-top: 8px; }
+p { margin: 0; }
+a { color: var(--accent); text-underline-offset: 2px; }
+a:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.12rem; color: var(--fg); max-width: 66ch; }
+.meta { color: var(--muted); font-size: 0.88rem; max-width: 80ch; }
+.note, .fignote { color: var(--muted); font-size: 0.88rem; max-width: 82ch; }
+code { font-family: var(--mono); font-size: 0.86em; background: var(--code-bg); padding: 0.05em 0.3em; border-radius: 3px; }
+pre { margin: 0; overflow-x: auto; background: var(--code-bg); border-radius: 6px; padding: 14px 16px; font-size: 0.84rem; line-height: 1.5; }
+pre code { background: none; padding: 0; font-size: inherit; }
+nav.toc { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.9rem; }
+nav.toc a { text-decoration: none; color: var(--muted); }
+nav.toc a:hover { color: var(--accent); }
+/* summary tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.tile .big { font-family: var(--display); font-size: 2.15rem; font-weight: 600; line-height: 1.1; color: var(--accent); font-variant-numeric: tabular-nums; }
+.tile .sub { color: var(--muted); font-size: 0.88rem; line-height: 1.45; }
+/* feature list */
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.feature { border-top: 2px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.feature h3 { margin: 0; font-size: 1.05rem; }
+.feature p { font-size: 0.94rem; }
+/* figures */
+figure { margin: 0; }
+.fig { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 16px 14px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.fig > .figtitle { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 0.84rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.sw.warp, .bfill.warp, .sseg.warp { background: var(--warp); }
+.sw.warplean, .bfill.warplean { background: repeating-linear-gradient(135deg, var(--warp) 0 5px, color-mix(in srgb, var(--warp) 55%, var(--panel)) 5px 8px); }
+.sw.torch, .bfill.torch { background: var(--torch); }
+.sw.jax, .bfill.jax { background: var(--jax); }
+.sw.eager, .bfill.eager { background: var(--eager); }
+.sw.seg1, .sseg.seg1, .bfill.seg1 { background: var(--seg1); }
+.sw.seg2, .sseg.seg2 { background: var(--seg2); }
+.sw.seg3, .sseg.seg3 { background: var(--seg3); }
+.sw.seg4, .sseg.seg4 { background: var(--seg4); }
+.sw.seg5, .sseg.seg5 { background: var(--seg5); }
+/* bar groups */
+.bars { display: flex; flex-direction: column; gap: 18px; }
+.bgroup { display: flex; flex-direction: column; gap: 5px; }
+.bglabel { font-weight: 600; font-size: 0.93rem; }
+.brow { display: grid; grid-template-columns: minmax(130px, 210px) minmax(60px, 1fr) minmax(150px, auto); gap: 10px; align-items: center; font-size: 0.86rem; }
+.blabel { color: var(--muted); }
+.btrack { height: 14px; background: color-mix(in srgb, var(--line) 35%, transparent); border-radius: 0 4px 4px 0; }
+.bfill { height: 100%; border-radius: 0 4px 4px 0; min-width: 2px; }
+.bval { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; display: flex; gap: 8px; align-items: center; }
+.chip { font-size: 0.78rem; color: var(--muted); }
+/* stacked bars */
+.stack { display: flex; flex-direction: column; gap: 9px; }
+.srow { display: grid; grid-template-columns: minmax(150px, 220px) 1fr auto; gap: 10px; align-items: center; font-size: 0.86rem; }
+.slabel { color: var(--muted); }
+.strack { display: flex; gap: 2px; height: 18px; }
+.sseg { height: 100%; min-width: 2px; }
+.sseg:first-child { border-radius: 0; }
+.sseg:last-child { border-radius: 0 4px 4px 0; }
+.sval { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* line charts */
+.lgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; }
+.lpanel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 12px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.lpanel figcaption { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.lpanel svg { width: 100%; height: auto; display: block; }
+.spanel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 12px 10px; display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; }
+.spanel figcaption { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted); }
+.spanel svg { width: 100%; height: auto; display: block; }
+.ln.dash { stroke-dasharray: 6 4; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.axis { stroke: var(--faint); stroke-width: 1; }
+.tick { fill: var(--muted); font-family: var(--mono); font-size: 12px; }
+.atitle { fill: var(--muted); font-family: var(--body); font-size: 12px; }
+.endlabel { fill: var(--fg); font-family: var(--body); font-size: 13px; font-weight: 500; }
+.ln { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.ln.warp { stroke: var(--warp); } .ln.torch { stroke: var(--torch); } .ln.jax { stroke: var(--jax); }
+.mk { stroke: var(--panel); stroke-width: 2; }
+.mk.warp { fill: var(--warp); } .mk.torch { fill: var(--torch); } .mk.jax { fill: var(--jax); }
+.cross { stroke: var(--faint); stroke-width: 1; stroke-dasharray: 3 3; }
+.hit { fill: transparent; cursor: crosshair; }
+.readout { min-height: 1.5em; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+/* tables */
+.tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { padding: 7px 11px; text-align: left; vertical-align: top; }
+thead th { font-family: var(--mono); font-weight: 500; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); white-space: nowrap; }
+tbody td { border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* backend diagram */
+.diagram svg { width: 100%; max-width: 760px; height: auto; display: block; }
+.dbox { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+.dq { fill: var(--code-bg); stroke: var(--faint); stroke-width: 1.2; }
+.dfast { fill: color-mix(in srgb, var(--warp) 14%, var(--panel)); stroke: var(--warp); stroke-width: 1.5; }
+.dslow { fill: color-mix(in srgb, var(--seg3) 14%, var(--panel)); stroke: var(--seg3); stroke-width: 1.5; }
+.dtext { fill: var(--fg); font-family: var(--body); font-size: 13px; }
+.dsmall { fill: var(--muted); font-family: var(--body); font-size: 11.5px; }
+.dmono { fill: var(--fg); font-family: var(--mono); font-size: 12.5px; }
+.darrow { stroke: var(--faint); stroke-width: 1.4; fill: none; marker-end: url(#arrow); }
+.dlabel { fill: var(--muted); font-family: var(--mono); font-size: 11px; }
+/* tooltip */
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--fg); color: var(--bg); font-family: var(--mono); font-size: 0.78rem; padding: 4px 8px; border-radius: 4px; max-width: 320px; }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+footer { color: var(--muted); font-size: 0.86rem; border-top: 1px solid var(--line); padding-top: 18px; display: flex; flex-direction: column; gap: 6px; }
+@media (max-width: 640px) {
+  .brow { grid-template-columns: 1fr auto; }
+  .brow .btrack { grid-column: 1 / -1; grid-row: 2; }
+  .srow { grid-template-columns: 1fr auto; }
+  .srow .strack { grid-column: 1 / -1; grid-row: 2; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <header class="col">
+    <div class="eyebrow">Report · November 2026</div>
+    <h1>All-Warp RL Training</h1>
+    <p class="lede">Can reinforcement-learning training run entirely in NVIDIA Warp, without PyTorch or JAX, and be faster for it? This report covers the Warp extensions that make it practical, a PPO trainer for three MuJoCo Playground tasks, and a FastSAC-style SAC pipeline, both written entirely in Warp. In each trainer, a whole training iteration is a single CUDA graph replay. A last section asks whether the gains carry over from MLPs to transformers and LSTMs, using the NeRD and FlashNeRD neural robot dynamics models.</p>
+    <p class="meta">All measurements: NVIDIA RTX PRO 6000 Blackwell Server Edition, MIG 1g.24gb partition (46 SMs, about 380 GB/s). Warp 1.20.0.dev on the <a href="https://github.com/eric-heiden/warp/tree/eric/warp-tensor">eric/warp-tensor</a> branch, PyTorch 2.11 (CUDA 13.0), JAX 0.12 (CUDA 13), MuJoCo Warp 4.0.0, MuJoCo Playground 1.0.1, RSL-RL 5.4.2.</p>
+    <nav class="toc" aria-label="Sections">
+      <a href="#warp">What was added to Warp</a><a href="#tensor">Tensor workloads</a><a href="#ppo">PPO in one graph</a><a href="#sac">SAC vs PyTorch and JAX</a><a href="#nerd">Transformers and LSTMs</a><a href="#cost">Cost to Warp</a><a href="#limits">Limits</a><a href="#method">Method</a>
+    </nav>
+  </header>
+
+  <section aria-label="Key results">
+    <div class="tiles">
+      <div class="tile"><div class="big">{{SAC_T_X}}×</div><div class="sub">SAC faster than <code>torch.compile</code> with a CUDA graph ({{SAC_W}} vs {{SAC_T}} ms per iteration, bf16)</div></div>
+      <div class="tile"><div class="big">{{SAC_J_X}}×</div><div class="sub">SAC faster than a jitted JAX iteration ({{SAC_J}} ms), same configuration</div></div>
+      <div class="tile"><div class="big">{{G1_1024_P}}–{{G1_1024_L}}×</div><div class="sub">G1 humanoid PPO at 1,024 envs over the PyTorch playground; {{G1_4096_P}}–{{G1_4096_L}}× at 4,096</div></div>
+      <div class="tile"><div class="big">{{NERD_GPT_X_LO}}–{{NERD_GPT_X_HI}}×</div><div class="sub">NeRD transformer training over the faster of <code>torch.compile</code> + graph and JAX (FP32 and BF16)</div></div>
+      <div class="tile"><div class="big">+12 KB</div><div class="sub">added to Warp's 205 MB native library; cuBLASLt is loaded at runtime</div></div>
+    </div>
+  </section>
+
+  <section id="warp">
+    <div class="col">
+      <h2>What was added to Warp</h2>
+      <p>Warp already compiles Python kernels to CUDA and captures them in CUDA graphs. What it lacked for training neural networks was a fast dense matrix multiply that stays graph-capturable and differentiable, plus a few capture features that whole-iteration graphs need. All changes are on the public <a href="https://github.com/eric-heiden/warp/tree/eric/warp-tensor">eric/warp-tensor</a> branch of a Warp fork, with unit tests and changelog entries.</p>
+    </div>
+    <div class="features">
+      <div class="feature"><h3><code>wp.gemm</code>: cuBLASLt GEMM</h3><p>cuBLASLt is loaded at runtime (no link-time dependency). Each shape and pointer alignment gets one cached plan, autotuned over the top heuristic candidates on first use. Every call is one kernel launch that can be captured in a graph. It supports <code>alpha</code>/<code>beta</code> scaling, transposes, batched and strided operands, a fused bias, a fused ReLU and the fused bias gradient of a weight-gradient GEMM; FP16, BF16, FP32 and FP64; and mixed precision (bf16 operands with fp32 outputs). Activations other than ReLU, and their backward passes, stay ordinary Warp kernels.</p></div>
+      <div class="feature"><h3>Differentiable</h3><p><code>wp.gemm</code> records its adjoint GEMMs and bias reduction on <code>wp.Tape</code>. With <code>record_tape=False</code>, a layer can record its own fused backward pass instead.</p></div>
+      <div class="feature"><h3>Runs everywhere</h3><p>CPU arrays, GPUs without cuBLASLt, and API captures (<code>apic=True</code>) use a built-in Warp kernel with the same arguments, so saved graphs now contain the GEMM instead of silently dropping it. <code>wp.is_cublaslt_available()</code> reports which backend runs, and the <code>cublas-cu12</code> and <code>cublas-cu13</code> extras install cuBLASLt.</p></div>
+      <div class="feature"><h3>Capture arenas</h3><p><code>ScopedCapture(static_alloc=True)</code> serves allocations made during capture from graph-owned memory instead of graph alloc/free nodes. That makes code that allocates temporaries, such as MuJoCo Warp's <code>forward()</code>, legal inside conditional graph bodies. "Recompute only if some world reset" can then stay on the GPU.</p></div>
+      <div class="feature"><h3>Programmatic dependent launch</h3><p>With <code>wp.config.enable_pdl</code>, kernels launch with programmatic dependent launch and wait at their start, overlapping each launch with the tail of the previous kernel. The Cartpole simulation step went from 900 to 853 µs with bitwise-identical results. Large kernels and the small SAC networks showed no gain.</p></div>
+      <div class="feature"><h3>Faster tile reductions in one-warp blocks</h3><p>No new API: in CUDA tile blocks of at most 32 threads, <code>wp.tile_extract</code> now reads register tiles with warp shuffles instead of copying them through shared memory, and full-warp <code>wp.tile_sum</code> and friends use a shuffle butterfly. The usual <code>wp.tile_extract(wp.tile_sum(wp.tile(x)), 0)</code> reduction of per-thread values then needs no shared memory or barriers and runs 1.9× faster, within 15% of hand-written shuffles. The NeRD attention kernels below rely on it.</p></div>
+      <div class="feature"><h3>Fixes found on the way</h3><p>Runtime-indexed reads of vector and matrix struct fields now read in place instead of copying the whole value to local memory. FP64 GEMMs on cuBLASLt had been given float scale factors by plans that read doubles; the new tests caught it.</p></div>
+    </div>
+    <div class="fig">
+      <div class="figtitle">The <code>wp.gemm</code> API</div>
+<pre><code># y = relu(x @ W + b): one cuBLASLt launch with a fused bias and ReLU
+wp.gemm(x, W, y, bias=b, activation="relu")
+# backward of a linear layer: dW = x^T @ dy with the bias gradient db = sum_rows(dy) fused in
+wp.gemm(x, dy, dW, trans_a=True, bias_grad=db)
+dx = wp.gemm(dy, W, trans_b=True)
+# residual update in place: h += a @ W_out
+wp.gemm(a, W_out, h, beta=1.0)
+# mixed precision: bf16 operands, float32 accumulation and output
+wp.gemm(h_bf16, w_bf16, out_fp32)
+# differentiable: recorded on the active tape
+with wp.Tape() as tape:
+    y = wp.gemm(x, W, bias=b)</code></pre>
+    </div>
+    <figure class="fig diagram">
+      <div class="figtitle">Which backend a call uses</div>
+      <svg viewBox="0 0 760 372" role="img" aria-label="wp.gemm backend selection: CPU arrays, then API captures, then whether cuBLASLt loads; the first two and a missing cuBLASLt use the built-in Warp kernel, otherwise a cached cuBLASLt plan">
+        <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--faint)"/></marker></defs>
+        <rect class="dbox" x="40" y="10" width="200" height="44" rx="6"/><text class="dmono" x="140" y="37" text-anchor="middle">wp.gemm(a, b, out, ...)</text>
+        <rect class="dq" x="40" y="88" width="200" height="54" rx="6"/><text class="dtext" x="140" y="111" text-anchor="middle">CPU arrays?</text><text class="dsmall" x="140" y="129" text-anchor="middle">device of a</text>
+        <rect class="dq" x="40" y="176" width="200" height="54" rx="6"/><text class="dtext" x="140" y="199" text-anchor="middle">API capture?</text><text class="dsmall" x="140" y="217" text-anchor="middle">apic=True on the device</text>
+        <rect class="dq" x="40" y="264" width="200" height="54" rx="6"/><text class="dtext" x="140" y="287" text-anchor="middle">cuBLASLt loads?</text><text class="dsmall" x="140" y="305" text-anchor="middle">wheel, toolkit or library path</text>
+        <path class="darrow" d="M140,54 L140,86"/>
+        <path class="darrow" d="M140,142 L140,174"/><text class="dlabel" x="148" y="163">no</text>
+        <path class="darrow" d="M140,230 L140,262"/><text class="dlabel" x="148" y="251">no</text>
+        <path class="darrow" d="M240,115 L438,115"/><text class="dlabel" x="250" y="108">yes</text>
+        <path class="darrow" d="M240,203 C330,203 340,150 438,150"/><text class="dlabel" x="250" y="196">yes</text>
+        <path class="darrow" d="M240,282 C350,282 350,178 438,178"/><text class="dlabel" x="250" y="275">no</text>
+        <path class="darrow" d="M140,318 L140,340 L438,340"/><text class="dlabel" x="150" y="334">yes</text>
+        <rect class="dslow" x="440" y="88" width="300" height="110" rx="6"/><text class="dtext" x="458" y="116">Built-in Warp kernel</text><text class="dsmall" x="458" y="138">a regular kernel launch, recorded in CPU</text><text class="dsmall" x="458" y="155">graphs and saved graphs; same arguments</text><text class="dsmall" x="458" y="172">and epilogues; much slower for large GEMMs</text>
+        <rect class="dfast" x="440" y="296" width="300" height="70" rx="6"/><text class="dtext" x="458" y="322">Cached cuBLASLt plan</text><text class="dsmall" x="458" y="341">one plan per shape and alignment, autotuned</text><text class="dsmall" x="458" y="357">once; one launch, CUDA-graph capturable</text>
+      </svg>
+      <p class="fignote">Checks run top to bottom. A warning is printed once when a CUDA call falls back to the built-in kernel.</p>
+    </figure>
+  </section>
+
+  <section id="tensor">
+    <div class="col">
+      <h2>Tensor workloads against PyTorch</h2>
+      <p>Before building trainers, I measured the basic building blocks against PyTorch. All sides replay CUDA graphs, so launch overhead is excluded. Times are microseconds per call in strict FP32, except the TF32 GEMM.</p>
+    </div>
+    <figure class="fig">
+      {{TENSOR_LEGEND}}
+      {{TENSOR_CHART}}
+      <p class="fignote">Bars are scaled within each workload; labels give absolute times and Warp's speedup over <code>torch.compile</code> with a CUDA graph. The RL policy rows use the MLP of the PPO trainer below: cuBLASLt GEMMs with fused bias and separate ELU kernels. <code>torch.compile</code> fuses bias and ELU into one pass, which keeps it 5% ahead on the large forward pass. The actuator network runs as one fused Warp tile kernel per forward pass.</p>
+    </figure>
+    <div class="col"><p>Where the work is one large GEMM or a bandwidth-bound pass, Warp ties PyTorch: it uses the same cuBLAS kernels and moves the same bytes. The gains come from fusing small networks into one kernel and from training steps without framework overhead (1.14× on the RL policy step). Those are exactly the workloads RL training repeats millions of times.</p></div>
+  </section>
+
+  <section id="ppo">
+    <div class="col">
+      <h2>PPO: MuJoCo Playground in one graph</h2>
+      <p>The <a href="https://github.com/google-deepmind/mujoco_playground">MuJoCo Playground</a> trains with PyTorch around <a href="https://github.com/google-deepmind/mujoco_warp">MuJoCo Warp</a>, using <a href="https://github.com/leggedrobotics/rsl_rl">RSL-RL</a>'s PPO. I re-implemented three of its tasks and the PPO trainer in Warp. A whole training iteration then replays as one CUDA graph with no host synchronization: environment steps with physics, observations, rewards and resets, then GAE and every minibatch update. Both pipelines run the same MuJoCo Warp simulator code.</p>
+      <p><b>Parity</b> does exactly the PyTorch pipeline's work, including a full simulator forward pass after every auto-reset. <b>Lean</b> recomputes only what the post-reset observations read, and enables programmatic dependent launch.</p>
+    </div>
+    <figure class="fig">
+      {{PPO_LEGEND}}
+      {{PPO_CHART}}
+      <p class="fignote">Wall time of one PPO iteration (rollout plus update), steady state; lower is better. Cartpole: 24 control steps per iteration, then 5 epochs × 4 minibatches. Pick cube: 8 epochs × 4 minibatches. G1 whole-body tracking (29 joints, a motion-capture reference, adaptive motion sampling, pushes and startup randomization): 24 steps per iteration; PyTorch values are medians of iterations 5–15. <code>torch.compile</code> in its default mode gave no gain on Cartpole (114.8 ms); RSL-RL rejects the CUDA-graph compile modes.</p>
+    </figure>
+    <figure class="fig">
+      <div class="figtitle">Where the time goes</div>
+      {{PPO_STACK}}
+      <p class="fignote">One shared scale across all rows. The simulator costs the same in both pipelines. The Warp rollout drops PyTorch's per-step tensor operations and two host synchronizations per step. On G1 the Warp rollout takes {{G1_ROLL}} ms against {{TG1_COLL}} ms, and the update {{G1_UPD}} ms against {{TG1_LEARN}} ms. The pick-cube update is limited by DRAM bandwidth: its ELU passes over 49,152 × 512 activations take 150 of its 331 ms, the same traffic PyTorch pays. Warp rollout times for Cartpole and pick cube are midpoints of the measured 26–34 ms and 197–237 ms.</p>
+    </figure>
+    <div class="col">
+      <p>The gain shrinks as simulation grows. Fewer environments leave more of each iteration to framework overhead, which Warp removes: G1 goes from {{G1_1024_P}}× at 1,024 environments to {{G1_4096_P}}× at 4,096 (parity). Once the pick-cube gripper holds the cube, MuJoCo Warp's contact solve takes about 1.07 s per iteration in both pipelines, and the speedup falls to 1.10×.</p>
+      <h3>Does it learn the same thing?</h3>
+      <p>The pick-cube port was checked against the PyTorch environment in lockstep, from identical states and actions with noise, delays and randomization turned off. Over 60 control steps, observations agree to 1.2 × 10⁻⁶ and rewards to 4 × 10⁻⁹. Learning curves with the playground's training configurations:</p>
+    </div>
+    <div class="lgrid">{{PPO_CURVES}}</div>
+    <p class="note">PyTorch: RSL-RL's rolling mean over the last 100 finished episodes. Warp: mean over episodes finished in each 5-iteration window. One seed each. The final pick-cube returns are 185 (PyTorch) and 176 (Warp); a second Warp run reached 167. The G1 gap at iteration 300 is within what one seed can show and not a claim.</p>
+  </section>
+
+  <section id="sac">
+    <div class="col">
+      <h2>SAC against PyTorch and JAX</h2>
+      <p>The second trainer is a minimal version of FastSAC, the SAC recipe for massively parallel simulation from the authors of <a href="https://github.com/younggyoseo/FastTD3">FastTD3</a> (code in <a href="https://github.com/amazon-far/holosoma">Holosoma</a>). It is written three times, in Warp, PyTorch and JAX, with the same environment, network shapes, initialization scheme and hyperparameters:</p>
+      <ul class="plain">
+        <li>Twin Q-networks (768-384-192) and an actor (512-256-128), each hidden layer Linear → LayerNorm → SiLU. A tanh-squashed Gaussian policy with log-std limited to [-5, 0], and automatic entropy tuning.</li>
+        <li>AdamW (learning rate 3 × 10⁻⁴, betas 0.9 and 0.95, weight decay 10⁻³), Polyak averaging with τ = 0.1 after every critic update, and clipped double-Q targets. The distributional critic of FastSAC is left out.</li>
+        <li>Per-environment ring buffers of 1,024 steps and a batch of 8,192. Each iteration is one environment step for every environment, 4 critic updates and 2 actor and temperature updates.</li>
+        <li>A vectorized pendulum swing-up with Gym Pendulum dynamics. With 12 pendulums per environment, observations and actions have robot-like sizes (36 and 12).</li>
+      </ul>
+      <p>In Warp, the iteration is one CUDA graph. The two critics run as one batched ensemble with <code>wp.gemm</code>. LayerNorm and SiLU are fused into one kernel per pass, with hand-written backward passes that match PyTorch autograd to within 5 × 10⁻⁷. Each network has one AdamW kernel and one Polyak kernel over its flat parameter buffer, and the environment step writes straight into the replay buffer. In PyTorch, <code>torch.compile</code> compiles the whole iteration and <code>torch.cuda.graph</code> captures it. In JAX, the whole iteration is one <code>jax.jit</code> with donated state.</p>
+    </div>
+    <figure class="fig">
+      <div class="figtitle">TF32: float32 activations, TF32 tensor-core GEMMs</div>
+      {{SAC_LEGEND}}
+      {{SAC_TF_CHART}}
+    </figure>
+    <figure class="fig">
+      <div class="figtitle">bf16 mixed precision</div>
+      {{SAC_LEGEND}}
+      {{SAC_BF_CHART}}
+      <p class="fignote">Milliseconds per training iteration, steady state; bars are scaled within each configuration. Mixed precision means bf16 activations and GEMM operands with float32 master weights, gradients, LayerNorm math and losses. PyTorch uses <code>torch.autocast(bfloat16)</code> as FastTD3 does; JAX uses bf16 matmul operands with float32 accumulation. PyTorch eager is shown for reference.</p>
+    </figure>
+    <div class="lgrid">{{SAC_CURVES}}</div>
+    <p class="note">Mean return of the 200-step episodes finished in each 200-iteration window, default configuration. All environments run synchronized episodes, so each window holds one episode per environment. About −150 solves the swing-up. All three implementations follow the same curve in both precisions.</p>
+    <figure class="fig">
+      <div class="figtitle">Inside one Warp iteration (batch 8,192)</div>
+      {{SAC_STACK}}
+      {{SAC_STACK_TABLE}}
+      <p class="fignote">Kernel time per iteration from Nsight Systems, averaged over five graph replays. The GPU is busy for the whole iteration: about 260 kernels with no idle gaps between them. GEMMs take half of it and the memory-bound LayerNorm kernels most of the rest. bf16 halves the activation traffic and doubles tensor-core throughput.</p>
+    </figure>
+    <div class="col">
+      <p>Tuning the LayerNorm backward kernel made the batch-1,024 case 1.27× faster: threads per row are matched to the layer width, and blocks are sized to fill the GPU. Before that, JAX was faster there (3.65 ms against 4.27 ms); now Warp leads in all six cases.</p>
+      <h3>Setup cost</h3>
+    </div>
+    {{SETUP_TABLE}}
+    <p class="note">Seconds before the first fast iteration. Warp's covers kernel compilation, cuBLASLt plan creation and autotuning, and graph capture; with a warm kernel cache it takes 0.7 s. PyTorch's range depends on Inductor's cache. After compiling, JAX's iterations run 10–60× slower for about 75 seconds on this 4-CPU machine before reaching steady state.</p>
+  </section>
+
+  <section id="nerd">
+    <div class="col">
+      <h2>Transformers and LSTMs: neural robot dynamics</h2>
+      <p>The trainers above use MLPs. To see whether the gains carry over to sequence models, I took <a href="https://arxiv.org/abs/2508.15755">NeRD</a> (Neural Robot Dynamics; <a href="https://github.com/NVlabs/neural-robot-dynamics">code</a>), which learns a robot's dynamics with a causal transformer over the last 10 simulation steps, and implemented it three times, in Warp, PyTorch and JAX, together with an MLP and an LSTM baseline:</p>
+      <ul class="plain">
+        <li><b>Transformer</b>, as released: 6 blocks of width 384 with 12 heads, LayerNorm without bias, exact GELU, a learned position embedding and a ReLU output head; 10.7M parameters for the Ant (215 inputs, 29 outputs).</li>
+        <li><b>MLP</b> on the current step: <code>[512, 256, 128, 64]</code> with ReLU. <b>LSTM</b>: 2 layers of 256 units with the same head. NeRD ships no LSTM configuration, so that size is my choice.</li>
+        <li>Training: 512 windows of 10 steps per update (5,120 transitions; the MLP gets the same number of single steps), MSE over all steps, Adam with the gradient norm clipped to 1. Rollout: one simulation step for a batch of environments; the transformer re-encodes its 10-step window every step.</li>
+      </ul>
+      <p>In Warp every linear layer is a <code>wp.gemm</code>, with hand-written backward passes, fused residual-add + LayerNorm kernels and one Adam kernel over a flat parameter buffer; a training step is about 160 kernels in one CUDA graph. Attention gets its own kernel: for a window of 10, one warp holds a head's queries, keys and values in registers and reduces dot products with <code>wp.tile_sum</code> in a 32-thread tile block, which the branch runs with warp shuffles. For the LSTM, the input projections and weight gradients of all 10 steps are single GEMMs, and each step is one recurrent GEMM plus one fused cell kernel. The PyTorch side compiles the whole step with <code>torch.compile</code> and captures it in a CUDA graph, using explicit softmax attention: with <code>scaled_dot_product_attention</code>, as in the NeRD code, the same mode is much slower ({{NERD_SDPA_FP32}} and {{NERD_SDPA_BF16}} ms per training step). With identical weights, Warp and JAX match PyTorch to about 10⁻⁶ in outputs, loss and every gradient (FP32), for all three models.</p>
+    </div>
+    <figure class="fig">
+      <div class="figtitle">Training step, Ant geometry</div>
+      {{NERD_LEGEND}}
+      {{NERD_TRAIN_CHART}}
+      <p class="fignote">Milliseconds per training step including the optimizer, steady state; bars are scaled within each configuration. BF16 keeps FP32 parameters, optimizer state, residual stream, norms and loss in every framework (PyTorch autocast semantics). PyTorch eager runs the released NeRD modules unchanged, with SDPA attention and cuDNN's LSTM.</p>
+    </figure>
+    <figure class="fig">
+      <div class="figtitle">Transformer rollout step, Ant geometry</div>
+      {{NERD_LEGEND}}
+      {{NERD_ROLL_CHART}}
+      <p class="fignote">One step for all environments. Warp, compiled PyTorch and JAX send only the newest window position through the last block and the heads, since earlier positions only provide keys and values; PyTorch eager runs the reference code.</p>
+    </figure>
+    {{NERD_ROLL_TABLE}}
+    <div class="col">
+      <p>The transformer gains the most: training is {{NERD_GPT_X_LO}}–{{NERD_GPT_X_HI}}× faster than the faster of compiled PyTorch and JAX, and rollout {{NERD_ROLL_LO}}–{{NERD_ROLL_HI}}×. The LSTM trains {{NERD_LSTM_LO}}–{{NERD_LSTM_HI}}× faster than cuDNN through PyTorch or JAX's <code>scan</code>, but one rollout case goes to PyTorch. The MLP is a draw: five small GEMMs leave little for any framework to fuse; XLA fuses the ReLU gradient into its GEMMs and edges out Warp in BF16 training. Most of the transformer gain is attention, which costs PyTorch about 2 ms per layer for forward and backward at this window length:</p>
+    </div>
+    <figure class="fig">
+      <div class="figtitle">Inside one Warp transformer training step</div>
+      {{NERD_STACK}}
+      {{NERD_STACK_TABLE}}
+      <p class="fignote">Kernel time per training step from Nsight Systems. GEMMs take 56–62%. The exact GELU of NeRD has no cuBLASLt epilogue (cuBLASLt's is the tanh approximation), so it runs as separate bandwidth-bound passes and now costs more than attention.</p>
+    </figure>
+    {{NERD_ATTN_TABLE}}
+    <div class="col">
+      <p>An earlier version of this work added two narrower primitives for these models: warp-level reduction built-ins and ReLU-mask GEMM epilogues. They are gone in favor of the general one-warp tile path above. That costs 1–3% on most configurations here, 6–12% on attention with 16-wide heads (the CartPole NeRD rollout, which now trails PyTorch by 6% at 1,024 environments), and moves BF16 MLP training from a tie with JAX to 4% behind.</p>
+    </div>
+    <div class="col">
+      <h3>FlashNeRD: one new frame per step</h3>
+      <p><a href="https://arxiv.org/abs/2610.09130">FlashNeRD</a> replaces NeRD's transformer with parallel blocks: RMSNorm, then one packed projection to queries, a single shared 64-wide key and value head, and the two halves of a SwiGLU feedforward; attention with a learned bias per lag; and one merged output projection. Each block keeps a ring buffer of the last 3 or 4 keys and values per environment, so a rollout step encodes only the newest frame instead of re-encoding the whole window. Its code is not public, so I rebuilt the model from the paper's equations; the parameter counts match its 2.69M (CartPole) and 10.7M (G1) exactly. In Warp a step is 24 kernels: per block, an RMSNorm kernel, the packed GEMM, one fused kernel for attention, SwiGLU and the cache update, and the merged GEMM accumulating into the residual stream. Both versions follow the paper's FP16 policy, and Warp's streaming steps match PyTorch's through per-environment resets.</p>
+    </div>
+    <figure class="fig">
+      {{FLASH_LEGEND}}
+      <div class="lgrid">{{FLASH_PANELS}}</div>
+      <p class="fignote">Throughput of one rollout step for all environments. NeRD here is the parameter-matched transformer (width 192 for CartPole, 384 for G1) re-encoding a 10-frame window per step.</p>
+    </figure>
+    {{FLASH_TABLE}}
+    <div class="col">
+      <p>From 1,024 environments up, the Warp version is {{FL_CP_LO}}–{{FL_CP_HI}}× faster than the compiled PyTorch version for CartPole and {{FL_G1_LO}}–{{FL_G1_HI}}× for G1. At 16 CartPole environments, where a step is a chain of tiny launches, PyTorch is {{FL_CP_16}}× faster; for G1 at 16 environments Warp is {{FL_G1_16}}× faster. Inductor's <code>max-autotune</code> mode did not change the PyTorch times. FlashNeRD gives 10–13× the throughput of NeRD here. The paper reports 21–39× at 16,384 environments on a GB200; the ratio depends on the GPU, and the NeRD rollout here sends only the newest window position through its last block.</p>
+    </div>
+  </section>
+
+  <section id="cost">
+    <div class="col">
+      <h2>What adding this to Warp costs</h2>
+      <p>The native code is small: the cuBLASLt wrapper is a 26 KB object, and the branch's <code>warp.so</code> is 12 KB larger than upstream main built with the same flags. The real cost is cuBLASLt itself. It is optional and loaded only on the first <code>wp.gemm</code> call. Users with PyTorch or a CUDA toolkit already have it; for a PyTorch-free install it is larger than Warp.</p>
+    </div>
+    <figure class="fig">
+      {{FOOT_LEGEND}}
+      {{FOOT}}
+      <p class="fignote">Megabytes. Bars are scaled within each group. The CUDA 13 wheel ships both cuBLAS and cuBLASLt; <code>wp.gemm</code> needs only <code>libcublasLt</code>, which depends on system libraries alone.</p>
+    </figure>
+    {{FIRSTUSE_TABLE}}
+    <div class="col">
+      <p>Warp already has precedents for optional dependencies:</p>
+      <ul class="plain">
+        <li>It loads the CUDA driver at runtime and runs CPU-only without it.</li>
+        <li>MathDx is optional at build time, with a runtime probe and generic fallbacks for the tile operations that use it.</li>
+        <li>It has a public <code>wp.is_cubql_available()</code> probe, which <code>wp.is_cublaslt_available()</code> follows.</li>
+        <li>Its pip extras for PyTorch are already split by CUDA major version.</li>
+      </ul>
+      <p>Warp once had a dense GEMM, <code>wp.matmul</code>, built on CUTLASS compiled into the library. It was deprecated in 1.6 and removed in 1.7, together with CUTLASS, in favor of tile primitives. <code>wp.gemm</code> brings a library GEMM back without compiling a GEMM library into Warp. It keeps the same autodiff approach as <code>wp.matmul</code>, with a different signature: an in-place output with <code>beta</code>, explicit transposes, batching, fused epilogues and mixed precision.</p>
+    </div>
+  </section>
+
+  <section id="limits">
+    <div class="col">
+      <h2>Limits and next steps</h2>
+      <ul class="plain">
+        <li><b>Saved graphs fall back to the slow kernel.</b> API capture records cuBLASLt calls through the built-in kernel. Recording them as native API-capture operations would keep cuBLASLt speed in saved graphs.</li>
+        <li><b>Contact-heavy simulation dominates.</b> Under contact, MuJoCo Warp's solver and collision detection set the pace for both pipelines; tuning its launch parameters gained at most 6%.</li>
+        <li><b>Small kernels cost slightly more.</b> A trivial Warp kernel takes about 0.23 µs longer than the same kernel built with nvcc, in the same process and stream. I have not isolated the cause.</li>
+        <li><b>The SAC benchmark is network-bound.</b> The pendulum environment is cheap, so networks dominate. In a robot task, simulation shares the GPU.</li>
+        <li><b>FlashNeRD is a reconstruction.</b> Without public code, details such as the per-head lag bias follow my reading of the paper. Only streaming inference was compared; FlashNeRD training was not.</li>
+        <li><b>No fused exact GELU or SwiGLU.</b> cuBLASLt offers neither epilogue, so both run as separate bandwidth-bound passes. A GEMM with a SwiGLU epilogue would save FlashNeRD about 60 MB of memory traffic per block at 16,384 environments.</li>
+        <li><b>Narrow evidence.</b> All results come from one MIG partition, and the learning curves are single seeds.</li>
+        <li><b>Next:</b> FastSAC's distributional critic and observation normalization, and a MuJoCo Warp robot task for an end-to-end SAC comparison.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="method">
+    <div class="col">
+      <h2>Method</h2>
+      <p>Times are steady-state wall-clock per iteration, measured between device synchronizations after warm-up. The SAC comparison runs each framework in its own process: 400 iterations for Warp and PyTorch, and 1,200 for JAX, to get past its slow start. The PPO baselines are the playground's own training scripts with RSL-RL 5.4.2. The tensor workloads replay 20 calls per graph, average over 10 replays, and come from one benchmark session. The Warp trainers run under Warp's default CUDA graph capture; PyTorch's whole-iteration graphs use <code>torch.cuda.graph</code> after warm-up on a side stream. The NeRD and FlashNeRD numbers come from one sweep that runs each configuration in its own process and reports the median of 5 groups of 50 steps; JAX is measured after at least 90 s of warm-up.</p>
+    </div>
+  </section>
+
+  <footer>
+    <span>Warp fork branch: <a href="https://github.com/eric-heiden/warp/tree/eric/warp-tensor">github.com/eric-heiden/warp, eric/warp-tensor</a>. Upstream: <a href="https://github.com/NVIDIA/warp">NVIDIA Warp</a>.</span>
+    <span>Baselines: <a href="https://github.com/google-deepmind/mujoco_playground">MuJoCo Playground</a>, <a href="https://github.com/google-deepmind/mujoco_warp">MuJoCo Warp</a>, <a href="https://github.com/leggedrobotics/rsl_rl">RSL-RL</a>, <a href="https://github.com/younggyoseo/FastTD3">FastTD3</a>, <a href="https://github.com/amazon-far/holosoma">Holosoma</a>, <a href="https://github.com/NVlabs/neural-robot-dynamics">NeRD</a>, <a href="https://arxiv.org/abs/2610.09130">FlashNeRD</a>.</span>
+  </footer>
+</main>
+<div class="tip" hidden></div>
+<script>
+(function () {
+  // tooltips for bars and segments
+  var tip = document.querySelector(".tip");
+  document.addEventListener("mousemove", function (e) {
+    var t = e.target.closest ? e.target.closest("[data-tip]") : null;
+    if (!t) { tip.hidden = true; return; }
+    tip.textContent = t.getAttribute("data-tip");
+    tip.hidden = false;
+    var x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = x + "px";
+    tip.style.top = (e.clientY + 16) + "px";
+  });
+  // crosshair readouts for line charts
+  document.querySelectorAll(".lpanel").forEach(function (fig) {
+    var spec = JSON.parse(fig.getAttribute("data-chart"));
+    var g = spec.geom, svg = fig.querySelector("svg"), hit = svg.querySelector(".hit");
+    var cross = svg.querySelector(".cross"), out = fig.querySelector(".readout");
+    var names = Object.keys(spec.series);
+    function nearest(pts, x) {
+      var best = null;
+      pts.forEach(function (p) { if (best === null || Math.abs(p[0] - x) < Math.abs(best[0] - x)) best = p; });
+      return best;
+    }
+    hit.addEventListener("mousemove", function (e) {
+      var r = svg.getBoundingClientRect();
+      var px = (e.clientX - r.left) / r.width * g.W;
+      var x = g.xmin + (px - g.L) / (g.W - g.L - g.R) * (g.xmax - g.xmin);
+      var parts = names.map(function (n) {
+        var p = nearest(spec.series[n], x);
+        return p ? n + " " + (Math.abs(p[1]) >= 10 ? p[1].toFixed(0) : p[1].toFixed(2)) + " @" + p[0] : n + " –";
+      });
+      var p0 = nearest(spec.series[names[0]], x);
+      var cx = g.L + (p0[0] - g.xmin) / (g.xmax - g.xmin) * (g.W - g.L - g.R);
+      cross.setAttribute("x1", cx); cross.setAttribute("x2", cx); cross.setAttribute("visibility", "visible");
+      out.textContent = parts.join("  ·  ");
+    });
+    hit.addEventListener("mouseleave", function () { cross.setAttribute("visibility", "hidden"); out.textContent = "Hover the chart for values."; });
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,139 @@
+From 57ba63510ab4cecf76cf2037936caf5873f6b723 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Tue, 17 Nov 2026 04:20:23 +0000
+Subject: [PATCH 20/23] Sum batched GEMM bias gradients on cuBLASLt too
+
+cuBLASLt's BGRADA epilogue does not stride the bias pointer per batch,
+so a batched weight-gradient GEMM wrote only the first batch's column
+sums to bias_grad, while the built-in GEMMs summed over the batch. Run
+batched bias-gradient GEMMs without the epilogue on cuBLASLt and reduce
+with the built-in column-sum kernel, so all backends agree, and
+document that the sums run over the batch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ warp/_src/gemm.py        |  3 ++-
+ warp/native/cublaslt.cpp |  8 ++++++++
+ warp/native/gemm.cu      | 34 ++++++++++++++++++++++++++++++++++
+ warp/native/gemm.h       |  2 ++
+ warp/tests/test_gemm.py  |  8 ++++++++
+ 5 files changed, 54 insertions(+), 1 deletion(-)
+
+diff --git a/warp/_src/gemm.py b/warp/_src/gemm.py
+index 2f31651df..5d39ddb23 100644
+--- a/warp/_src/gemm.py
++++ b/warp/_src/gemm.py
+@@ -353,7 +353,8 @@ def gemm(
+         activation: Optional fused activation: ``"relu"``. Its backward pass needs only the output (``out > 0``).
+         bias_grad: Optional 1D output array of length ``N`` receiving, for a weight-gradient GEMM ``a.T @ b``
+             (``trans_a=True``, ``trans_b=False``, no bias or activation), the column sums of ``b`` over the reduction
+-            dimension, i.e. the bias gradient of a linear layer.
++            dimension, i.e. the bias gradient of a linear layer. With 3D (batched) arrays the sums also run over the
++            batch.
+         tf32: Allow TF32 tensor cores for float32 inputs (cuBLASLt only).
+         autotune: Number of cuBLASLt heuristic candidates to time on the first (non-captured) call with ``beta == 0``;
+             the fastest is kept. Use 0 or 1 to disable.
+diff --git a/warp/native/cublaslt.cpp b/warp/native/cublaslt.cpp
+index 6732fadf4..89d509bba 100644
+--- a/warp/native/cublaslt.cpp
++++ b/warp/native/cublaslt.cpp
+@@ -514,6 +514,14 @@ bool wp_gemm_cublaslt(
+         wp::set_error_string("cuBLASLt is not loaded");
+         return false;
+     }
++    if (d.epilogue == APIC_GEMM_EPILOGUE_BGRADA && d.batch > 1) {
++        // cuBLASLt's BGRADA epilogue does not stride the bias pointer per batch and writes only the first batch's
++        // column sums. The bias gradient of a batched GEMM sums over the batch too, so reduce it separately.
++        wp_gemm_desc plain = d;
++        plain.epilogue = APIC_GEMM_EPILOGUE_NONE;
++        return wp_gemm_cublaslt(context, stream, plain, a, b, c, nullptr)
++            && wp_gemm_colsum_device(context, stream, d, b, bias);
++    }
+     const int ab = lt_data_type(d.ab_dtype), ct = lt_data_type(d.c_dtype);
+     const bool f64 = d.ab_dtype == APIC_TYPE_FLOAT64;
+     const int compute = f64
+diff --git a/warp/native/gemm.cu b/warp/native/gemm.cu
+index 5e7611fc7..7a1ee8706 100644
+--- a/warp/native/gemm.cu
++++ b/warp/native/gemm.cu
+@@ -332,6 +332,19 @@ bool run(const wp_gemm_desc& d, const void* a, const void* b, void* c, void* bia
+     return check_cuda(cudaGetLastError());
+ }
+ 
++template <typename TAB> bool run_colsum(const wp_gemm_desc& d, const void* b, void* bias, cudaStream_t stream)
++{
++    GemmArgs p = {};
++    p.b = b;
++    p.n = d.n;
++    p.k = d.k;
++    p.ldb = d.ldb;
++    p.sb = d.stride_b;
++    p.c_f32 = d.c_dtype == APIC_TYPE_FLOAT32 && d.ab_dtype != APIC_TYPE_FLOAT32;
++    gemm_colsum<TAB><<<dim3((d.n + 31) / 32), dim3(32, 8), 0, stream>>>(p, d.batch, bias);
++    return check_cuda(cudaGetLastError());
++}
++
+ }  // namespace
+ 
+ bool wp_gemm_builtin_device(
+@@ -356,3 +369,24 @@ bool wp_gemm_builtin_device(
+         return false;
+     }
+ }
++
++bool wp_gemm_colsum_device(void* context, void* stream, const wp_gemm_desc& d, const void* b, void* bias)
++{
++    if (d.n <= 0 || !bias)
++        return true;
++    ContextGuard guard(context);
++    cudaStream_t s = static_cast<cudaStream_t>(stream);
++    switch (d.ab_dtype) {
++    case APIC_TYPE_FLOAT32:
++        return run_colsum<float>(d, b, bias, s);
++    case APIC_TYPE_FLOAT64:
++        return run_colsum<double>(d, b, bias, s);
++    case APIC_TYPE_FLOAT16:
++        return run_colsum<__half>(d, b, bias, s);
++    case APIC_TYPE_BFLOAT16:
++        return run_colsum<__nv_bfloat16>(d, b, bias, s);
++    default:
++        wp::set_error_string("Warp GEMM error: unsupported dtype %d", d.ab_dtype);
++        return false;
++    }
++}
+diff --git a/warp/native/gemm.h b/warp/native/gemm.h
+index e01e991e2..d462dcbe1 100644
+--- a/warp/native/gemm.h
++++ b/warp/native/gemm.h
+@@ -62,6 +62,8 @@ bool wp_gemm_builtin_host(const wp_gemm_desc& d, const void* a, const void* b, v
+ bool wp_gemm_builtin_device(
+     void* context, void* stream, const wp_gemm_desc& d, const void* a, const void* b, void* c, void* bias
+ );
++// bias[j] = sum over batches and k of b[k, j] (the BGRADA bias gradient, see wp_gemm_desc), on the device.
++bool wp_gemm_colsum_device(void* context, void* stream, const wp_gemm_desc& d, const void* b, void* bias);
+ 
+ // cuBLASLt implementation (cublaslt.cpp). Returns false if cuBLASLt is not loaded or the call fails.
+ bool wp_gemm_cublaslt(
+diff --git a/warp/tests/test_gemm.py b/warp/tests/test_gemm.py
+index 58944b096..ce880c7fc 100644
+--- a/warp/tests/test_gemm.py
++++ b/warp/tests/test_gemm.py
+@@ -55,6 +55,14 @@ def test_gemm_bias_grad(test, device):
+     wp.gemm(wp.array(x, device=device), wp.array(dy, device=device), gw, trans_a=True, bias_grad=gb2)
+     assert_np_equal(gw.numpy(), x.T @ dy, tol=1e-3)
+     assert_np_equal(gb2.numpy(), dy.sum(axis=0), tol=1e-3)
++    # batched: per-batch weight gradients, one bias gradient summed over the batch as well
++    xb = rng.standard_normal((3, B, H)).astype(np.float32)
++    dyb = rng.standard_normal((3, B, D)).astype(np.float32)
++    gwb = wp.zeros((3, H, D), dtype=float, device=device)
++    gbb = wp.zeros(D, dtype=float, device=device)
++    wp.gemm(wp.array(xb, device=device), wp.array(dyb, device=device), gwb, trans_a=True, bias_grad=gbb)
++    assert_np_equal(gwb.numpy(), np.swapaxes(xb, 1, 2) @ dyb, tol=1e-3)
++    assert_np_equal(gbb.numpy(), dyb.sum(axis=(0, 1)), tol=1e-3)
+ 
+ 
+ def test_gemm_batched_and_misaligned(test, device):
+-- 
+2.30.0.windows.2
+

@@ -1,0 +1,103 @@
+From 943e1cd727a9801ecf0fd60834e8e9e6e3b3151f Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Tue, 10 Nov 2026 19:39:02 +0000
+Subject: [PATCH 08/18] Add record_tape to wp.gemm
+
+Callers that record their own (fused) backward pass on the tape, such as recurrent layers that batch the
+weight gradients of all time steps into single GEMMs, can evaluate their forward GEMMs without recording
+the per-call adjoints.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ changelog/+cublaslt-gemm.added.md |  2 +-
+ warp/_src/gemm.py                 | 12 ++++++++++--
+ warp/tests/cuda/test_gemm.py      | 14 ++++++++++++++
+ 3 files changed, 25 insertions(+), 3 deletions(-)
+
+diff --git a/changelog/+cublaslt-gemm.added.md b/changelog/+cublaslt-gemm.added.md
+index 1806e8b3e..794261f5b 100644
+--- a/changelog/+cublaslt-gemm.added.md
++++ b/changelog/+cublaslt-gemm.added.md
+@@ -1 +1 @@
+-Add `wp.gemm()`, a CUDA-graph-capturable GEMM backed by a runtime-loaded cuBLASLt (no link-time dependency) with per-shape plan caching, autotuning, pointer-alignment-aware algorithm selection, and fused bias/ReLU/GELU epilogues including backward (dGELU and bias-gradient) epilogues. Calls without an activation epilogue are differentiable through `wp.Tape` (the adjoint GEMMs and bias reduction are recorded on the tape).
++Add `wp.gemm()`, a CUDA-graph-capturable GEMM backed by a runtime-loaded cuBLASLt (no link-time dependency) with per-shape plan caching, autotuning, pointer-alignment-aware algorithm selection, and fused bias/ReLU/GELU epilogues including backward (dGELU and bias-gradient) epilogues. Calls without an activation epilogue are differentiable through `wp.Tape` (the adjoint GEMMs and bias reduction are recorded on the tape). `record_tape=False` skips the recording, for callers that record their own backward pass.
+diff --git a/warp/_src/gemm.py b/warp/_src/gemm.py
+index 88a4a0bbd..8eeee93ca 100644
+--- a/warp/_src/gemm.py
++++ b/warp/_src/gemm.py
+@@ -184,6 +184,7 @@ def gemm(
+     tf32: bool = False,
+     autotune: int = 8,
+     stream=None,
++    record_tape: bool = True,
+ ):
+     """Compute ``out = activation(alpha * op(a) @ op(b) + bias) + beta * out`` with cuBLASLt.
+ 
+@@ -210,6 +211,9 @@ def gemm(
+         autotune: Number of cuBLASLt heuristic candidates to time on the first (non-captured) call with ``beta == 0``;
+             the fastest is kept. Use 0 or 1 to disable.
+         stream: CUDA stream to launch on, defaults to the current stream of the device.
++        record_tape: Whether to record the adjoint on the active :class:`warp.Tape` (if any). Pass ``False`` when
++            the caller records its own backward pass (e.g. with :meth:`warp.Tape.record_func`), like
++            ``record_tape`` of :func:`warp.launch`.
+ 
+     When a :class:`warp.Tape` is recording and ``a``, ``b`` or ``bias`` require gradients, the adjoint GEMMs (and
+     the bias column sums) are recorded on the tape, so ``tape.backward()`` accumulates into their ``grad`` arrays.
+@@ -228,7 +232,11 @@ def gemm(
+     if K != K2 or batch != batch_b:
+         raise ValueError(f"gemm() shape mismatch: op(a) is ({M},{K}), op(b) is ({K2},{N})")
+     if out is None:
+-        recording = _ctx.runtime.tape is not None and any(x is not None and x.requires_grad for x in (a, b, bias))
++        recording = (
++            record_tape
++            and _ctx.runtime.tape is not None
++            and any(x is not None and x.requires_grad for x in (a, b, bias))
++        )
+         out = _ctx.empty(
+             ((batch, M, N) if a.ndim == 3 else (M, N)), dtype=a.dtype, device=a.device, requires_grad=recording
+         )
+@@ -347,7 +355,7 @@ def gemm(
+     if not ok:
+         raise RuntimeError(f"gemm() launch failed: {_ctx.runtime.core.wp_get_error_string().decode()}")
+ 
+-    tape = _ctx.runtime.tape
++    tape = _ctx.runtime.tape if record_tape else None
+     if tape is not None and any(x is not None and x.requires_grad for x in (a, b, bias)):
+         if activation is not None or aux is not None or grad_aux is not None or bias_grad is not None or beta != 0.0:
+             raise RuntimeError(
+diff --git a/warp/tests/cuda/test_gemm.py b/warp/tests/cuda/test_gemm.py
+index 5638ee16b..8ad90c455 100644
+--- a/warp/tests/cuda/test_gemm.py
++++ b/warp/tests/cuda/test_gemm.py
+@@ -150,6 +150,19 @@ def test_gemm_tape_backward(test, device):
+ devices = get_selected_cuda_test_devices(mode="basic") if _cublaslt_available() else []
+ 
+ 
++def test_gemm_record_tape_false(test, device):
++    rng = np.random.default_rng(3)
++    a = wp.array(rng.standard_normal((8, 5)).astype(np.float32), device=device, requires_grad=True)
++    b = wp.array(rng.standard_normal((5, 6)).astype(np.float32), device=device, requires_grad=True)
++    tape = wp.Tape()
++    with tape:
++        out = wp.gemm(a, b, record_tape=False)
++    # nothing is recorded, and the output allocated by the call does not require gradients
++    test.assertEqual(len(tape.launches), 0)
++    test.assertFalse(out.requires_grad)
++    np.testing.assert_allclose(out.numpy(), a.numpy() @ b.numpy(), rtol=1e-5, atol=1e-5)
++
++
+ class TestGemm(unittest.TestCase):
+     pass
+ 
+@@ -161,6 +174,7 @@ for _name, _fn in [
+     ("test_gemm_batched_and_misaligned", test_gemm_batched_and_misaligned),
+     ("test_gemm_graph_capture", test_gemm_graph_capture),
+     ("test_gemm_tape_backward", test_gemm_tape_backward),
++    ("test_gemm_record_tape_false", test_gemm_record_tape_false),
+ ]:
+     add_function_test(TestGemm, _name, _fn, devices=devices, check_output=False)
+ 
+-- 
+2.34.1
+

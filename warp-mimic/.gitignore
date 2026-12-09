@@ -1,0 +1,11 @@
+.venv-jax/
+.venv-warp/
+third_party/
+data/*.npz
+runs/*/ckpt_*.npz
+runs/dbg*/
+runs/evaltest*/
+__pycache__/
+*.pyc
+runs/old/
+runs/*/ckpt_*.npz

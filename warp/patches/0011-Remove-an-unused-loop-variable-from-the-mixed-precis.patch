@@ -1,0 +1,28 @@
+From f1d31247201dc006dca29fcc2d48f306e9a5a401 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Wed, 11 Nov 2026 00:06:14 +0000
+Subject: [PATCH 11/18] Remove an unused loop variable from the mixed-precision
+ GEMM test
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ warp/tests/test_gemm.py | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/warp/tests/test_gemm.py b/warp/tests/test_gemm.py
+index 62edbc862..47bfb2648 100644
+--- a/warp/tests/test_gemm.py
++++ b/warp/tests/test_gemm.py
+@@ -172,7 +172,7 @@ def test_gemm_float64_batched(test, device):
+ def test_gemm_mixed_precision(test, device):
+     """float16 / bfloat16 operands with float32 outputs (and bias)."""
+     rng = np.random.default_rng(8)
+-    for dtype, np_dtype in ((wp.float16, np.float16), (wp.bfloat16, None)):
++    for dtype in (wp.float16, wp.bfloat16):
+         a = rng.standard_normal((48, 32)).astype(np.float32)
+         b = rng.standard_normal((40, 32)).astype(np.float32)
+         bias = rng.standard_normal(40).astype(np.float32)
+-- 
+2.34.1
+

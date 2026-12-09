@@ -1,0 +1,26 @@
+{
+ "tf32": {
+  "span_us": 22678.0222,
+  "busy_us": 22682.066199999997,
+  "kernels": 260.0,
+  "categories": {
+   "Losses, sampling, environment, other": 262.126,
+   "GEMM (cuBLASLt)": 11610.0522,
+   "LayerNorm + SiLU forward": 5343.689,
+   "LayerNorm + SiLU backward": 5253.8592,
+   "Optimizer and target update": 212.3398
+  }
+ },
+ "bf16": {
+  "span_us": 15547.9306,
+  "busy_us": 15508.877400000001,
+  "kernels": 267.0,
+  "categories": {
+   "Losses, sampling, environment, other": 289.4608,
+   "GEMM (cuBLASLt)": 6639.2068,
+   "LayerNorm + SiLU forward": 3971.2492,
+   "LayerNorm + SiLU backward": 4287.001200000001,
+   "Optimizer and target update": 321.9594
+  }
+ }
+}

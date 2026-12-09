@@ -1,0 +1,66 @@
+{
+ "args": {
+  "envs": 1024,
+  "pendulums": 1,
+  "batch": 8192,
+  "updates": 4,
+  "iterations": 1200,
+  "warmup": 10,
+  "log_every": 200,
+  "precision": "bf16",
+  "horizon": 200,
+  "seed": 0,
+  "json": "results/curve_jax_bf16.json"
+ },
+ "setup_time": 101.46057449979708,
+ "log": [
+  {
+   "iteration": 200,
+   "env_steps": 204800,
+   "return": -1043.9110107421875,
+   "critic_loss": 82.21181591551507,
+   "alpha": 0.08940289169549942,
+   "train_time": 42.02260229596868
+  },
+  {
+   "iteration": 400,
+   "env_steps": 409600,
+   "return": -600.8978881835938,
+   "critic_loss": 49.96060546875,
+   "alpha": 0.0809040367603302,
+   "train_time": 84.2188463723287
+  },
+  {
+   "iteration": 600,
+   "env_steps": 614400,
+   "return": -407.8065490722656,
+   "critic_loss": 37.1484765625,
+   "alpha": 0.07680218666791916,
+   "train_time": 89.34900941327214
+  },
+  {
+   "iteration": 800,
+   "env_steps": 819200,
+   "return": -160.48814392089844,
+   "critic_loss": 28.678134765625,
+   "alpha": 0.08415865153074265,
+   "train_time": 94.47809614334255
+  },
+  {
+   "iteration": 1000,
+   "env_steps": 1024000,
+   "return": -160.81939697265625,
+   "critic_loss": 19.158377685546874,
+   "alpha": 0.09046293050050735,
+   "train_time": 99.60709643410519
+  },
+  {
+   "iteration": 1200,
+   "env_steps": 1228800,
+   "return": -156.42547607421875,
+   "critic_loss": 6.165047607421875,
+   "alpha": 0.09100760519504547,
+   "train_time": 104.73570550372824
+  }
+ ]
+}

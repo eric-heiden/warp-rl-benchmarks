@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.local/
+MUJOCO_LOG.TXT
+*.mjb
+*.nsys-rep
+*.sqlite
+# a Warp checkout built from warp/patches lives here when running the benchmarks
+/warp-tensor/
+# RSL-RL run directories of the PPO baselines (checkpoints)
+warp-playground/results/rtx4090/logs_*/
+# warp-mimic: XMimic clones, exported data, checkpoints, environments
+warp-mimic/third_party/
+warp-mimic/data/*.npz
+warp-mimic/runs/*/ckpt_*.npz
+warp-mimic/.venv-*/

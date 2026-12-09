@@ -1,0 +1,28 @@
+[project]
+name = "warp-flashnerd"
+version = "0.1.0"
+requires-python = ">=3.11"
+description = "The FlashNeRD of newton-neural in Warp: rolling inference step and training step, each one CUDA graph"
+license = { text = "Apache-2.0" }
+authors = [{ name = "Eric Heiden" }]
+dependencies = [
+  "warp-lang>=1.20.0",
+  "warp-nn[cublas]",  # ../warp-nn: warp_nn.linalg.gemm (cuBLASLt)
+  "newton-neural>=0.2.0.dev0",  # https://github.com/newton-physics/newton-neural
+  "torch",
+  "numpy",
+]
+
+[project.optional-dependencies]
+bench = ["triton-windows; sys_platform == 'win32'"]  # torch.compile on Windows
+
+[tool.uv.sources]
+warp-nn = { path = "../warp-nn", editable = true }
+newton-neural = { git = "https://github.com/newton-physics/newton-neural", rev = "4aaba296492df4fa3a1b642c034be7d7b5ea685b" }
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["warp_flashnerd*"]

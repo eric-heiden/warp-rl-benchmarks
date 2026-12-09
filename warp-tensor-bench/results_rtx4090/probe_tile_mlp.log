@@ -1,0 +1,14 @@
+Warp UserWarning: Failed to configure dynamic shared memory for kernel 'make_fwd__locals__k' (backward) on cuda:0: requests 148768 bytes, but only 100864 bytes are available at block_dim=128 (device limit 101376 bytes, minus 512 bytes of static shared memory this kernel reserves).
+Warp 1.20.0.dev0 initialized:
+   CUDA Toolkit 12.8, Driver 13.4
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.20.0.dev0
+Module make_fwd__locals__k_8b26469c ceb2082 load on device 'cuda:0' took 62377.49 ms  (compiled)
+TM 32 err 2.3841858e-07 us 74.9
+Module make_fwd__locals__k_9644df46 ff85be6 load on device 'cuda:0' took 64442.09 ms  (compiled)
+TM 64 err 2.3841858e-07 us 22.6
+Module make_fwd__locals__k_a25ccda1 1c2e8e6 load on device 'cuda:0' took 77108.42 ms  (compiled)
+TM 128 err 2.3841858e-07 us 74.7

@@ -1,0 +1,188 @@
+<title>Warp SAC Pipeline</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column; result tables and the two-panel learning-curve chart in their own containers. */
+:root {
+  --bg: #f4f6f5;
+  --panel: #ffffff;
+  --fg: #18211f;
+  --muted: #5a6763;
+  --line: #d8dfdc;
+  --accent: #0c6b66;
+  --win: #11734b;
+  --win-bg: #dcf1e6;
+  --lose: #a23a1c;
+  --lose-bg: #f8e1d8;
+  --par-bg: #e7ebe9;
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111615; --panel: #182020; --fg: #e2e9e6; --muted: #9aa8a3; --line: #2b3735; --accent: #5cc3b9;
+    --win: #7fd9a8; --win-bg: #173527; --lose: #f1a083; --lose-bg: #3e2219; --par-bg: #232d2b;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111615; --panel: #182020; --fg: #e2e9e6; --muted: #9aa8a3; --line: #2b3735; --accent: #5cc3b9;
+  --win: #7fd9a8; --win-bg: #173527; --lose: #f1a083; --lose-bg: #3e2219; --par-bg: #232d2b;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+main { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+.prose { max-width: 70ch; display: flex; flex-direction: column; gap: 10px; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.1rem; line-height: 1.15; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.meta, .note { color: var(--muted); font-size: 0.86rem; max-width: 80ch; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.stat .big { font-family: var(--display); font-size: 2.1rem; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.stat .sub { color: var(--muted); font-size: 0.86rem; }
+.tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { padding: 6px 10px; text-align: left; white-space: nowrap; }
+thead th { font-family: var(--mono); font-weight: 500; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); }
+tbody td { border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+td.cfg { font-weight: 600; }
+.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+td.strong { font-weight: 600; color: var(--fg); }
+.chip { display: inline-block; min-width: 4.4em; text-align: center; padding: 1px 7px; border-radius: 4px; font-family: var(--mono); font-size: 0.82rem; font-variant-numeric: tabular-nums; }
+.chip.win { background: var(--win-bg); color: var(--win); }
+.chip.lose { background: var(--lose-bg); color: var(--lose); }
+.chip.par { background: var(--par-bg); color: var(--muted); }
+ul, ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; max-width: 82ch; }
+code { font-family: var(--mono); font-size: 0.88em; }
+/* chart */
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.panel { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 12px 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.panel figcaption { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.panel svg { width: 100%; height: auto; display: block; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.axis { stroke: var(--muted); stroke-width: 1; }
+.tick { fill: var(--muted); font-family: var(--mono); font-size: 10px; }
+.endlabel { fill: var(--fg); font-family: var(--body); font-size: 11px; font-weight: 500; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.line.s1 { stroke: var(--s1); } .line.s2 { stroke: var(--s2); } .line.s3 { stroke: var(--s3); }
+.mk { stroke: var(--panel); stroke-width: 2; }
+.mk.s1 { fill: var(--s1); } .mk.s2 { fill: var(--s2); } .mk.s3 { fill: var(--s3); }
+.crosshair { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.hit { fill: transparent; cursor: crosshair; }
+.readout { min-height: 1.4em; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; color: var(--muted); font-size: 0.85rem; align-items: center; }
+.legend .sw { display: inline-block; width: 18px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main>
+  <header class="prose">
+    <div class="eyebrow">warp-sac · Warp fork branch eric/warp-tensor</div>
+    <h1>Warp SAC Pipeline</h1>
+    <p>A minimal FastSAC-style training pipeline written entirely in Warp. Every iteration runs as one CUDA graph: the policy step for all environments, the environment step and replay-buffer write, four critic updates, and two actor and temperature updates. Matching PyTorch and JAX versions run the same algorithm, networks, initialization scheme and hyperparameters.</p>
+    <p class="meta">RTX PRO 6000 Blackwell Server Edition, MIG 1g.24gb slice (46 SMs). Warp with cuBLASLt from CUDA 13.1; PyTorch 2.11 (CUDA 13.0); JAX 0.12 (CUDA 13).</p>
+  </header>
+
+  <section>
+    <h2>At a glance</h2>
+    <div class="stats"><div class='stat'><div class='big'>15.3 ms</div><div class='sub'>per Warp training iteration</div></div><div class='stat'><div class='big'>1.40×</div><div class='sub'>faster than PyTorch compile + CUDA graph (21.4 ms)</div></div><div class='stat'><div class='big'>1.68×</div><div class='sub'>faster than JAX jit (25.7 ms)</div></div></div>
+    <p class="note">bf16 mixed precision, 1024 pendulum environments, batch 8192, steady state.</p>
+  </section>
+
+  <section>
+    <h2>Time per training iteration</h2>
+    <p class="note">Steady-state milliseconds per iteration; lower is better. "PyTorch compile + graph" compiles the whole iteration with <code>torch.compile</code> and captures it in one CUDA graph. "JAX" jits the whole iteration with donated state. The last column divides the fastest non-Warp time by Warp's.</p>
+    <h3>TF32 (float32 activations, TF32 tensor-core GEMMs)</h3>
+    <div class='tablewrap'><table><thead><tr><th>Configuration</th><th class='num'>Warp</th><th class='num'>PyTorch eager</th><th class='num'>PyTorch compile + graph</th><th class='num'>JAX (jit)</th><th>Warp vs fastest other</th></tr></thead><tbody><tr><td class='cfg'>1 pendulum per env · 1024 envs · batch 8192</td><td class='num strong'>22.6</td><td class='num'>59.2</td><td class='num'>35.1</td><td class='num'>30.3</td><td><span class='chip win'>1.34×</span></td></tr><tr><td class='cfg'>12 pendulums per env · 4096 envs · batch 8192</td><td class='num strong'>23.3</td><td class='num'>59.7</td><td class='num'>50.6</td><td class='num'>31.0</td><td><span class='chip win'>1.33×</span></td></tr><tr><td class='cfg'>1 pendulum per env · 1024 envs · batch 1024</td><td class='num strong'>3.35</td><td class='num'>9.51</td><td class='num'>4.41</td><td class='num'>3.65</td><td><span class='chip win'>1.09×</span></td></tr></tbody></table></div>
+    <h3>bf16 mixed precision</h3>
+    <div class='tablewrap'><table><thead><tr><th>Configuration</th><th class='num'>Warp</th><th class='num'>PyTorch eager</th><th class='num'>PyTorch compile + graph</th><th class='num'>JAX (jit)</th><th>Warp vs fastest other</th></tr></thead><tbody><tr><td class='cfg'>1 pendulum per env · 1024 envs · batch 8192</td><td class='num strong'>15.3</td><td class='num'>63.1</td><td class='num'>21.4</td><td class='num'>25.7</td><td><span class='chip win'>1.40×</span></td></tr><tr><td class='cfg'>12 pendulums per env · 4096 envs · batch 8192</td><td class='num strong'>16.4</td><td class='num'>64.2</td><td class='num'>37.5</td><td class='num'>26.7</td><td><span class='chip win'>1.63×</span></td></tr><tr><td class='cfg'>1 pendulum per env · 1024 envs · batch 1024</td><td class='num strong'>2.87</td><td class='num'>12.3</td><td class='num'>3.80</td><td class='num'>3.22</td><td><span class='chip win'>1.12×</span></td></tr></tbody></table></div>
+    <p class="note">Mixed precision means bf16 activations and GEMM operands with float32 master weights, gradients, LayerNorm math and losses. PyTorch uses <code>torch.autocast(bfloat16)</code>, as FastTD3 and FastSAC do. JAX uses bf16 matmul operands with float32 accumulation.</p>
+  </section>
+
+  <section>
+    <h2>Same learning, different speed</h2>
+    <div class="legend"><span><span class="sw" style="background: var(--s1)"></span>Warp</span><span><span class="sw" style="background: var(--s2)"></span>PyTorch (compile + graph)</span><span><span class="sw" style="background: var(--s3)"></span>JAX</span></div>
+    <div class="charts"><figure class='panel'><figcaption>TF32</figcaption><svg viewBox='0 0 330 230' role='img' aria-label='Episode return per iteration, TF32' data-prec='tf32'><line class='grid' x1='52' x2='266' y1='177.8' y2='177.8'/><text class='tick' x='46' y='181.8' text-anchor='end'>-1000</text><line class='grid' x1='52' x2='266' y1='141.4' y2='141.4'/><text class='tick' x='46' y='145.4' text-anchor='end'>-800</text><line class='grid' x1='52' x2='266' y1='105.0' y2='105.0'/><text class='tick' x='46' y='109.0' text-anchor='end'>-600</text><line class='grid' x1='52' x2='266' y1='68.6' y2='68.6'/><text class='tick' x='46' y='72.6' text-anchor='end'>-400</text><line class='grid' x1='52' x2='266' y1='32.2' y2='32.2'/><text class='tick' x='46' y='36.2' text-anchor='end'>-200</text><text class='tick' x='52.0' y='212' text-anchor='middle'>200</text><text class='tick' x='94.8' y='212' text-anchor='middle'>400</text><text class='tick' x='137.6' y='212' text-anchor='middle'>600</text><text class='tick' x='180.4' y='212' text-anchor='middle'>800</text><text class='tick' x='223.2' y='212' text-anchor='middle'>1000</text><text class='tick' x='266.0' y='212' text-anchor='middle'>1200</text><line class='axis' x1='52' x2='266' y1='196' y2='196'/><path class='line s1' d='M52.0,168.7 L94.8,105.2 L137.6,70.4 L180.4,27.6 L223.2,24.9 L266.0,24.1'/><circle class='mk s1' cx='52.0' cy='168.7' r='4'/><circle class='mk s1' cx='94.8' cy='105.2' r='4'/><circle class='mk s1' cx='137.6' cy='70.4' r='4'/><circle class='mk s1' cx='180.4' cy='27.6' r='4'/><circle class='mk s1' cx='223.2' cy='24.9' r='4'/><circle class='mk s1' cx='266.0' cy='24.1' r='4'/><path class='line s2' d='M52.0,177.7 L94.8,99.1 L137.6,67.8 L180.4,24.6 L223.2,23.4 L266.0,24.3'/><rect class='mk s2' x='48.4' y='174.1' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='91.2' y='95.5' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='134.0' y='64.2' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='176.8' y='21.0' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='219.6' y='19.8' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='262.4' y='20.7' width='7.2' height='7.2' rx='1'/><path class='line s3' d='M52.0,185.1 L94.8,104.5 L137.6,71.2 L180.4,25.0 L223.2,25.5 L266.0,24.6'/><path class='mk s3' d='M52.0,180.5 L56.4,188.3 L47.6,188.3 Z'/><path class='mk s3' d='M94.8,99.9 L99.2,107.7 L90.4,107.7 Z'/><path class='mk s3' d='M137.6,66.6 L142.0,74.4 L133.2,74.4 Z'/><path class='mk s3' d='M180.4,20.4 L184.8,28.2 L176.0,28.2 Z'/><path class='mk s3' d='M223.2,20.9 L227.6,28.7 L218.8,28.7 Z'/><path class='mk s3' d='M266.0,20.0 L270.4,27.8 L261.6,27.8 Z'/><text class='endlabel' x='274' y='28.1'>Warp</text><text class='endlabel' x='274' y='40.1'>PyTorch</text><text class='endlabel' x='274' y='52.1'>JAX</text><line class='crosshair' x1='0' x2='0' y1='14' y2='196' visibility='hidden'/><rect class='hit' x='52' y='14' width='214' height='182'/></svg><div class='readout' aria-live='polite'></div></figure><figure class='panel'><figcaption>bf16 mixed precision</figcaption><svg viewBox='0 0 330 230' role='img' aria-label='Episode return per iteration, bf16 mixed precision' data-prec='bf16'><line class='grid' x1='52' x2='266' y1='177.8' y2='177.8'/><text class='tick' x='46' y='181.8' text-anchor='end'>-1000</text><line class='grid' x1='52' x2='266' y1='141.4' y2='141.4'/><text class='tick' x='46' y='145.4' text-anchor='end'>-800</text><line class='grid' x1='52' x2='266' y1='105.0' y2='105.0'/><text class='tick' x='46' y='109.0' text-anchor='end'>-600</text><line class='grid' x1='52' x2='266' y1='68.6' y2='68.6'/><text class='tick' x='46' y='72.6' text-anchor='end'>-400</text><line class='grid' x1='52' x2='266' y1='32.2' y2='32.2'/><text class='tick' x='46' y='36.2' text-anchor='end'>-200</text><text class='tick' x='52.0' y='212' text-anchor='middle'>200</text><text class='tick' x='94.8' y='212' text-anchor='middle'>400</text><text class='tick' x='137.6' y='212' text-anchor='middle'>600</text><text class='tick' x='180.4' y='212' text-anchor='middle'>800</text><text class='tick' x='223.2' y='212' text-anchor='middle'>1000</text><text class='tick' x='266.0' y='212' text-anchor='middle'>1200</text><line class='axis' x1='52' x2='266' y1='196' y2='196'/><path class='line s1' d='M52.0,168.2 L94.8,103.8 L137.6,66.1 L180.4,24.7 L223.2,25.0 L266.0,24.3'/><circle class='mk s1' cx='52.0' cy='168.2' r='4'/><circle class='mk s1' cx='94.8' cy='103.8' r='4'/><circle class='mk s1' cx='137.6' cy='66.1' r='4'/><circle class='mk s1' cx='180.4' cy='24.7' r='4'/><circle class='mk s1' cx='223.2' cy='25.0' r='4'/><circle class='mk s1' cx='266.0' cy='24.3' r='4'/><path class='line s2' d='M52.0,177.1 L94.8,98.7 L137.6,65.0 L180.4,24.5 L223.2,23.5 L266.0,23.8'/><rect class='mk s2' x='48.4' y='173.5' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='91.2' y='95.1' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='134.0' y='61.4' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='176.8' y='20.9' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='219.6' y='19.9' width='7.2' height='7.2' rx='1'/><rect class='mk s2' x='262.4' y='20.2' width='7.2' height='7.2' rx='1'/><path class='line s3' d='M52.0,185.8 L94.8,105.2 L137.6,70.0 L180.4,25.0 L223.2,25.1 L266.0,24.3'/><path class='mk s3' d='M52.0,181.2 L56.4,189.0 L47.6,189.0 Z'/><path class='mk s3' d='M94.8,100.6 L99.2,108.4 L90.4,108.4 Z'/><path class='mk s3' d='M137.6,65.4 L142.0,73.2 L133.2,73.2 Z'/><path class='mk s3' d='M180.4,20.4 L184.8,28.2 L176.0,28.2 Z'/><path class='mk s3' d='M223.2,20.5 L227.6,28.3 L218.8,28.3 Z'/><path class='mk s3' d='M266.0,19.7 L270.4,27.5 L261.6,27.5 Z'/><text class='endlabel' x='274' y='27.8'>PyTorch</text><text class='endlabel' x='274' y='39.8'>JAX</text><text class='endlabel' x='274' y='51.8'>Warp</text><line class='crosshair' x1='0' x2='0' y1='14' y2='196' visibility='hidden'/><rect class='hit' x='52' y='14' width='214' height='182'/></svg><div class='readout' aria-live='polite'></div></figure></div>
+    <p class="note">Mean episode return (200 steps, reward per step between about −16 and 0) of the episodes finished in each 200-iteration window, on the default configuration. All environments run synchronized episodes, so each window holds exactly one episode per environment. About −150 solves the swing-up.</p>
+    <div class='tablewrap'><table><thead><tr><th>Precision</th><th>Framework</th><th class='num'>200</th><th class='num'>400</th><th class='num'>600</th><th class='num'>800</th><th class='num'>1000</th><th class='num'>1200</th></tr></thead><tbody><tr><td class='cfg'>TF32</td><td>Warp</td><td class='num'>-950</td><td class='num'>-601</td><td class='num'>-410</td><td class='num'>-174</td><td class='num'>-160</td><td class='num'>-155</td></tr><tr><td class='cfg'>TF32</td><td>PyTorch</td><td class='num'>-999</td><td class='num'>-568</td><td class='num'>-396</td><td class='num'>-158</td><td class='num'>-152</td><td class='num'>-156</td></tr><tr><td class='cfg'>TF32</td><td>JAX</td><td class='num'>-1040</td><td class='num'>-597</td><td class='num'>-414</td><td class='num'>-161</td><td class='num'>-163</td><td class='num'>-158</td></tr><tr><td class='cfg'>bf16</td><td>Warp</td><td class='num'>-947</td><td class='num'>-594</td><td class='num'>-386</td><td class='num'>-159</td><td class='num'>-160</td><td class='num'>-156</td></tr><tr><td class='cfg'>bf16</td><td>PyTorch</td><td class='num'>-996</td><td class='num'>-565</td><td class='num'>-380</td><td class='num'>-157</td><td class='num'>-152</td><td class='num'>-154</td></tr><tr><td class='cfg'>bf16</td><td>JAX</td><td class='num'>-1044</td><td class='num'>-601</td><td class='num'>-408</td><td class='num'>-160</td><td class='num'>-161</td><td class='num'>-156</td></tr></tbody></table></div>
+  </section>
+
+  <section>
+    <h2>Setup cost</h2>
+    <p class="note">Seconds before the first fast iteration on the default configuration. For Warp this covers kernel compilation, cuBLASLt plan creation and autotuning, and graph capture. JAX's first ~75 s after compilation also run 10–60× slower than steady state on this 4-CPU machine.</p>
+    <div class='tablewrap'><table><thead><tr><th>Precision</th><th class='num'>Warp: empty / warm kernel cache</th><th class='num'>PyTorch compile + capture</th><th class='num'>JAX: XLA compile + slow start</th></tr></thead><tbody><tr><td class='cfg'>TF32</td><td class='num strong'>5.6 / 0.7</td><td class='num'>3.5</td><td class='num'>102 + about 75</td></tr><tr><td class='cfg'>bf16</td><td class='num strong'>9.4 / 0.7</td><td class='num'>14.6</td><td class='num'>99 + about 75</td></tr></tbody></table></div>
+  </section>
+
+  <section class="prose">
+    <h2>Inside the Warp iteration</h2>
+    <ol>
+      <li>Actor forward for all environments and tanh-Gaussian sampling, then one kernel that steps the pendulums, writes the transition into the per-environment ring buffers and resets finished episodes.</li>
+      <li>Four critic updates. Each samples a batch, runs the actor on the next states and the target critics to form the clipped double-Q target, and runs both critics as one batched ensemble. The hand-written backward pass is followed by one AdamW kernel over the critic's flat parameter buffer and one Polyak kernel.</li>
+      <li>An actor update after every second critic update. The critic backward computes the gradient with respect to the actions only. One kernel turns it into gradients for the policy mean and log-std, including the entropy terms, then the actor backward, AdamW, and a one-thread temperature update.</li>
+    </ol>
+    <p>Every hidden layer is a <code>wp.gemm</code> (cuBLASLt) followed by a fused LayerNorm and SiLU kernel. The ensemble MLP's gradients match PyTorch autograd to within 5e-7. An iteration is about 260 kernels, with under 40 µs of idle time between them in the graph.</p>
+  </section>
+
+  <section class="prose">
+    <h2>Changes on the Warp branch</h2>
+    <ul>
+      <li><b><code>wp.gemm</code> without cuBLASLt:</b> CPU arrays, CUDA devices without a loadable cuBLASLt, and API captures (<code>apic=True</code>) now use a built-in Warp kernel with the same arguments and epilogues. Saved graphs and CPU graphs therefore contain the GEMM instead of silently dropping it.</li>
+      <li><b>Probe, checks and extras:</b> <code>wp.is_cublaslt_available()</code> (Warp NN uses it to keep its own kernels when cuBLASLt is missing), device and dtype checks, and <code>cublas-cu12</code> / <code>cublas-cu13</code> pip extras.</li>
+      <li><b>Mixed precision:</b> float16 and bfloat16 operands can now write float32 outputs. This gives the bf16 pipeline its float32 weight gradients and losses.</li>
+      <li><b>Fix:</b> float64 GEMMs on cuBLASLt passed float scale factors to plans that read doubles, producing wrong results. The new tests caught it.</li>
+    </ul>
+  </section>
+
+  <section class="prose">
+    <h2>Where the time goes, and next steps</h2>
+    <p>At batch 8192, GEMMs take about half of Warp's iteration and the memory-bound LayerNorm kernels most of the rest. Tuning their backward pass (threads per row, rows per block) made batch 1024 1.3× faster. bf16 then gave another 1.4–1.5× at batch 8192 (1.2× at batch 1024) by halving activation traffic and doubling tensor-core throughput.</p>
+    <ul>
+      <li>Record cuBLASLt GEMMs as native API-capture operations, so saved graphs keep cuBLASLt speed instead of the built-in kernel.</li>
+      <li>FastSAC's distributional (C51) critic, observation normalization, and a MuJoCo Warp robot task for an end-to-end comparison where simulation shares the GPU.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+(function () {
+  const data = {"tf32": {"warp": [[200, -950.0394287109375], [400, -600.9865112304688], [600, -409.93878173828125], [800, -174.48660278320312], [1000, -159.85409545898438], [1200, -155.4539031982422]], "torch": [[200, -999.3612670898438], [400, -567.7044067382812], [600, -395.5445556640625], [800, -158.33932495117188], [1000, -151.82901000976562], [1200, -156.4766082763672]], "jax": [[200, -1040.37548828125], [400, -597.3876953125], [600, -414.39764404296875], [800, -160.59120178222656], [1000, -163.16461181640625], [1200, -157.97576904296875]]}, "bf16": {"warp": [[200, -947.0272216796875], [400, -593.6729125976562], [600, -386.01910400390625], [800, -158.64190673828125], [1000, -160.33009338378906], [1200, -156.4315185546875]], "torch": [[200, -995.95751953125], [400, -565.3270874023438], [600, -380.204345703125], [800, -157.45555114746094], [1000, -152.1082763671875], [1200, -153.6461944580078]], "jax": [[200, -1043.9110107421875], [400, -600.8978881835938], [600, -407.8065490722656], [800, -160.48814392089844], [1000, -160.81939697265625], [1200, -156.42547607421875]]}};
+  const names = { warp: "Warp", torch: "PyTorch", jax: "JAX" };
+  const W = 330, PADL = 52, PADR = 64;
+  const xs = [200, 400, 600, 800, 1000, 1200];
+  document.querySelectorAll(".panel").forEach((fig) => {
+    const svg = fig.querySelector("svg");
+    const prec = svg.dataset.prec;
+    const hit = svg.querySelector(".hit");
+    const cross = svg.querySelector(".crosshair");
+    const out = fig.querySelector(".readout");
+    const show = (evt) => {
+      const r = svg.getBoundingClientRect();
+      const x = ((evt.clientX - r.left) / r.width) * W;
+      const it = xs.reduce((a, b) => (Math.abs(b - (200 + ((x - PADL) / (W - PADL - PADR)) * 1000)) < Math.abs(a - (200 + ((x - PADL) / (W - PADL - PADR)) * 1000)) ? b : a));
+      const px = PADL + ((it - 200) / 1000) * (W - PADL - PADR);
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      const parts = Object.keys(names).map((k) => {
+        const p = data[prec][k].find((d) => d[0] === it);
+        return `${names[k]} ${p && p[1] === p[1] ? Math.round(p[1]) : "–"}`;
+      });
+      out.textContent = `iteration ${it}: ` + parts.join(" · ");
+    };
+    hit.addEventListener("mousemove", show);
+    hit.addEventListener("mouseleave", () => { cross.setAttribute("visibility", "hidden"); out.textContent = ""; });
+  });
+})();
+</script>

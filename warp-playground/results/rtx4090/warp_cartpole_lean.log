@@ -1,0 +1,52 @@
+Warp 1.20.0.dev0 initialized:
+   CUDA Toolkit 12.8, Driver 13.4
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.20.0.dev0
+Module reset_data__locals__reset_xfrc_applied_4d9384cf 4d9384c load on device 'cuda:0' took 980.31 ms  (compiled)
+Module reset_data__locals__reset_M_e8e11a08 e8e11a0 load on device 'cuda:0' took 88.26 ms  (compiled)
+Module reset_data__locals__reset_mocap_b9e06341 b9e0634 load on device 'cuda:0' took 112.96 ms  (compiled)
+Module reset_data__locals__reset_contact_cf9f1c3f cf9f1c3 load on device 'cuda:0' took 143.57 ms  (compiled)
+Module reset_data__locals__reset_sleep_40ed7169 40ed716 load on device 'cuda:0' took 98.34 ms  (compiled)
+Module reset_data__locals__reset_nworld_69b045f4 69b045f load on device 'cuda:0' took 205.59 ms  (compiled)
+Module wpg.envs.cartpole a0fbf09 load on device 'cuda:0' took 732.91 ms  (compiled)
+Module mujoco_warp._src.smooth 5b9e64b load on device 'cuda:0' took 4603.08 ms  (compiled)
+Module mujoco_warp._src.constraint a70e15f load on device 'cuda:0' took 82.46 ms  (compiled)
+Module _friction_dof__locals__kernel_35fd23cd 35fd23c load on device 'cuda:0' took 239.76 ms  (compiled)
+Module _limit_slide_hinge__locals__kernel_7ae4aa44 7ae4aa4 load on device 'cuda:0' took 253.64 ms  (compiled)
+Module _transmission__locals__kernel_d6175ab0 d6175ab load on device 'cuda:0' took 834.85 ms  (compiled)
+Module mujoco_warp._src.forward 027ebc0 load on device 'cuda:0' took 8108.83 ms  (compiled)
+Module mujoco_warp._src.passive fde7f91 load on device 'cuda:0' took 3981.10 ms  (compiled)
+Module _gravity_force__locals__kernel_b69a2b20 b69a2b2 load on device 'cuda:0' took 159.42 ms  (compiled)
+Module _qfrc_passive_kernel__locals__kernel_68377472 6837747 load on device 'cuda:0' took 112.86 ms  (compiled)
+Module _qfrc_actuator__locals__kernel_7bde9c91 7bde9c9 load on device 'cuda:0' took 132.27 ms  (compiled)
+Module _qfrc_smooth__locals__kernel_23920b08 23920b0 load on device 'cuda:0' took 103.74 ms  (compiled)
+Module mujoco_warp._src.support b8c9353 load on device 'cuda:0' took 263.13 ms  (compiled)
+Module _small_cholesky_factorize_solve_block__locals__kernel_dd292baa 5279068 load on device 'cuda:0' took 423.54 ms  (compiled)
+Module _solve_init_dof__locals__kernel_4b6b8139 4b6b813 load on device 'cuda:0' took 91.64 ms  (compiled)
+Module mujoco_warp._src.solver 8afc849 load on device 'cuda:0' took 720.19 ms  (compiled)
+Module _solve_init_jaref_kernel__locals__kernel_9422bac6 9422bac load on device 'cuda:0' took 111.98 ms  (compiled)
+Module mul_m_kernel__locals___mul_m_571c0028 571c002 load on device 'cuda:0' took 205.34 ms  (compiled)
+Module _update_constraint_efc__locals__kernel_7cade9ac 7cade9a load on device 'cuda:0' took 184.95 ms  (compiled)
+Module _update_constraint_init_qfrc_constraint_dense__locals__kernel_f4c20554 f4c2055 load on device 'cuda:0' took 119.81 ms  (compiled)
+Module _update_gradient_zero_grad_dot__locals__kernel_2a131dc5 2a131dc load on device 'cuda:0' took 95.69 ms  (compiled)
+Module _update_gradient_grad__locals__kernel_1e3f04e4 1e3f04e load on device 'cuda:0' took 118.75 ms  (compiled)
+Module _update_gradient_JTDAJ_dense_tiled__locals__kernel_1208ef72 c486db8 load on device 'cuda:0' took 719.66 ms  (compiled)
+Module _update_gradient_cholesky__locals__kernel_42344ab9 e8d79b6 load on device 'cuda:0' took 1364.40 ms  (compiled)
+Module _linesearch_iterative_kernel__locals__kernel_2246c271 cc70d27 load on device 'cuda:0' took 995.64 ms  (compiled)
+Module _update_constraint_efc__locals__kernel_0b27d5f1 0b27d5f load on device 'cuda:0' took 192.64 ms  (compiled)
+Module _update_constraint_init_qfrc_constraint_dense__locals__kernel_dcdeadbd dcdeadb load on device 'cuda:0' took 119.31 ms  (compiled)
+Module _update_gradient_zero_grad_dot__locals__kernel_5799377a 5799377 load on device 'cuda:0' took 102.39 ms  (compiled)
+Module _update_gradient_grad__locals__kernel_8c95753d 8c95753 load on device 'cuda:0' took 95.42 ms  (compiled)
+Module _update_gradient_cholesky__locals__kernel_7c5d6314 5235968 load on device 'cuda:0' took 1076.51 ms  (compiled)
+Module _solve_done__locals__kernel_ad5c84d3 ad5c84d load on device 'cuda:0' took 129.91 ms  (compiled)
+Module wpg.ppo f3213ce load on device 'cuda:0' took 3134.08 ms  (compiled)
+Module wpg.nn 6fd5522 load on device 'cuda:0' took 542.72 ms  (compiled)
+Module _next_time_builder__locals___next_time_91197b80 91197b8 load on device 'cuda:0' took 120.95 ms  (compiled)
+{"it": 10, "iter_ms": 76.5755, "mean_episode_return": 80.2172, "mean_episode_length": 1000.0122, "episodes": 1063.0, "lr": 0.01, "surrogate": -0.0004, "value": 9.9019, "entropy": 1.2514, "std": [0.8367085456848145]}
+{"it": 20, "iter_ms": 70.0476, "mean_episode_return": 157.3401, "mean_episode_length": 1000.0, "episodes": 1029.0, "lr": 0.01, "surrogate": -0.0008, "value": 9.9609, "entropy": 1.193, "std": [0.7901283502578735]}
+{"it": 30, "iter_ms": 68.9846, "mean_episode_return": 228.6711, "mean_episode_length": 1000.0, "episodes": 975.0, "lr": 0.01, "surrogate": -0.0005, "value": 7.4781, "entropy": 1.075, "std": [0.7142805457115173]}
+{"it": 40, "iter_ms": 68.7274, "mean_episode_return": 319.8472, "mean_episode_length": 1000.0, "episodes": 969.0, "lr": 0.01, "surrogate": 0.0049, "value": 4.0743, "entropy": 0.8818, "std": [0.591874897480011]}
+SUMMARY {"env": "CartpoleBalance", "num_envs": 4096, "warmup_s": 23.401815694000106, "capture_s": 0.49085510100007923, "iteration_ms": 69.32037230000105, "steps_per_second": 1418111.2527002182, "graph": true}

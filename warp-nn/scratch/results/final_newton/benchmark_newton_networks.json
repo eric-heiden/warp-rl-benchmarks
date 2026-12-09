@@ -1,0 +1,1202 @@
+{
+  "metadata": {
+    "date": "2026-11-10T19:16:06+00:00",
+    "device": "cuda:0",
+    "device_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb (sm_120, 46 SMs, 24 GiB), CUDA driver 13.2, CUDA toolkit 12.9 (Warp) / 13.0 (PyTorch)",
+    "cpu": "AMD EPYC 9B45, 192 logical cores",
+    "cuda_graph": true,
+    "current_commit": "7808167b9535e48d68dcaf123c95a1cca9cabc9c",
+    "current_dirty": false,
+    "baseline_ref": null,
+    "baseline_commit": null,
+    "versions": "warp-nn unknown, Warp 1.20.0.dev0, PyTorch 2.11.0+cu130, Python 3.13.13",
+    "allow_tf32": true,
+    "warp_tf32": false,
+    "robust": false,
+    "batch_sizes": [
+      1,
+      50,
+      4096,
+      8192,
+      32768
+    ],
+    "timing": "30 interleaved samples (min. 10, within 5 s) of at least 20 ms each, shared by 2 instance sets (at least a complete cycle of orderings each), 50 ms warmup per implementation, 2 s device warmup",
+    "confidence": 0.95,
+    "min_effect": 0.02,
+    "seed": 0,
+    "title": "warp-nn newton networks benchmark"
+  },
+  "results": [
+    {
+      "category": "networks",
+      "module": "Newton MLP",
+      "batch_size": 1,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 12.28489241325897,
+            "q1_us": 12.2847425741653,
+            "q3_us": 12.285184448046493,
+            "samples": 32,
+            "iterations": 2560
+          },
+          "current": {
+            "median_us": 12.293800843341225,
+            "q1_us": 12.292677020780586,
+            "q3_us": 12.294878089912753,
+            "samples": 32,
+            "iterations": 2562
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.999286576937694,
+            "ci_low": 0.9991716572638203,
+            "ci_high": 0.9994015098290476,
+            "significant": false,
+            "strata": [
+              0.9994015098290476,
+              0.9991716572638203
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP",
+      "batch_size": 50,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 18.445432966424,
+            "q1_us": 18.445243744330632,
+            "q3_us": 18.445588837100846,
+            "samples": 32,
+            "iterations": 1850
+          },
+          "current": {
+            "median_us": 14.332022688883198,
+            "q1_us": 14.331823816774326,
+            "q3_us": 14.332288014331688,
+            "samples": 32,
+            "iterations": 2386
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.2870090905920122,
+            "ci_low": 1.2869872119571704,
+            "ci_high": 1.2870309695987883,
+            "significant": true,
+            "strata": [
+              1.2870309695987883,
+              1.2869872119571704
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP",
+      "batch_size": 4096,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 24.57255281157811,
+            "q1_us": 24.57171653472794,
+            "q3_us": 24.592423302727077,
+            "samples": 32,
+            "iterations": 1542
+          },
+          "current": {
+            "median_us": 16.379501397743848,
+            "q1_us": 16.378968921378117,
+            "q3_us": 16.547701532771953,
+            "samples": 32,
+            "iterations": 2350
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.5001517381321134,
+            "ci_low": 1.4848709705168257,
+            "ci_high": 1.5002335749894726,
+            "significant": true,
+            "strata": [
+              1.500128860180633,
+              1.5001746164324978
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP",
+      "batch_size": 8192,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 32.42781951330156,
+            "q1_us": 32.388290168667496,
+            "q3_us": 32.45766959647226,
+            "samples": 32,
+            "iterations": 634
+          },
+          "current": {
+            "median_us": 18.45838281859399,
+            "q1_us": 18.45517224347227,
+            "q3_us": 18.460638865494033,
+            "samples": 32,
+            "iterations": 1872
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.7565620699298907,
+            "ci_low": 1.7546753682867102,
+            "ci_high": 1.7584508002349848,
+            "significant": true,
+            "strata": [
+              1.7546753682867102,
+              1.7584508002349848
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP",
+      "batch_size": 32768,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 65.35781929934663,
+            "q1_us": 65.2439816559143,
+            "q3_us": 65.45975615024479,
+            "samples": 32,
+            "iterations": 336
+          },
+          "current": {
+            "median_us": 47.4592623602901,
+            "q1_us": 47.42489133161875,
+            "q3_us": 47.488797853669425,
+            "samples": 32,
+            "iterations": 445
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.3776099267176825,
+            "ci_low": 1.366336979796582,
+            "ci_high": 1.379248250917262,
+            "significant": true,
+            "strata": [
+              1.3759735485826938,
+              1.379248250917262
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (history)",
+      "batch_size": 1,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 12.284920253093153,
+            "q1_us": 12.284734252207413,
+            "q3_us": 12.285169232257154,
+            "samples": 32,
+            "iterations": 2552
+          },
+          "current": {
+            "median_us": 13.567983497613275,
+            "q1_us": 13.515619614806313,
+            "q3_us": 13.635860652986585,
+            "samples": 32,
+            "iterations": 2392
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.9049389758638396,
+            "ci_low": 0.900895804511094,
+            "ci_high": 0.9090002927496268,
+            "significant": true,
+            "strata": [
+              0.9090002927496268,
+              0.900895804511094
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (history)",
+      "batch_size": 50,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 18.694678006007926,
+            "q1_us": 18.659758429665544,
+            "q3_us": 18.730659970658014,
+            "samples": 32,
+            "iterations": 1854
+          },
+          "current": {
+            "median_us": 14.656560480447496,
+            "q1_us": 14.557914504862637,
+            "q3_us": 14.673949418258411,
+            "samples": 32,
+            "iterations": 2246
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.2785312450247683,
+            "ci_low": 1.2715145670883135,
+            "ci_high": 1.2855866435315872,
+            "significant": true,
+            "strata": [
+              1.2855866435315872,
+              1.2715145670883135
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (history)",
+      "batch_size": 4096,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 24.574330214595047,
+            "q1_us": 24.571213275485967,
+            "q3_us": 24.578940976306658,
+            "samples": 32,
+            "iterations": 1498
+          },
+          "current": {
+            "median_us": 16.396836001387744,
+            "q1_us": 16.396128378203134,
+            "q3_us": 16.397441487182245,
+            "samples": 32,
+            "iterations": 1990
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.498719746221972,
+            "ci_low": 1.498532641390272,
+            "ci_high": 1.4989068744153373,
+            "significant": true,
+            "strata": [
+              1.4989068744153373,
+              1.498532641390272
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (history)",
+      "batch_size": 8192,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 32.58977376966081,
+            "q1_us": 32.41455944084576,
+            "q3_us": 32.7169398291214,
+            "samples": 32,
+            "iterations": 619
+          },
+          "current": {
+            "median_us": 20.49410165132328,
+            "q1_us": 20.49368604002456,
+            "q3_us": 20.494289540120192,
+            "samples": 32,
+            "iterations": 1732
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.5889840388852048,
+            "ci_low": 1.5815698641794316,
+            "ci_high": 1.5964329701880862,
+            "significant": true,
+            "strata": [
+              1.5964329701880862,
+              1.5815698641794316
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (history)",
+      "batch_size": 32768,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 67.65075378957852,
+            "q1_us": 67.64767899961986,
+            "q3_us": 67.65826863320342,
+            "samples": 32,
+            "iterations": 329
+          },
+          "current": {
+            "median_us": 49.52301700370619,
+            "q1_us": 49.50649714513199,
+            "q3_us": 49.55397328331476,
+            "samples": 32,
+            "iterations": 429
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.3657777870881709,
+            "ci_low": 1.3652820707474782,
+            "ci_high": 1.366363521094682,
+            "significant": true,
+            "strata": [
+              1.3652820707474782,
+              1.366273683417084
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton LSTM",
+      "batch_size": 1,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 8.189948874469055,
+            "q1_us": 8.189674755397363,
+            "q3_us": 8.190104640670988,
+            "samples": 32,
+            "iterations": 3482
+          },
+          "current": {
+            "median_us": 8.198322635961969,
+            "q1_us": 8.198200599869812,
+            "q3_us": 8.198409526453203,
+            "samples": 32,
+            "iterations": 3188
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.9989795514495778,
+            "ci_low": 0.9989523422527729,
+            "ci_high": 0.9989967643177904,
+            "significant": false,
+            "strata": [
+              0.9989890851575515,
+              0.9989700178325878
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton LSTM",
+      "batch_size": 50,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 10.237248868427494,
+            "q1_us": 10.23712698912261,
+            "q3_us": 10.237533221160335,
+            "samples": 32,
+            "iterations": 3300
+          },
+          "current": {
+            "median_us": 10.237137518885456,
+            "q1_us": 10.236903780002,
+            "q3_us": 10.237423089135175,
+            "samples": 32,
+            "iterations": 2996
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0000123012499336,
+            "ci_low": 0.9999815327899666,
+            "ci_high": 1.0000430706566164,
+            "significant": false,
+            "strata": [
+              0.9999815327899666,
+              1.0000430706566164
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton LSTM",
+      "batch_size": 4096,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 30.75661910639427,
+            "q1_us": 30.746321185845233,
+            "q3_us": 30.77086545025071,
+            "samples": 32,
+            "iterations": 1276
+          },
+          "current": {
+            "median_us": 10.238054280097668,
+            "q1_us": 10.23774601232547,
+            "q3_us": 10.238221692709596,
+            "samples": 32,
+            "iterations": 2864
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 3.004537034391761,
+            "ci_low": 3.003108055960873,
+            "ci_high": 3.005966692777988,
+            "significant": true,
+            "strata": [
+              3.003108055960873,
+              3.005966692777988
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton LSTM",
+      "batch_size": 8192,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 45.046186798656876,
+            "q1_us": 45.04209225147076,
+            "q3_us": 45.050130187745644,
+            "samples": 32,
+            "iterations": 471
+          },
+          "current": {
+            "median_us": 16.37902565598504,
+            "q1_us": 16.378784932459347,
+            "q3_us": 16.379506148494123,
+            "samples": 32,
+            "iterations": 2246
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 2.7502191613890177,
+            "ci_low": 2.7500009620876273,
+            "ci_high": 2.750437378003469,
+            "significant": true,
+            "strata": [
+              2.7500009620876273,
+              2.750437378003469
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton LSTM",
+      "batch_size": 32768,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 141.395987480222,
+            "q1_us": 141.38716766392778,
+            "q3_us": 141.40871581992855,
+            "samples": 32,
+            "iterations": 162
+          },
+          "current": {
+            "median_us": 44.51394994740483,
+            "q1_us": 44.07396123500855,
+            "q3_us": 44.91220081323072,
+            "samples": 32,
+            "iterations": 475
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 3.1780337844996973,
+            "ci_low": 3.1482668775286946,
+            "ci_high": 3.2080821379887654,
+            "significant": true,
+            "strata": [
+              3.1482668775286946,
+              3.2080821379887654
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (linear reference)",
+      "batch_size": 1,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 4.099216232610608,
+            "q1_us": 4.098908158645159,
+            "q3_us": 4.099309277352709,
+            "samples": 32,
+            "iterations": 5853
+          },
+          "current": {
+            "median_us": 4.095171234181027,
+            "q1_us": 4.095008578396463,
+            "q3_us": 4.095233380113991,
+            "samples": 32,
+            "iterations": 5912
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0009889735825392,
+            "ci_low": 1.0009621436584393,
+            "ci_high": 1.001013384184394,
+            "significant": false,
+            "strata": [
+              1.0009962138599904,
+              1.0009817333574575
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (linear reference)",
+      "batch_size": 50,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 4.099175140169997,
+            "q1_us": 4.09890795346435,
+            "q3_us": 4.099267678889584,
+            "samples": 32,
+            "iterations": 5854
+          },
+          "current": {
+            "median_us": 4.095032036731748,
+            "q1_us": 4.094976227787844,
+            "q3_us": 4.095222574451975,
+            "samples": 32,
+            "iterations": 5978
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0009870237974983,
+            "ci_low": 1.000969539185267,
+            "ci_high": 1.001004298812461,
+            "significant": false,
+            "strata": [
+              1.0009697490806622,
+              1.001004298812461
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (linear reference)",
+      "batch_size": 4096,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 8.198258222679222,
+            "q1_us": 8.197909382470566,
+            "q3_us": 8.198386547365413,
+            "samples": 32,
+            "iterations": 3156
+          },
+          "current": {
+            "median_us": 4.095179521488248,
+            "q1_us": 4.095021784687002,
+            "q3_us": 4.095219690734107,
+            "samples": 32,
+            "iterations": 5858
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 2.0019340435896487,
+            "ci_low": 2.0019039195553145,
+            "ci_high": 2.0019844077580244,
+            "significant": true,
+            "strata": [
+              2.0019334567450917,
+              2.001934630434378
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (linear reference)",
+      "batch_size": 8192,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 4.099268114203186,
+            "q1_us": 4.099193415034789,
+            "q3_us": 4.099328410655759,
+            "samples": 32,
+            "iterations": 5852
+          },
+          "current": {
+            "median_us": 4.095031995860281,
+            "q1_us": 4.094966132204764,
+            "q3_us": 4.0952089068313535,
+            "samples": 32,
+            "iterations": 5860
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0010225731905884,
+            "ci_low": 1.0009872010683298,
+            "ci_high": 1.0010453027536015,
+            "significant": false,
+            "strata": [
+              1.001039483094541,
+              1.0010056635722835
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton MLP (linear reference)",
+      "batch_size": 32768,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 6.909114003359651,
+            "q1_us": 6.7722159861640785,
+            "q3_us": 7.029058786825988,
+            "samples": 32,
+            "iterations": 3549
+          },
+          "current": {
+            "median_us": 4.095104520618763,
+            "q1_us": 4.0949808330648505,
+            "q3_us": 4.095205755652849,
+            "samples": 32,
+            "iterations": 5859
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.6850358853471097,
+            "ci_low": 1.6536741523378766,
+            "ci_high": 1.7169923898812844,
+            "significant": true,
+            "strata": [
+              1.6536741523378766,
+              1.7169923898812844
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU",
+      "batch_size": 1,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 8.198281460364234,
+            "q1_us": 8.198157703952925,
+            "q3_us": 8.198398210145767,
+            "samples": 32,
+            "iterations": 3176
+          },
+          "current": {
+            "median_us": 6.148822082083957,
+            "q1_us": 6.148693437635318,
+            "q3_us": 6.14890133279113,
+            "samples": 32,
+            "iterations": 3903
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.333320386166437,
+            "ci_low": 1.3332894290799082,
+            "ci_high": 1.3333594765131414,
+            "significant": true,
+            "strata": [
+              1.3333132955390177,
+              1.3333274768315648
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU",
+      "batch_size": 50,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 12.285072994294943,
+            "q1_us": 12.284956851395867,
+            "q3_us": 12.28529240574632,
+            "samples": 32,
+            "iterations": 2564
+          },
+          "current": {
+            "median_us": 6.148953593194271,
+            "q1_us": 6.148863342976811,
+            "q3_us": 6.149053688889999,
+            "samples": 32,
+            "iterations": 3902
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.9979083395465587,
+            "ci_low": 1.9978574034868921,
+            "ci_high": 1.9979592769048578,
+            "significant": true,
+            "strata": [
+              1.9978574034868921,
+              1.9979592769048578
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU",
+      "batch_size": 4096,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 17.196855002781156,
+            "q1_us": 16.99859472945319,
+            "q3_us": 17.39945331264675,
+            "samples": 32,
+            "iterations": 2168
+          },
+          "current": {
+            "median_us": 6.1489947055247365,
+            "q1_us": 6.148924235768162,
+            "q3_us": 6.149057090055218,
+            "samples": 32,
+            "iterations": 3902
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 2.7967401164819754,
+            "ci_low": 2.7641099142592434,
+            "ci_high": 2.829755516880658,
+            "significant": true,
+            "strata": [
+              2.7641099142592434,
+              2.829755516880658
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU",
+      "batch_size": 8192,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 16.62075716961661,
+            "q1_us": 16.54812820870503,
+            "q3_us": 16.72232423020019,
+            "samples": 32,
+            "iterations": 2024
+          },
+          "current": {
+            "median_us": 7.360177361249239,
+            "q1_us": 7.082759843213893,
+            "q3_us": 7.628114103922085,
+            "samples": 32,
+            "iterations": 4038
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 2.263013038392247,
+            "ci_low": 2.192769777839997,
+            "ci_high": 2.335506473907175,
+            "significant": true,
+            "strata": [
+              2.335506473907175,
+              2.192769777839997
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU",
+      "batch_size": 32768,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 49.09802522384038,
+            "q1_us": 49.08635490360337,
+            "q3_us": 49.10866519093729,
+            "samples": 32,
+            "iterations": 436
+          },
+          "current": {
+            "median_us": 10.247473729178358,
+            "q1_us": 10.247356868447712,
+            "q3_us": 10.247545825639442,
+            "samples": 32,
+            "iterations": 2846
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 4.791321768672107,
+            "ci_low": 4.790423246611181,
+            "ci_high": 4.79222045926551,
+            "significant": true,
+            "strata": [
+              4.790423246611181,
+              4.79222045926551
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU (stacked, Tanh head)",
+      "batch_size": 1,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 14.038985263959418,
+            "q1_us": 13.759968577237473,
+            "q3_us": 14.296766875033983,
+            "samples": 32,
+            "iterations": 2374
+          },
+          "current": {
+            "median_us": 12.284326025320167,
+            "q1_us": 12.284177572903843,
+            "q3_us": 12.284654566234748,
+            "samples": 32,
+            "iterations": 2934
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.141731390512075,
+            "ci_low": 1.120007325606088,
+            "ci_high": 1.1638768231941916,
+            "significant": true,
+            "strata": [
+              1.1638768231941916,
+              1.120007325606088
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU (stacked, Tanh head)",
+      "batch_size": 50,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 20.474105475091555,
+            "q1_us": 20.47378194631821,
+            "q3_us": 20.474249880632875,
+            "samples": 32,
+            "iterations": 1916
+          },
+          "current": {
+            "median_us": 12.284697643225648,
+            "q1_us": 12.284453479524442,
+            "q3_us": 12.284843352415177,
+            "samples": 32,
+            "iterations": 2886
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.6666303560957914,
+            "ci_low": 1.6666131992665039,
+            "ci_high": 1.6666613312519503,
+            "significant": true,
+            "strata": [
+              1.6666186053632503,
+              1.6666421069111825
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU (stacked, Tanh head)",
+      "batch_size": 4096,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 26.916121256209912,
+            "q1_us": 26.726747482298453,
+            "q3_us": 27.12362331838545,
+            "samples": 32,
+            "iterations": 1414
+          },
+          "current": {
+            "median_us": 12.29693402466844,
+            "q1_us": 12.296610284912532,
+            "q3_us": 12.297115151042771,
+            "samples": 32,
+            "iterations": 2524
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 2.1895860715161066,
+            "ci_low": 2.17343331906093,
+            "ci_high": 2.205858869711629,
+            "significant": true,
+            "strata": [
+              2.17343331906093,
+              2.205858869711629
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU (stacked, Tanh head)",
+      "batch_size": 8192,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 30.74187806468991,
+            "q1_us": 30.740612034931925,
+            "q3_us": 30.74505279378016,
+            "samples": 32,
+            "iterations": 1272
+          },
+          "current": {
+            "median_us": 14.346515468340211,
+            "q1_us": 14.346239517319752,
+            "q3_us": 14.346565640275532,
+            "samples": 32,
+            "iterations": 2248
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 2.142876705771122,
+            "ci_low": 2.1427203903255365,
+            "ci_high": 2.1430330326202105,
+            "significant": true,
+            "strata": [
+              2.1427203903255365,
+              2.1430330326202105
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "networks",
+      "module": "Newton GRU (stacked, Tanh head)",
+      "batch_size": 32768,
+      "differentiable": false,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 92.18321520736393,
+            "q1_us": 92.17537075021595,
+            "q3_us": 92.1912855819405,
+            "samples": 32,
+            "iterations": 243
+          },
+          "current": {
+            "median_us": 28.666036719780255,
+            "q1_us": 28.665177349163972,
+            "q3_us": 28.666767717457624,
+            "samples": 32,
+            "iterations": 727
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 3.2158110437314327,
+            "ci_low": 3.215583732577815,
+            "ci_high": 3.2159228613032402,
+            "significant": true,
+            "strata": [
+              3.215848081245525,
+              3.215774006643909
+            ]
+          }
+        }
+      },
+      "errors": {}
+    }
+  ]
+}

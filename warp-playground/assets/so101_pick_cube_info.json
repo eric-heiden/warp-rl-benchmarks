@@ -1,0 +1,1464 @@
+{
+ "control_dt": 0.019999999552965164,
+ "sim_dt": 0.005,
+ "nconmax": 64,
+ "njmax": 256,
+ "terminations": [
+  "TimeoutTerminationChecker timeout=20.0"
+ ],
+ "sensors": [
+  {
+   "name": "floor_contact/robot/gripper",
+   "type": 42,
+   "adr": 0,
+   "dim": 1,
+   "objtype": 1,
+   "objid": 8,
+   "reftype": 5,
+   "refid": 0,
+   "intprm": [
+    1,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "floor_contact/robot/moving_jaw_so101_v1",
+   "type": 42,
+   "adr": 1,
+   "dim": 1,
+   "objtype": 1,
+   "objid": 10,
+   "reftype": 5,
+   "refid": 0,
+   "intprm": [
+    1,
+    0,
+    1
+   ]
+  },
+  {
+   "name": "floor_contact/robot/camera_mount",
+   "type": 42,
+   "adr": 2,
+   "dim": 1,
+   "objtype": 1,
+   "objid": 9,
+   "reftype": 5,
+   "refid": 0,
+   "intprm": [
+    1,
+    0,
+    1
+   ]
+  }
+ ],
+ "dev_robot_state": {
+  "_name": "robot_state",
+  "_xpu_device": "cuda:0",
+  "_measurements": [
+   "home_qpos",
+   "joint_pos",
+   "joint_vel",
+   "joint_range"
+  ],
+  "_joints": [
+   "<mujoco._specs.MjsJoint object at 0x78a5b87832f0>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b8783330>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b87833f0>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b8783430>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b8783470>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b87834f0>"
+  ],
+  "_joint_names": [
+   "robot/shoulder_pan",
+   "robot/shoulder_lift",
+   "robot/elbow_flex",
+   "robot/wrist_flex",
+   "robot/wrist_roll",
+   "robot/gripper"
+  ],
+  "_home_qpos": [
+   -0.19200000166893005,
+   -0.2619999945163727,
+   0.2529999911785126,
+   1.1299999952316284,
+   0.07930000126361847,
+   0.800000011920929
+  ],
+  "_home_qvel": [
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0,
+   0.0
+  ]
+ },
+ "dev_robot": {
+  "_name": "robot",
+  "_xpu_device": "cuda:0",
+  "_target_names": [
+   "robot/shoulder_pan",
+   "robot/shoulder_lift",
+   "robot/elbow_flex",
+   "robot/wrist_flex",
+   "robot/wrist_roll",
+   "robot/gripper"
+  ],
+  "_measurements": [],
+  "_num_targets": 6,
+  "_home_ctrl": [
+   -0.19200000166893005,
+   -0.2619999945163727,
+   0.2529999911785126,
+   1.1299999952316284,
+   0.07930000126361847,
+   0.800000011920929
+  ],
+  "_joint_qpos_ids": [
+   7,
+   8,
+   9,
+   10,
+   11,
+   12
+  ],
+  "_joint_qvel_ids": [
+   6,
+   7,
+   8,
+   9,
+   10,
+   11
+  ],
+  "_ctrl_ids": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "_out_ids": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5
+  ],
+  "_tendon_ids": [],
+  "_joints": [
+   "<mujoco._specs.MjsJoint object at 0x78a5b87832f0>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b8783330>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b87833f0>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b8783430>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b8783470>",
+   "<mujoco._specs.MjsJoint object at 0x78a5b87834f0>"
+  ]
+ },
+ "dev_ee": {
+  "_name": "ee",
+  "_site_name": "robot/gripperframe",
+  "_site_id": 1
+ },
+ "dev_object": {
+  "_name": "object",
+  "_body_name": "cube/cube",
+  "_joint_name": "cube/cube_freejoint",
+  "_measurements": [
+   "xpos",
+   "xquat"
+  ],
+  "_body_id": 1,
+  "_joint_id": 0,
+  "_nworld": 4
+ },
+ "dev_target": {
+  "_name": "target",
+  "_body_name": "target/target",
+  "_nworld": 4
+ },
+ "dev_floor_contact": {
+  "_name": "floor_contact",
+  "_fields": [
+   "found"
+  ],
+  "_history_length": 0,
+  "_dark": false,
+  "_total_dims": 1,
+  "_sensor_indices": [
+   0,
+   1,
+   2
+  ],
+  "_n_sensors": 3,
+  "_sensor_names": [
+   "floor_contact/robot/gripper",
+   "floor_contact/robot/moving_jaw_so101_v1",
+   "floor_contact/robot/camera_mount"
+  ]
+ },
+ "joint_names": [
+  "cube/cube_freejoint",
+  "robot/shoulder_pan",
+  "robot/shoulder_lift",
+  "robot/elbow_flex",
+  "robot/wrist_flex",
+  "robot/wrist_roll",
+  "robot/gripper"
+ ],
+ "jnt_qposadr": [
+  0,
+  7,
+  8,
+  9,
+  10,
+  11,
+  12
+ ],
+ "jnt_dofadr": [
+  0,
+  6,
+  7,
+  8,
+  9,
+  10,
+  11
+ ],
+ "jnt_range": [
+  [
+   0.0,
+   0.0
+  ],
+  [
+   -1.91986,
+   1.91986
+  ],
+  [
+   -1.7453293,
+   1.7453293
+  ],
+  [
+   -1.69,
+   1.69
+  ],
+  [
+   -1.658063,
+   1.658063
+  ],
+  [
+   -2.7438473,
+   2.8412063
+  ],
+  [
+   -0.174533,
+   1.7453292
+  ]
+ ],
+ "jnt_limited": [
+  false,
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "actuators": [
+  {
+   "name": "robot/shoulder_pan",
+   "trnid": 1,
+   "gainprm": [
+    251.5896,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -251.5896,
+    -17.5096
+   ],
+   "ctrlrange": [
+    -1.91986,
+    1.91986
+   ]
+  },
+  {
+   "name": "robot/shoulder_lift",
+   "trnid": 2,
+   "gainprm": [
+    265.0958,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -265.0958,
+    -28.062
+   ],
+   "ctrlrange": [
+    -1.74533,
+    1.74533
+   ]
+  },
+  {
+   "name": "robot/elbow_flex",
+   "trnid": 3,
+   "gainprm": [
+    243.9844,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -243.9844,
+    -25.6669
+   ],
+   "ctrlrange": [
+    -1.69,
+    1.69
+   ]
+  },
+  {
+   "name": "robot/wrist_flex",
+   "trnid": 4,
+   "gainprm": [
+    223.2804,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -223.2804,
+    -25.4543
+   ],
+   "ctrlrange": [
+    -1.65806,
+    1.65806
+   ]
+  },
+  {
+   "name": "robot/wrist_roll",
+   "trnid": 5,
+   "gainprm": [
+    218.4066,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -218.4066,
+    -23.1058
+   ],
+   "ctrlrange": [
+    -2.74385,
+    2.84121
+   ]
+  },
+  {
+   "name": "robot/gripper",
+   "trnid": 6,
+   "gainprm": [
+    223.3508,
+    0.0,
+    0.0
+   ],
+   "biasprm": [
+    0.0,
+    -223.3508,
+    -34.1633
+   ],
+   "ctrlrange": [
+    -0.17453,
+    1.74533
+   ]
+  }
+ ],
+ "geoms": [
+  {
+   "id": 0,
+   "name": "floor",
+   "type": 0,
+   "body": 0,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.0,
+    0.0,
+    0.05
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 1,
+   "name": "cube/cube",
+   "type": 6,
+   "body": 1,
+   "contype": 2,
+   "conaff": 1,
+   "size": [
+    0.015,
+    0.015,
+    0.015
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 2,
+   "name": "target/target",
+   "type": 6,
+   "body": 2,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.015,
+    0.015,
+    0.015
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 3,
+   "name": "robot/base_geom_0",
+   "type": 7,
+   "body": 3,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.018024582725669543,
+    0.025196170470444097,
+    0.0479198108657068
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 4,
+   "name": "robot/base_geom_1",
+   "type": 7,
+   "body": 3,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.048018973849552796,
+    0.05981081679248647,
+    0.055481807991049625
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 5,
+   "name": "robot/base_geom_2",
+   "type": 7,
+   "body": 3,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.012400003604192156,
+    0.019828796638968253,
+    0.02413292057345267
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 6,
+   "name": "robot/base_geom_3",
+   "type": 7,
+   "body": 3,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.005205447308749572,
+    0.021020393261002416,
+    0.025499999523162942
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 7,
+   "name": "robot/shoulder_geom_0",
+   "type": 7,
+   "body": 4,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.012400003604192156,
+    0.019828796638968253,
+    0.02413292057345267
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 8,
+   "name": "robot/shoulder_geom_1",
+   "type": 6,
+   "body": 4,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.023,
+    0.015,
+    0.01
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 9,
+   "name": "robot/shoulder_geom_2",
+   "type": 7,
+   "body": 4,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.014371194482562818,
+    0.0202544160116544,
+    0.029084809898397984
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 10,
+   "name": "robot/shoulder_geom_3",
+   "type": 6,
+   "body": 4,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.038,
+    0.025,
+    0.02
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 11,
+   "name": "robot/shoulder_geom_4",
+   "type": 7,
+   "body": 4,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.02332979678228462,
+    0.041594830716477744,
+    0.049845212767480496
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 12,
+   "name": "robot/upper_arm_geom_0",
+   "type": 7,
+   "body": 5,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.012400003604192156,
+    0.019828796638968253,
+    0.02413292057345267
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 13,
+   "name": "robot/upper_arm_geom_1",
+   "type": 6,
+   "body": 5,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.01,
+    0.07,
+    0.03
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 14,
+   "name": "robot/upper_arm_geom_2",
+   "type": 7,
+   "body": 5,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.014213921038720585,
+    0.03561999262454201,
+    0.0730251164782814
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 15,
+   "name": "robot/upper_arm_geom_3",
+   "type": 6,
+   "body": 5,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.01,
+    0.02,
+    0.015
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 16,
+   "name": "robot/lower_arm_geom_0",
+   "type": 7,
+   "body": 6,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.014381600792773048,
+    0.03659608144949102,
+    0.06741925235676789
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 17,
+   "name": "robot/lower_arm_geom_1",
+   "type": 6,
+   "body": 6,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.07,
+    0.01,
+    0.03
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 18,
+   "name": "robot/lower_arm_geom_2",
+   "type": 7,
+   "body": 6,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.014362716050113931,
+    0.019123246312827906,
+    0.0300704922359716
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 19,
+   "name": "robot/lower_arm_geom_3",
+   "type": 6,
+   "body": 6,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.023,
+    0.013,
+    0.018
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 20,
+   "name": "robot/lower_arm_geom_4",
+   "type": 7,
+   "body": 6,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.012400003604192156,
+    0.019828796638968253,
+    0.02413292057345267
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 21,
+   "name": "robot/wrist_geom_0",
+   "type": 7,
+   "body": 7,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.012400001937263934,
+    0.021935884623074095,
+    0.025344306975875405
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 22,
+   "name": "robot/wrist_geom_1",
+   "type": 6,
+   "body": 7,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.029,
+    0.015,
+    0.018
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 23,
+   "name": "robot/wrist_geom_2",
+   "type": 7,
+   "body": 7,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.01963991491516618,
+    0.041598527643677975,
+    0.04961799998470053
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 24,
+   "name": "robot/wrist_geom_3",
+   "type": 6,
+   "body": 7,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.027,
+    0.01,
+    0.03
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 25,
+   "name": "robot/gripper_geom_0",
+   "type": 7,
+   "body": 8,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.012400003604192156,
+    0.019828796638968253,
+    0.02413292057345267
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 26,
+   "name": "robot/gripper_geom_1",
+   "type": 7,
+   "body": 8,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.029864171530215207,
+    0.03260693243044621,
+    0.07181142698296766
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 27,
+   "name": "robot/gripper_geom_2",
+   "type": 6,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.01,
+    0.01,
+    0.018
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 28,
+   "name": "robot/fixed_jaw_box1",
+   "type": 6,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.0325,
+    0.015,
+    0.015
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 29,
+   "name": "robot/fixed_jaw_box2",
+   "type": 6,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.01,
+    0.015,
+    0.005
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 30,
+   "name": "robot/fixed_jaw_sph_tip1",
+   "type": 2,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.00075,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 31,
+   "name": "robot/fixed_jaw_sph_tip2",
+   "type": 2,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.00075,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 32,
+   "name": "robot/fixed_jaw_sph_tip3",
+   "type": 2,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.00075,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 33,
+   "name": "robot/gripper_geom_8",
+   "type": 7,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.010133822268282066,
+    0.016135411336905985,
+    0.04783577927411816
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 34,
+   "name": "robot/fixed_jaw_box3",
+   "type": 3,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.0011,
+    0.002,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 35,
+   "name": "robot/fixed_jaw_box4",
+   "type": 6,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.001,
+    0.004,
+    0.004
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 36,
+   "name": "robot/fixed_jaw_box5",
+   "type": 6,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.001,
+    0.005,
+    0.006
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 37,
+   "name": "robot/fixed_jaw_box6",
+   "type": 6,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.001,
+    0.009,
+    0.008
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 38,
+   "name": "robot/fixed_jaw_box7",
+   "type": 6,
+   "body": 8,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.001,
+    0.01,
+    0.008
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 39,
+   "name": "robot/camera_mount_geom_0",
+   "type": 7,
+   "body": 9,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.00817147599663293,
+    0.020381324251601222,
+    0.03308388728101171
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 40,
+   "name": "robot/wrist_camera_pcb",
+   "type": 6,
+   "body": 9,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.019,
+    0.019,
+    0.0005
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 41,
+   "name": "robot/wrist_camera_lens",
+   "type": 5,
+   "body": 9,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.007,
+    0.00475,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 42,
+   "name": "robot/camera_box1",
+   "type": 6,
+   "body": 9,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.015,
+    0.015,
+    0.003
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 43,
+   "name": "robot/camera_box2",
+   "type": 6,
+   "body": 9,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.021,
+    0.021,
+    0.003
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 44,
+   "name": "robot/moving_jaw_so101_v1_geom_0",
+   "type": 7,
+   "body": 10,
+   "contype": 0,
+   "conaff": 0,
+   "size": [
+    0.010456722770396693,
+    0.02407062262589546,
+    0.05787487167466076
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0001
+   ]
+  },
+  {
+   "id": 45,
+   "name": "robot/moving_jaw_so101_v1_geom_1",
+   "type": 7,
+   "body": 10,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.00821667573810435,
+    0.01235780976510682,
+    0.022722909621745103
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 46,
+   "name": "robot/moving_jaw_so101_v1_geom_2",
+   "type": 7,
+   "body": 10,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.004712194905936346,
+    0.007213935215470418,
+    0.013993767416774524
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 47,
+   "name": "robot/moving_jaw_box1",
+   "type": 6,
+   "body": 10,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.01,
+    0.01,
+    0.015
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 48,
+   "name": "robot/moving_jaw_sph_tip1",
+   "type": 2,
+   "body": 10,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.00075,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 49,
+   "name": "robot/moving_jaw_sph_tip2",
+   "type": 2,
+   "body": 10,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.00075,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 50,
+   "name": "robot/moving_jaw_sph_tip3",
+   "type": 2,
+   "body": 10,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.00075,
+    0.0,
+    0.0
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 51,
+   "name": "robot/moving_jaw_box2",
+   "type": 6,
+   "body": 10,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.001,
+    0.004,
+    0.004
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  },
+  {
+   "id": 52,
+   "name": "robot/moving_jaw_box3",
+   "type": 6,
+   "body": 10,
+   "contype": 1,
+   "conaff": 1,
+   "size": [
+    0.001,
+    0.005,
+    0.006
+   ],
+   "friction": [
+    1.0,
+    0.005,
+    0.0005
+   ]
+  }
+ ],
+ "bodies": [
+  "world",
+  "cube/cube",
+  "target/target",
+  "robot/base",
+  "robot/shoulder",
+  "robot/upper_arm",
+  "robot/lower_arm",
+  "robot/wrist",
+  "robot/gripper",
+  "robot/camera_mount",
+  "robot/moving_jaw_so101_v1"
+ ],
+ "sites": [
+  "robot/baseframe",
+  "robot/gripperframe"
+ ],
+ "body_mocapid": [
+  -1,
+  -1,
+  0,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1,
+  -1
+ ],
+ "dof_damping": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.6,
+  0.6,
+  0.6,
+  0.6,
+  0.6,
+  0.6
+ ],
+ "qpos0": [
+  0.25,
+  0.0,
+  0.025,
+  1.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0
+ ],
+ "hover_ee_xmat": [
+  0.4267928124394991,
+  -0.2177969820139578,
+  0.8777313768321113,
+  0.08296622326489717,
+  0.9759033188090093,
+  0.20181505923671805,
+  -0.9005356744999842,
+  -0.013311159347424481,
+  0.43457831513972917
+ ],
+ "command_processors": "None",
+ "friction_geoms": [
+  28,
+  29,
+  30,
+  31,
+  32,
+  34,
+  35,
+  36,
+  37,
+  38,
+  44,
+  45,
+  46,
+  47,
+  48,
+  49,
+  50,
+  51,
+  52
+ ],
+ "size_geoms": 1,
+ "gain_actuators": [
+  0,
+  1,
+  2,
+  3,
+  4,
+  5
+ ],
+ "damping_dofs": [
+  1,
+  2,
+  3,
+  4,
+  5,
+  6
+ ],
+ "action_scale": [
+  0.14622027301605472,
+  0.13877058784032037,
+  0.15077808253314556,
+  0.16475919964313931,
+  0.16843584397174813,
+  0.32941453534081816
+ ],
+ "action_offset": [
+  -0.192,
+  -0.262,
+  0.253,
+  1.13,
+  0.0793,
+  0.8
+ ],
+ "set_const_levels_on_reset": [
+  1,
+  0
+ ]
+}

@@ -1,0 +1,14 @@
+absl-py==2.5.1
+etils==1.15.0
+fsspec==2026.9.0
+glfw==2.11.0
+importlib-resources==7.1.0
+mujoco==3.17.0
+mujoco-warp==3.17.0
+numpy==2.4.6
+nvidia-cublas==13.10.1.6
+nvidia-cuda-nvrtc==13.5.37
+pyopengl==3.1.10
+typing-extensions==4.16.0
+websockets==17.4
+zipp==4.1.2

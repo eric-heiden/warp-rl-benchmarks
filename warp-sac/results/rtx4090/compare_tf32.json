@@ -1,0 +1,272 @@
+{
+ "pendulum (1024 envs, batch 8192)": {
+  "warp": {
+   "ms_per_iter": 10.73,
+   "ms_series": [
+    12.96,
+    10.85,
+    10.71,
+    10.73
+   ],
+   "returns": [
+    NaN,
+    -947.73,
+    NaN,
+    -598.14
+   ],
+   "wall_s": 5.845829661000039,
+   "setup_s": null,
+   "log_tail": "iter   400  env steps    409600  return   -598.14  critic loss  43.0718  alpha 0.0820    10.73 ms/iter  (   4.5 s)"
+  },
+  "torch eager": {
+   "ms_per_iter": 36.95,
+   "ms_series": [
+    35.31,
+    37.09,
+    37.67,
+    36.95
+   ],
+   "returns": [
+    NaN,
+    -994.61,
+    NaN,
+    -599.83
+   ],
+   "wall_s": 18.111234031000095,
+   "setup_s": 0.0,
+   "log_tail": "iter   400  env steps    409600  return   -599.83  critic loss  45.9402  alpha 0.0806    36.95 ms/iter  (  14.7 s)"
+  },
+  "torch compile+graph": {
+   "ms_per_iter": 13.58,
+   "ms_series": [
+    13.46,
+    13.63,
+    13.71,
+    13.58
+   ],
+   "returns": [
+    NaN,
+    -1001.27,
+    NaN,
+    -569.49
+   ],
+   "wall_s": 16.239588335999997,
+   "setup_s": 6.2,
+   "log_tail": "iter   400  env steps    409600  return   -569.49  critic loss  45.2702  alpha 0.0809    13.58 ms/iter  (   5.4 s)"
+  },
+  "jax": {
+   "ms_per_iter": 11.26,
+   "ms_series": [
+    296.38,
+    313.28,
+    11.19,
+    11.2,
+    11.21,
+    11.27,
+    11.33,
+    11.22,
+    11.29,
+    11.28,
+    11.26,
+    11.26
+   ],
+   "returns": [
+    NaN,
+    -1041.06,
+    NaN,
+    -595.01,
+    NaN,
+    -424.94,
+    NaN,
+    -158.7,
+    NaN,
+    -161.67,
+    NaN,
+    -158.67
+   ],
+   "wall_s": 117.11343122799997,
+   "setup_s": 38.3,
+   "log_tail": "iter  1200  env steps   1228800  return   -158.67  critic loss   5.7006  alpha 0.0861    11.26 ms/iter  (  71.9 s)"
+  }
+ },
+ "12-pendulum (4096 envs, batch 8192)": {
+  "warp": {
+   "ms_per_iter": 11.12,
+   "ms_series": [
+    13.29,
+    10.99,
+    11.18,
+    11.12
+   ],
+   "returns": [
+    NaN,
+    -1225.2,
+    NaN,
+    -1228.45
+   ],
+   "wall_s": 6.005186748000028,
+   "setup_s": null,
+   "log_tail": "iter   400  env steps   1638400  return  -1228.45  critic loss  43.1466  alpha 0.0785    11.12 ms/iter  (   4.7 s)"
+  },
+  "torch eager": {
+   "ms_per_iter": 32.66,
+   "ms_series": [
+    36.76,
+    33.25,
+    33.01,
+    32.66
+   ],
+   "returns": [
+    NaN,
+    -1228.03,
+    NaN,
+    -1229.2
+   ],
+   "wall_s": 16.877693023999996,
+   "setup_s": 0.0,
+   "log_tail": "iter   400  env steps   1638400  return  -1229.20  critic loss  38.7150  alpha 0.0784    32.66 ms/iter  (  13.6 s)"
+  },
+  "torch compile+graph": {
+   "ms_per_iter": 20.61,
+   "ms_series": [
+    20.62,
+    20.66,
+    20.77,
+    20.61
+   ],
+   "returns": [
+    NaN,
+    -1229.12,
+    NaN,
+    -1227.26
+   ],
+   "wall_s": 44.86317954100002,
+   "setup_s": 31.5,
+   "log_tail": "iter   400  env steps   1638400  return  -1227.26  critic loss  38.7100  alpha 0.0785    20.61 ms/iter  (   8.2 s)"
+  },
+  "jax": {
+   "ms_per_iter": 11.43,
+   "ms_series": [
+    308.28,
+    317.36,
+    11.89,
+    11.56,
+    11.54,
+    11.6,
+    11.92,
+    11.83,
+    11.64,
+    11.66,
+    11.44,
+    11.43
+   ],
+   "returns": [
+    NaN,
+    -1227.16,
+    NaN,
+    -1227.76,
+    NaN,
+    -1228.51,
+    NaN,
+    -1228.23,
+    NaN,
+    -1237.49,
+    NaN,
+    -1238.45
+   ],
+   "wall_s": 127.30805612899985,
+   "setup_s": 46.4,
+   "log_tail": "iter  1200  env steps   4915200  return  -1238.45  critic loss   4.5056  alpha 0.0488    11.43 ms/iter  (  73.9 s)"
+  }
+ },
+ "pendulum (1024 envs, batch 1024)": {
+  "warp": {
+   "ms_per_iter": 1.98,
+   "ms_series": [
+    3.59,
+    1.99,
+    1.97,
+    1.98
+   ],
+   "returns": [
+    NaN,
+    -963.23,
+    NaN,
+    -524.97
+   ],
+   "wall_s": 2.369754902000068,
+   "setup_s": null,
+   "log_tail": "iter   400  env steps    409600  return   -524.97  critic loss  42.8380  alpha 0.0809     1.98 ms/iter  (   1.0 s)"
+  },
+  "torch eager": {
+   "ms_per_iter": 32.06,
+   "ms_series": [
+    35.33,
+    33.99,
+    31.75,
+    32.06
+   ],
+   "returns": [
+    NaN,
+    -1029.24,
+    NaN,
+    -545.39
+   ],
+   "wall_s": 16.54321766299995,
+   "setup_s": 0.0,
+   "log_tail": "iter   400  env steps    409600  return   -545.39  critic loss  45.9975  alpha 0.0815    32.06 ms/iter  (  13.3 s)"
+  },
+  "torch compile+graph": {
+   "ms_per_iter": 2.45,
+   "ms_series": [
+    2.55,
+    2.45,
+    2.45,
+    2.45
+   ],
+   "returns": [
+    NaN,
+    -1026.15,
+    NaN,
+    -524.4
+   ],
+   "wall_s": 24.124557385000116,
+   "setup_s": 17.9,
+   "log_tail": "iter   400  env steps    409600  return   -524.40  critic loss  45.7370  alpha 0.0817     2.45 ms/iter  (   1.0 s)"
+  },
+  "jax": {
+   "ms_per_iter": 1.85,
+   "ms_series": [
+    265.36,
+    257.31,
+    1.84,
+    1.84,
+    1.84,
+    1.83,
+    1.83,
+    1.84,
+    1.83,
+    1.84,
+    1.84,
+    1.85
+   ],
+   "returns": [
+    NaN,
+    -1080.4,
+    NaN,
+    -550.32,
+    NaN,
+    -399.86,
+    NaN,
+    -158.11,
+    NaN,
+    -159.46,
+    NaN,
+    -151.69
+   ],
+   "wall_s": 98.81684928100003,
+   "setup_s": 38.1,
+   "log_tail": "iter  1200  env steps   1228800  return   -151.69  critic loss   7.5296  alpha 0.0807     1.85 ms/iter  (  53.8 s)"
+  }
+ }
+}

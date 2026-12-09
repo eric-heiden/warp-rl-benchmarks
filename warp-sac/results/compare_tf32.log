@@ -1,0 +1,12 @@
+pendulum (1024 envs, batch 8192)       warp                   22.69 ms/iter  setup None  wall 10 s | iter   400  env steps    409600  return   -594.25  critic loss  42.7865  alpha 0
+pendulum (1024 envs, batch 8192)       torch eager            59.22 ms/iter  setup 0.0  wall 26 s | iter   400  env steps    409600  return   -591.57  critic loss  45.4935  alpha 0
+pendulum (1024 envs, batch 8192)       torch compile+graph    35.14 ms/iter  setup 3.5  wall 21 s | iter   400  env steps    409600  return   -575.46  critic loss  45.4630  alpha 0
+pendulum (1024 envs, batch 8192)       jax                    30.3 ms/iter  setup 102.1  wall 214 s | iter  1200  env steps   1228800  return   -156.39  critic loss   6.4557  alpha 0
+12-pendulum (4096 envs, batch 8192)    warp                   23.39 ms/iter  setup None  wall 11 s | iter   400  env steps   1638400  return  -1228.51  critic loss  43.1458  alpha 0
+12-pendulum (4096 envs, batch 8192)    torch eager            59.69 ms/iter  setup 0.0  wall 26 s | iter   400  env steps   1638400  return  -1229.49  critic loss  38.7185  alpha 0
+12-pendulum (4096 envs, batch 8192)    torch compile+graph    50.57 ms/iter  setup 17.1  wall 41 s | iter   400  env steps   1638400  return  -1227.26  critic loss  38.7064  alpha 0
+12-pendulum (4096 envs, batch 8192)    jax                    31.03 ms/iter  setup 116.6  wall 229 s | iter  1200  env steps   4915200  return  -1239.16  critic loss   4.4209  alpha 0
+pendulum (1024 envs, batch 1024)       warp                   4.27 ms/iter  setup None  wall 4 s | iter   400  env steps    409600  return   -537.26  critic loss  43.2777  alpha 0
+pendulum (1024 envs, batch 1024)       torch eager            9.51 ms/iter  setup 0.0  wall 6 s | iter   400  env steps    409600  return   -540.98  critic loss  46.2021  alpha 0
+pendulum (1024 envs, batch 1024)       torch compile+graph    4.41 ms/iter  setup 9.2  wall 14 s | iter   400  env steps    409600  return   -512.76  critic loss  45.3830  alpha 0
+pendulum (1024 envs, batch 1024)       jax                    3.65 ms/iter  setup 114.5  wall 227 s | iter  1200  env steps   1228800  return   -157.33  critic loss   7.4850  alpha 0

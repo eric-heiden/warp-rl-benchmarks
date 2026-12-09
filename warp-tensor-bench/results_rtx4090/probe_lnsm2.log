@@ -1,0 +1,15 @@
+Warp 1.20.0.dev0 initialized:
+   CUDA Toolkit 12.8, Driver 13.4
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.20.0.dev0
+Module make__locals__k_395dc12c f422be2 load on device 'cuda:0' took 2632.75 ms  (compiled)
+BD 32 err 4.0978193e-08 us 165.9
+Module make__locals__k_ce891606 1ed516f load on device 'cuda:0' took 1445.18 ms  (compiled)
+BD 64 err 4.4703484e-08 us 167.0
+Module make__locals__k_832a3e47 2260fba load on device 'cuda:0' took 1022.59 ms  (compiled)
+BD 128 err 5.2154064e-08 us 169.0
+Module make__locals__k_61795e62 61795e6 load on device 'cuda:0' took 829.38 ms  (compiled)
+BD 256 err 5.2154064e-08 us 168.6

@@ -1,0 +1,13 @@
+Warp 1.20.0.dev0 initialized:
+   CUDA Toolkit 12.8, Driver 13.4
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.20.0.dev0
+Module map_chain dd05828 load on device 'cuda:0' took 1025.10 ms  (compiled)
+wp.map        us/call 42.12115400002858
+Module __main__ 87a4eae load on device 'cuda:0' took 142.86 ms  (compiled)
+wp.launch     us/call 21.604808000006415
+launch cmd    us/call 7.908507000024655
+torch x*w+b+r us/call 33.06169100005718

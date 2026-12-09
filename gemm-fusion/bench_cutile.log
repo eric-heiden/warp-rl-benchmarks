@@ -1,0 +1,22 @@
+Warp 1.20.0.dev0 initialized:
+   CUDA Toolkit 13.0, Driver 13.4
+   Devices:
+     "cpu"      : "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     \\?\C:\Users\eric-\AppData\Local\NVIDIA\warp\Cache\1.20.0.dev0
+{"kind": "plain", "name": "forward packed projection, 4096 rows", "m": 4096, "n": 2688, "k": 512, "cublaslt_ms": 0.0803800008725375, "cutile_ms": 0.10577500215731561, "cutile_tile": [64, 64, 64], "cublaslt_tflops": 140.26236662871145, "cutile_tflops": 106.58746321963793}
+{"kind": "plain", "name": "forward output projection, 4096 rows", "m": 4096, "n": 512, "k": 1536, "cublaslt_ms": 0.04107000131625682, "cutile_ms": 0.06085499771870673, "cutile_tile": [64, 128, 64], "cublaslt_tflops": 156.86512630935496, "cutile_tflops": 105.86560160234139}
+{"kind": "plain", "name": "forward packed projection, 65536 rows", "m": 65536, "n": 2688, "k": 512, "cublaslt_ms": 1.111640001181513, "cutile_ms": 1.79109999735374, "cutile_tile": [128, 128, 64], "cublaslt_tflops": 162.2725218958232, "cutile_tflops": 100.71387789543581}
+{"kind": "plain", "name": "forward output projection, 65536 rows", "m": 65536, "n": 512, "k": 1536, "cublaslt_ms": 0.619975000154227, "cutile_ms": 1.1634700000286102, "cutile_tile": [64, 128, 64], "cublaslt_tflops": 166.26350268697556, "cutile_tflops": 88.59636698966474}
+{"kind": "plain", "name": "forward readout, 65536 rows", "m": 65536, "n": 256, "k": 600, "cublaslt_ms": 0.14521499979309738, "cutile_ms": null, "cutile_tile": null, "cublaslt_tflops": 138.64035553272768, "cutile_tflops": null}
+{"kind": "plain", "name": "backward dM = dH W_out^T", "m": 65536, "n": 1536, "k": 512, "cublaslt_ms": 0.6517700006952509, "cutile_ms": 1.0688850015867501, "cutile_tile": [64, 64, 64], "cublaslt_tflops": 158.15274559130393, "cutile_tflops": 96.43620684262557}
+{"kind": "plain", "name": "backward dZ = dP W_in^T", "m": 65536, "n": 512, "k": 2688, "cublaslt_ms": 1.0956849990179762, "cutile_ms": 1.6963700007181615, "cutile_tile": [128, 128, 64], "cublaslt_tflops": 164.63548062962982, "cutile_tflops": 106.33801962757661}
+{"kind": "plain", "name": "weight gradient dW_in = Z^T dP", "m": 512, "n": 2688, "k": 65536, "cublaslt_ms": 1.150385002256371, "cutile_ms": 1.6117349994601682, "cutile_tile": [64, 64, 64], "cublaslt_tflops": 156.8071785343036, "cutile_tflops": 111.92201353970664}
+{"kind": "plain", "name": "weight gradient dW_out = M^T dH", "m": 1536, "n": 512, "k": 65536, "cublaslt_ms": 0.7073150016367435, "cutile_ms": 1.0569499980192631, "cutile_tile": [64, 64, 64], "cublaslt_tflops": 145.7331102344391, "cutile_tflops": 97.52515757336835}
+Module __main__ 8f5a652 load on device 'cuda:0' took 1618.64 ms  (compiled)
+{"kind": "swiglu", "name": "SwiGLU projection, 1024 rows", "m": 1024, "ffn": 1024, "k": 512, "cublaslt_gemm_ms": 0.019225000869482756, "cublaslt_plus_kernel_ms": 0.04017000028397888, "cutile_fused_ms": 0.0242049980442971, "cutile_tile": [128, 64, 64]}
+{"kind": "swiglu", "name": "SwiGLU projection, 4096 rows", "m": 4096, "ffn": 1024, "k": 512, "cublaslt_gemm_ms": 0.05552000075113028, "cublaslt_plus_kernel_ms": 0.0728850020095706, "cutile_fused_ms": 0.0832049991004169, "cutile_tile": [128, 64, 64]}
+{"kind": "swiglu", "name": "SwiGLU projection, 16384 rows", "m": 16384, "ffn": 1024, "k": 512, "cublaslt_gemm_ms": 0.21314499899744987, "cublaslt_plus_kernel_ms": 0.317660000291653, "cutile_fused_ms": 0.32789999968372285, "cutile_tile": [128, 64, 64]}
+{"kind": "swiglu", "name": "SwiGLU projection, 65536 rows", "m": 65536, "ffn": 1024, "k": 512, "cublaslt_gemm_ms": 0.847255002008751, "cublaslt_plus_kernel_ms": 1.2915400002384558, "cutile_fused_ms": 1.4400999993085861, "cutile_tile": [64, 128, 64]}
+{"kind": "swiglu_backward", "name": "SwiGLU backward, 65536 rows", "m": 65536, "ffn": 1024, "k": 512, "cublaslt_gemm_ms": 0.42868999880738556, "cublaslt_plus_kernel_ms": 1.2074049998773262, "cutile_fused_ms": 1.6417799983173609, "cutile_tile": [64, 128, 64]}

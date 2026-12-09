@@ -1,0 +1,122 @@
+WARNING: Attach conflict when attaching 'so101' to 'plane', policy is 'warning'
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+
+<repo>/mujoco_playground/third_party/reaf_sim/reaf/simulation/torch/_src/core/simulator.py:108: UserWarning: Attach conflict when attaching 'so101' to 'plane', policy is 'warning'
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+  self._mj_model = self._mj_spec.compile()
+Warp 1.18.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.4
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.18.0
+Module mujoco_warp._src.set_const 80d38df load on device 'cuda:0' took 3763.42 ms  (compiled)
+Module mujoco_warp._src.smooth 441c003 load on device 'cuda:0' took 4550.73 ms  (compiled)
+Module _nxn_broadphase__locals__kernel_9a22b4a1 9a22b4a load on device 'cuda:0' took 474.70 ms  (compiled)
+Module _nxn_broadphase__locals__kernel_9a22b4a1 7033d20 load on device 'cuda:0' took 788.59 ms  (compiled)
+Module ccd_kernel_builder__locals__ccd_kernel_4d3e6f9c 4d3e6f9 load on device 'cuda:0' took 25695.67 ms  (compiled)
+Module ccd_kernel_builder__locals__ccd_kernel_7af27491 7af2749 load on device 'cuda:0' took 29486.74 ms  (compiled)
+Module _primitive_narrowphase__locals__primitive_narrowphase_c5c3a4c4 c5c3a4c load on device 'cuda:0' took 3851.79 ms  (compiled)
+Module mujoco_warp._src.constraint 8d4d513 load on device 'cuda:0' took 90.96 ms  (compiled)
+Module _friction_dof__locals__kernel_3e1b25b9 3e1b25b load on device 'cuda:0' took 245.42 ms  (compiled)
+Module _limit_slide_hinge__locals__kernel_2d7f0194 2d7f019 load on device 'cuda:0' took 255.95 ms  (compiled)
+Module _efc_contact_init__locals__kernel_4b889bb1 4b889bb load on device 'cuda:0' took 145.69 ms  (compiled)
+Module _efc_contact_jac_dense__locals__kernel_5f90c20f d32528c load on device 'cuda:0' took 616.53 ms  (compiled)
+Module _efc_contact_update__locals__kernel_fd314d91 fd314d9 load on device 'cuda:0' took 276.99 ms  (compiled)
+Module _transmission__locals__kernel_1bdbf482 1bdbf48 load on device 'cuda:0' took 798.05 ms  (compiled)
+Module _contact_match_builder__locals___contact_match_f5b6ebaf f5b6eba load on device 'cuda:0' took 363.31 ms  (compiled)
+Module _contact_sort__locals__contact_sort_bed1da43 6afef3a load on device 'cuda:0' took 215.03 ms  (compiled)
+Module mujoco_warp._src.sensor f748fd2 load on device 'cuda:0' took 4338.06 ms  (compiled)
+Module mujoco_warp._src.forward 62ed0d0 load on device 'cuda:0' took 8045.87 ms  (compiled)
+Module mujoco_warp._src.passive a59a48e load on device 'cuda:0' took 3158.79 ms  (compiled)
+Module _gravity_force__locals__kernel_13862bab 13862ba load on device 'cuda:0' took 143.87 ms  (compiled)
+Module _qfrc_passive_kernel__locals__kernel_976399dd 976399d load on device 'cuda:0' took 108.03 ms  (compiled)
+Module _qfrc_actuator__locals__kernel_5704235d 5704235 load on device 'cuda:0' took 159.83 ms  (compiled)
+Module _qfrc_smooth__locals__kernel_8b823980 8b82398 load on device 'cuda:0' took 106.90 ms  (compiled)
+Module mujoco_warp._src.support 970ef9a load on device 'cuda:0' took 254.94 ms  (compiled)
+Module _small_cholesky_factorize_solve_block__locals__kernel_9da335f1 a5c2521 load on device 'cuda:0' took 353.79 ms  (compiled)
+Module _solve_init_dof__locals__kernel_15fd9529 15fd952 load on device 'cuda:0' took 89.75 ms  (compiled)
+Module mujoco_warp._src.solver b7b9b35 load on device 'cuda:0' took 699.02 ms  (compiled)
+Module _solve_init_jaref_kernel__locals__kernel_3df8ee5a 3df8ee5 load on device 'cuda:0' took 125.20 ms  (compiled)
+Module mul_m_kernel__locals___mul_m_f3de1cc7 f3de1cc load on device 'cuda:0' took 177.11 ms  (compiled)
+Module _update_constraint_efc__locals__kernel_867d7711 867d771 load on device 'cuda:0' took 182.42 ms  (compiled)
+Module _update_constraint_init_qfrc_constraint_dense__locals__kernel_bd7ca2ec bd7ca2e load on device 'cuda:0' took 115.70 ms  (compiled)
+Module _update_gradient_zero_grad_dot__locals__kernel_b20934d7 b20934d load on device 'cuda:0' took 89.40 ms  (compiled)
+Module _update_gradient_grad__locals__kernel_b7028268 b702826 load on device 'cuda:0' took 99.10 ms  (compiled)
+Module _update_gradient_JTDAJ_dense_tiled__locals__kernel_1940eaad 478b406 load on device 'cuda:0' took 435.93 ms  (compiled)
+Module _update_gradient_JTCJ_dense__locals__kernel_9fe97875 9fe9787 load on device 'cuda:0' took 211.09 ms  (compiled)
+Module _update_gradient_cholesky__locals__kernel_58f9903a 99c9955 load on device 'cuda:0' took 5817.73 ms  (compiled)
+Module _linesearch_iterative_kernel__locals__kernel_1fdf8033 14adcb6 load on device 'cuda:0' took 1735.26 ms  (compiled)
+Module _solve_done__locals__kernel_5c8f0d18 5c8f0d1 load on device 'cuda:0' took 126.18 ms  (compiled)
+Module mujoco_warp._src.derivative e6461e6 load on device 'cuda:0' took 1916.77 ms  (compiled)
+Module _qderiv_actuator_passive_actuation_sparse__locals__kernel_78ba6323 78ba632 load on device 'cuda:0' took 179.63 ms  (compiled)
+Module _next_time_builder__locals___next_time_f62082d8 f62082d load on device 'cuda:0' took 120.32 ms  (compiled)
+Module reset_data__locals__reset_xfrc_applied_352ea78a 352ea78 load on device 'cuda:0' took 98.32 ms  (compiled)
+Module reset_data__locals__reset_M_eec0f906 eec0f90 load on device 'cuda:0' took 86.71 ms  (compiled)
+Module reset_data__locals__reset_mocap_fc232d6e fc232d6 load on device 'cuda:0' took 101.48 ms  (compiled)
+Module reset_data__locals__reset_contact_6680cc85 6680cc8 load on device 'cuda:0' took 150.39 ms  (compiled)
+Module reset_data__locals__reset_sleep_992f6739 992f673 load on device 'cuda:0' took 108.66 ms  (compiled)
+Module reset_data__locals__reset_nworld_dc537fa5 dc537fa load on device 'cuda:0' took 210.23 ms  (compiled)
+{
+"control_dt": 0.019999999552965164,
+"sim_dt": 0.005,
+"terminations": [
+"TimeoutTerminationChecker timeout=20.0"
+],
+"sensors": [
+{
+"name": "floor_contact/robot/gripper",
+"type": 42,
+"adr": 0,
+"dim": 1,
+"objtype": 1,
+"objid": 8,
+"reftype": 5,
+"refid": 0,
+"intprm": [
+1,
+0,
+1
+]
+},
+{
+"name": "floor_contact/robot/moving_jaw_so101_v1",
+"type": 42,
+"adr": 1,
+"dim": 1,
+"objtype": 1,
+"objid": 10,
+"reftype": 5,
+"refid": 0,
+"intprm": [
+1,
+0,
+1
+]
+},
+{
+"name": "floor_contact/robot/camera_mount",
+"type": 42,
+"adr": 2,
+"dim": 1,
+"objtype": 1,
+"objid": 9,
+"reftype": 5,
+"refid": 0,
+"intprm": [
+1,
+0,
+1
+]
+}
+],
+"nconmax": 64,
+"njmax": 256
+}
+geoms with contype/conaff>0: [(0, 'floor', 0), (1, 'cube/cube', 6), (8, 'robot/shoulder_geom_1', 6), (10, 'robot/shoulder_geom_3', 6), (13, 'robot/upper_arm_geom_1', 6), (15, 'robot/upper_arm_geom_3', 6), (17, 'robot/lower_arm_geom_1', 6), (19, 'robot/lower_arm_geom_3', 6), (22, 'robot/wrist_geom_1', 6), (24, 'robot/wrist_geom_3', 6), (27, 'robot/gripper_geom_2', 6), (28, 'robot/fixed_jaw_box1', 6), (29, 'robot/fixed_jaw_box2', 6), (30, 'robot/fixed_jaw_sph_tip1', 2), (31, 'robot/fixed_jaw_sph_tip2', 2), (32, 'robot/fixed_jaw_sph_tip3', 2), (33, 'robot/gripper_geom_8', 7), (34, 'robot/fixed_jaw_box3', 3), (35, 'robot/fixed_jaw_box4', 6), (36, 'robot/fixed_jaw_box5', 6), (37, 'robot/fixed_jaw_box6', 6), (38, 'robot/fixed_jaw_box7', 6), (42, 'robot/camera_box1', 6), (43, 'robot/camera_box2', 6), (45, 'robot/moving_jaw_so101_v1_geom_1', 7), (46, 'robot/moving_jaw_so101_v1_geom_2', 7), (47, 'robot/moving_jaw_box1', 6), (48, 'robot/moving_jaw_sph_tip1', 2), (49, 'robot/moving_jaw_sph_tip2', 2), (50, 'robot/moving_jaw_sph_tip3', 2), (51, 'robot/moving_jaw_box2', 6), (52, 'robot/moving_jaw_box3', 6)]
+actuators: [{'name': 'robot/shoulder_pan', 'trnid': 1, 'gainprm': [251.5896, 0.0, 0.0], 'biasprm': [0.0, -251.5896, -17.5096], 'ctrlrange': [-1.91986, 1.91986]}, {'name': 'robot/shoulder_lift', 'trnid': 2, 'gainprm': [265.0958, 0.0, 0.0], 'biasprm': [0.0, -265.0958, -28.062], 'ctrlrange': [-1.74533, 1.74533]}, {'name': 'robot/elbow_flex', 'trnid': 3, 'gainprm': [243.9844, 0.0, 0.0], 'biasprm': [0.0, -243.9844, -25.6669], 'ctrlrange': [-1.69, 1.69]}, {'name': 'robot/wrist_flex', 'trnid': 4, 'gainprm': [223.2804, 0.0, 0.0], 'biasprm': [0.0, -223.2804, -25.4543], 'ctrlrange': [-1.65806, 1.65806]}, {'name': 'robot/wrist_roll', 'trnid': 5, 'gainprm': [218.4066, 0.0, 0.0], 'biasprm': [0.0, -218.4066, -23.1058], 'ctrlrange': [-2.74385, 2.84121]}, {'name': 'robot/gripper', 'trnid': 6, 'gainprm': [223.3508, 0.0, 0.0], 'biasprm': [0.0, -223.3508, -34.1633], 'ctrlrange': [-0.17453, 1.74533]}]
+joints: ['cube/cube_freejoint', 'robot/shoulder_pan', 'robot/shoulder_lift', 'robot/elbow_flex', 'robot/wrist_flex', 'robot/wrist_roll', 'robot/gripper'] [0, 7, 8, 9, 10, 11, 12]
+sites: ['robot/baseframe', 'robot/gripperframe'] bodies: ['world', 'cube/cube', 'target/target', 'robot/base', 'robot/shoulder', 'robot/upper_arm', 'robot/lower_arm', 'robot/wrist', 'robot/gripper', 'robot/camera_mount', 'robot/moving_jaw_so101_v1'] mocap: [-1, -1, 0, -1, -1, -1, -1, -1, -1, -1, -1]

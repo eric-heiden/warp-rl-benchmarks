@@ -1,0 +1,8 @@
+collect step              17.05 ms
+wm update (x1)             9.62 ms
+policy update             96.52 ms
+critic fit                19.44 ms
+learn (all)              164.06 ms
+wm (5 updates)            48.07 ms
+physics (4 substeps)      14.56 ms
+iteration (2.5 collection steps + learn) 206.7 ms -> 4.84 it/s

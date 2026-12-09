@@ -1,0 +1,49 @@
+{
+ "gemm_4096_fp32": {
+  "eager": 2725.8676147460938,
+  "eager_graph": 2782.8219604492188,
+  "compile_graph": 2768.7423706054688
+ },
+ "gemm_4096_tf32": {
+  "eager": 1777.3149108886719,
+  "eager_graph": 1764.7050476074219,
+  "compile_graph": 1768.7489318847656
+ },
+ "ew_chain_64M": {
+  "eager": 4283.58642578125,
+  "eager_graph": 4261.9647216796875,
+  "compile_graph": 1624.0486145019531
+ },
+ "ln_softmax_16kx1k": {
+  "eager": 335.5430221557617,
+  "eager_graph": 335.82000732421875,
+  "compile_graph": 162.4465560913086
+ },
+ "mlp_big_train": {
+  "eager_graph": 3800.7296752929688,
+  "compile_graph": 3659.6224975585938
+ },
+ "rl_policy_fwd": {
+  "eager": 190.3023910522461,
+  "eager_graph": 78.23760032653809,
+  "compile_graph": 78.96495819091797
+ },
+ "rl_policy_train": {
+  "eager_graph": 284.28192138671875,
+  "compile_graph": 230.78912734985352
+ },
+ "rl_policy_small": {
+  "eager": 134.67583656311035,
+  "eager_graph": 19.118080139160156,
+  "compile_graph": 26.412639617919922
+ },
+ "actuator_net_fwd": {
+  "eager": 205.41439056396484,
+  "eager_graph": 73.79456043243408,
+  "compile_graph": 21.964480876922607
+ },
+ "actuator_net_train": {
+  "eager_graph": 231.26720428466797,
+  "compile_graph": 99.84000205993652
+ }
+}

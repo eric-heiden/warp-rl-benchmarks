@@ -1,0 +1,297 @@
+From b9f70766c7bdad50b1335689dbbf109e9dc98685 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Wed, 11 Nov 2026 18:13:39 +0000
+Subject: [PATCH 16/18] Read register tiles with warp shuffles in single-warp
+ tile blocks
+
+In CUDA tile blocks of at most one warp (block_dim <= 32), tile_extract no longer forces its
+input tile into shared memory: register tiles are read with warp shuffles (each register slot is
+shuffled from the owner lane, so per-thread indices keep working), and the adjoint hands each
+lane's gradient to the owning lane with shuffles. Full-warp tile reductions use an xor butterfly
+without a ballot. The common wp.tile_extract(wp.tile_sum(wp.tile(x)), 0) reduction of per-thread
+values then needs no shared memory or block barriers: in a short-window attention kernel with one
+warp per head it went from 86.7 to 46.9 us (raw shuffles: 40.7 us).
+
+Codegen now records the backend of the module being built (codegen.target) so builtins can
+specialize on it; CPU builds keep the shared-memory path.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ .../+tile-extract-single-warp.changed.md      |  1 +
+ warp/__init__.pyi                             |  3 +-
+ warp/_src/builtins.py                         | 10 ++-
+ warp/_src/codegen.py                          |  5 +-
+ warp/native/tile.h                            | 80 ++++++++++++++++---
+ warp/native/tile_reduce.h                     | 12 ++-
+ warp/tests/tile/test_tile_load_extract.py     | 49 ++++++++++++
+ 7 files changed, 144 insertions(+), 16 deletions(-)
+ create mode 100644 changelog/+tile-extract-single-warp.changed.md
+
+diff --git a/changelog/+tile-extract-single-warp.changed.md b/changelog/+tile-extract-single-warp.changed.md
+new file mode 100644
+index 000000000..046a2394c
+--- /dev/null
++++ b/changelog/+tile-extract-single-warp.changed.md
+@@ -0,0 +1 @@
++In CUDA tile blocks of at most one warp (`block_dim <= 32`), `wp.tile_extract()` now reads register tiles with warp shuffles instead of copying them to shared memory, and full-warp `wp.tile_sum()`/`wp.tile_max()`/`wp.tile_min()`/`wp.tile_reduce()` use an xor butterfly that needs no ballot. The common `wp.tile_extract(wp.tile_sum(wp.tile(x)), 0)` reduction of per-thread values runs about 1.9x faster in such blocks, with no shared memory or block barriers.
+diff --git a/warp/__init__.pyi b/warp/__init__.pyi
+index b736af93c..1f2423540 100644
+--- a/warp/__init__.pyi
++++ b/warp/__init__.pyi
+@@ -5528,7 +5528,8 @@ def tile_extract(a: Tile[Any, tuple[int]], i: int32 | int) -> Any:
+     index gives every thread the same value while a per-thread index gives each thread its
+     own element. The current implementation places ``a`` in shared memory before
+     extraction, where it counts against the block's shared-memory budget (see
+-    :ref:`tile_shared_memory_budget`).
++    :ref:`tile_shared_memory_budget`), except in CUDA blocks of at most one warp
++    (``block_dim <= 32``), where register tiles are read with warp shuffles.
+ 
+     Pass one index per tile dimension to read the element itself. A tile of vectors
+     accepts one extra index, which selects a scalar component. A tile of matrices accepts
+diff --git a/warp/_src/builtins.py b/warp/_src/builtins.py
+index bf7f18e4c..c28812bd6 100644
+--- a/warp/_src/builtins.py
++++ b/warp/_src/builtins.py
+@@ -6908,8 +6908,11 @@ def tile_extract_value_func(arg_types, arg_values):
+     if arg_types is None:
+         return Any
+ 
+-    # force the input tile to shared memory
+-    arg_types["a"].storage = "shared"
++    # Other threads' register elements are read through shared memory, except in CUDA blocks of at most one warp,
++    # where register tiles are read with warp shuffles (no shared memory or block barriers).
++    single_warp = warp._src.codegen.target == "cuda" and warp._src.codegen.options.get("block_dim", 256) <= 32
++    if not single_warp:
++        arg_types["a"].storage = "shared"
+ 
+     # count the number of indices (all parameters except the tile "a")
+     num_indices = len(arg_types) - 1
+@@ -6957,7 +6960,8 @@ add_builtin(
+     index gives every thread the same value while a per-thread index gives each thread its
+     own element. The current implementation places ``a`` in shared memory before
+     extraction, where it counts against the block's shared-memory budget (see
+-    :ref:`tile_shared_memory_budget`).
++    :ref:`tile_shared_memory_budget`), except in CUDA blocks of at most one warp
++    (``block_dim <= 32``), where register tiles are read with warp shuffles.
+ 
+     Pass one index per tile dimension to read the element itself. A tile of vectors
+     accepts one extra index, which selects a scalar component. A tile of matrices accepts
+diff --git a/warp/_src/codegen.py b/warp/_src/codegen.py
+index 9786ad56b..4e19dc523 100644
+--- a/warp/_src/codegen.py
++++ b/warp/_src/codegen.py
+@@ -41,6 +41,8 @@ from warp._src.types import (
+ # used as a globally accessible copy
+ # of current compile options (block_dim) etc
+ options = {}
++# backend of the module being built ("cpu", "cuda", or None for backend-neutral analysis)
++target = None
+ 
+ # wp.tid() coordinates are signed 32-bit integers. An extent of 2**31 is
+ # valid because its largest coordinate is 2**31 - 1.
+@@ -2387,8 +2389,9 @@ class Adjoint:
+         else:
+             adj.builder_options = default_builder_options
+ 
+-        global options
++        global options, target
+         options = adj.builder_options
++        target = adj.builder.target if adj.builder else None
+ 
+         adj.deterministic.begin_build(adj.builder_options)
+ 
+diff --git a/warp/native/tile.h b/warp/native/tile.h
+index 7ec034643..70bcaeb89 100644
+--- a/warp/native/tile.h
++++ b/warp/native/tile.h
+@@ -938,6 +938,31 @@ struct tile_empty_t { };
+ template <typename T, typename L, bool Owner> struct tile_shared_t;
+ 
+ // represents a tile stored in registers across a block
++#if defined(__CUDA_ARCH__)
++// Lanes of a block of at most one warp.
++constexpr wp_tile_lane_mask_bits_t tile_warp_mask()
++{
++    return WP_TILE_BLOCK_DIM >= WP_TILE_WARP_SIZE ? WP_TILE_LANE_MASK_ALL
++                                                  : ((((wp_tile_lane_mask_bits_t)1) << WP_TILE_BLOCK_DIM) - 1);
++}
++
++// Read `value` from lane `src_lane` (which may differ per lane) in a block of at most one warp, 32 bits at a time
++// (any trivially copyable tile element type: scalars, vectors, matrices, half precision).
++template <typename T> inline CUDA_CALLABLE_DEVICE T tile_warp_broadcast(const T& value, int src_lane)
++{
++    constexpr wp_tile_lane_mask_bits_t mask = tile_warp_mask();
++    constexpr int words = (sizeof(T) + sizeof(unsigned int) - 1) / sizeof(unsigned int);
++    unsigned int w[words] = {};
++    memcpy(w, &value, sizeof(T));
++    WP_PRAGMA_UNROLL
++    for (int i = 0; i < words; ++i)
++        w[i] = __shfl_sync(mask, w[i], src_lane);
++    T result = value;
++    memcpy(&result, w, sizeof(T));
++    return result;
++}
++#endif
++
+ template <typename T, typename L> struct tile_register_t {
+     using Type = T;
+     using Layout = L;
+@@ -1029,19 +1054,37 @@ template <typename T, typename L> struct tile_register_t {
+         const int reg = Layout::register_from_linear(linear);
+ 
+ #if defined(__CUDA_ARCH__)
+-        __shared__ Type scratch;
++        if constexpr (WP_TILE_BLOCK_DIM <= WP_TILE_WARP_SIZE) {
++            // The block is a single warp: read the owner's register with warp shuffles instead of a shared-memory
++            // round trip and two block barriers (e.g. wp.tile_extract(wp.tile_sum(t), 0)). Each lane may ask for a
++            // different element, so every register slot is shuffled and the requested one kept.
++            if constexpr (Layout::NumRegs == 1) {
++                return tile_warp_broadcast(data[0], thread);
++            } else {
++                Type result = data[0];
++                WP_PRAGMA_UNROLL
++                for (int r = 0; r < Layout::NumRegs; ++r) {
++                    const Type v = tile_warp_broadcast(data[r], thread);
++                    if (r == reg)
++                        result = v;
++                }
++                return result;
++            }
++        } else {
++            __shared__ Type scratch;
+ 
+-        // ensure any previously scheduled threads have finished reading from scratch
+-        WP_TILE_SYNC();
++            // ensure any previously scheduled threads have finished reading from scratch
++            WP_TILE_SYNC();
+ 
+-        if (WP_TILE_THREAD_IDX == thread) {
+-            scratch = data[reg];
+-        }
++            if (WP_TILE_THREAD_IDX == thread) {
++                scratch = data[reg];
++            }
+ 
+-        // ensure extraction thread has updated smem
+-        WP_TILE_SYNC();
++            // ensure extraction thread has updated smem
++            WP_TILE_SYNC();
+ 
+-        return scratch;
++            return scratch;
++        }
+ #else
+         if constexpr (WP_TILE_BLOCK_DIM == 1) {
+             return data[linear];
+@@ -1075,6 +1118,25 @@ template <typename T, typename L> struct tile_register_t {
+         const int thread = Layout::thread_from_linear(linear);
+         const int reg = Layout::register_from_linear(linear);
+ 
++#if defined(__CUDA_ARCH__)
++        if constexpr (WP_TILE_BLOCK_DIM <= WP_TILE_WARP_SIZE) {
++            // every lane may have extracted any element: hand each lane's adjoint to the lane owning its element
++            constexpr wp_tile_lane_mask_bits_t mask = tile_warp_mask();
++            for (int src = 0; src < WP_TILE_BLOCK_DIM; ++src) {
++                const int t = __shfl_sync(mask, thread, src);
++                const int r = __shfl_sync(mask, reg, src);
++                const Type a = tile_warp_broadcast(adj_ret, src);
++                if (WP_TILE_THREAD_IDX == t) {
++                    WP_PRAGMA_UNROLL
++                    for (int k = 0; k < Layout::NumRegs; ++k) {
++                        if (k == r)
++                            data[k] += a;
++                    }
++                }
++            }
++            return;
++        }
++#endif
+         if (WP_TILE_THREAD_IDX == thread) {
+             data[reg] += adj_ret;
+         }
+diff --git a/warp/native/tile_reduce.h b/warp/native/tile_reduce.h
+index bcef86e3e..df0927d12 100644
+--- a/warp/native/tile_reduce.h
++++ b/warp/native/tile_reduce.h
+@@ -347,8 +347,16 @@ template <typename Tile, typename Op> CUDA_CALLABLE_DEVICE auto tile_reduce_impl
+ 
+     // step 2: combine thread results across block
+     T block_sum = thread_sum;
+-    if constexpr (warp_count == 1) {
+-        // fast path: single warp, just do warp reduction
++    if constexpr (warp_count == 1 && WP_TILE_BLOCK_DIM == WP_TILE_WARP_SIZE && Layout::Size >= WP_TILE_BLOCK_DIM) {
++        // fast path: one full warp in which every lane holds an element; an xor butterfly leaves the total in
++        // every lane (no ballot, and a following tile_extract of element 0 reads it without shared memory)
++        const int lane = threadIdx.x % WP_TILE_WARP_SIZE;
++        WP_PRAGMA_UNROLL
++        for (int offset = WP_TILE_WARP_SIZE / 2; offset > 0; offset /= 2)
++            block_sum = f(block_sum, tile_warp_broadcast(block_sum, lane ^ offset));
++        output.data[0] = block_sum;
++    } else if constexpr (warp_count == 1) {
++        // single warp, partially filled: warp reduction over the lanes holding data
+         wp_tile_lane_mask_bits_t mask = __ballot_sync(WP_TILE_LANE_MASK_ALL, thread_has_data);
+         if (thread_has_data)
+             block_sum = warp_reduce(thread_sum, f, mask);
+diff --git a/warp/tests/tile/test_tile_load_extract.py b/warp/tests/tile/test_tile_load_extract.py
+index 8f660531a..f41ac1294 100644
+--- a/warp/tests/tile/test_tile_load_extract.py
++++ b/warp/tests/tile/test_tile_load_extract.py
+@@ -123,5 +123,54 @@ add_function_test(
+ )
+ 
+ 
++# Register tiles read by other threads: single-warp CUDA blocks (block_dim <= 32) read them with warp shuffles,
++# larger blocks through shared memory. Each thread reads its own (per-thread) index of a two-register tile and the
++# block-wide sum; several threads read the same element, so the adjoint must accumulate all of them.
++@wp.kernel(module="unique")
++def tile_extract_register_kernel(x: wp.array[float], idx: wp.array[int], y: wp.array[float], s: wp.array[float]):
++    _blk, i = wp.tid()
++    t = wp.tile_load(x, shape=64, storage="register")
++    t2 = t * t
++    y[i] = wp.tile_extract(t2, idx[i])
++    s[i] = wp.tile_extract(wp.tile_sum(t2), 0)
++
++
++def test_tile_extract_register(test, device):
++    rng = np.random.default_rng(5)
++    x_np = rng.standard_normal(64).astype(np.float32)
++    for block_dim in (16, 32, 64):
++        idx_np = rng.integers(0, 64, block_dim).astype(np.int32)
++        idx_np[: block_dim // 2] = 7  # half the threads read the same element
++        x = wp.array(x_np, dtype=float, device=device, requires_grad=True)
++        y = wp.zeros(block_dim, dtype=float, device=device, requires_grad=True)
++        s = wp.zeros(block_dim, dtype=float, device=device, requires_grad=True)
++        tape = wp.Tape()
++        with tape:
++            wp.launch_tiled(
++                tile_extract_register_kernel,
++                dim=[1],
++                inputs=[x, wp.array(idx_np, dtype=int, device=device)],
++                outputs=[y, s],
++                block_dim=block_dim,
++                device=device,
++            )
++        np.testing.assert_allclose(y.numpy(), x_np[idx_np] ** 2, rtol=1e-6)
++        np.testing.assert_allclose(s.numpy(), np.full(block_dim, (x_np**2).sum()), rtol=1e-5)
++        y.grad = wp.ones(block_dim, dtype=float, device=device)
++        s.grad = wp.ones(block_dim, dtype=float, device=device)
++        tape.backward()
++        counts = np.bincount(idx_np, minlength=64).astype(np.float32)
++        expected = 2.0 * x_np * (counts + block_dim)
++        np.testing.assert_allclose(x.grad.numpy(), expected, rtol=1e-5, err_msg=f"block_dim={block_dim}")
++
++
++add_function_test(
++    TestTileLoadExtract,
++    "test_tile_extract_register",
++    test_tile_extract_register,
++    devices=get_selected_cuda_test_devices(),
++)
++
++
+ if __name__ == "__main__":
+     unittest.main(verbosity=2, failfast=True)
+-- 
+2.34.1
+

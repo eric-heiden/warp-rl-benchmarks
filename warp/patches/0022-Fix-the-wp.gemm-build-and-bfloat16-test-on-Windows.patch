@@ -1,0 +1,80 @@
+From 2889b3dc9d6728232b6761f654e691e082808cab Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Tue, 17 Nov 2026 09:49:38 -0800
+Subject: [PATCH 22/23] Fix the wp.gemm build and bfloat16 test on Windows
+
+<windows.h> defines min and max macros that break std::min in
+cublaslt.cpp, and gemm.h declared wp_cublaslt_init_default without
+WP_API while its definition is exported, which MSVC rejects. The
+mixed-precision test read bfloat16 arrays as raw uint16 bits, but
+.numpy() returns ml_dtypes.bfloat16 values when ml_dtypes is
+installed.
+
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ warp/native/cublaslt.cpp | 3 +++
+ warp/native/gemm.h       | 4 +++-
+ warp/tests/test_gemm.py  | 4 ++--
+ 3 files changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/warp/native/cublaslt.cpp b/warp/native/cublaslt.cpp
+index 89d509bba..f42cfb6fb 100644
+--- a/warp/native/cublaslt.cpp
++++ b/warp/native/cublaslt.cpp
+@@ -34,6 +34,9 @@
+ #include <cuda_runtime.h>
+ 
+ #if defined(_WIN32)
++#ifndef NOMINMAX
++#define NOMINMAX
++#endif
+ #include <windows.h>
+ #else
+ #include <dlfcn.h>
+diff --git a/warp/native/gemm.h b/warp/native/gemm.h
+index d462dcbe1..1ec29fb3c 100644
+--- a/warp/native/gemm.h
++++ b/warp/native/gemm.h
+@@ -13,6 +13,8 @@
+ 
+ #pragma once
+ 
++#include "api.h"
++
+ #include <stdint.h>
+ 
+ struct wp_gemm_desc {
+@@ -72,7 +74,7 @@ bool wp_gemm_cublaslt(
+ // Create the cuBLASLt handle and workspace for ``context`` (must not run during stream capture).
+ bool wp_gemm_cublaslt_prepare(void* context);
+ bool wp_gemm_cublaslt_loaded();
+-extern "C" int wp_cublaslt_init_default();
++extern "C" WP_API int wp_cublaslt_init_default();
+ 
+ // APIC record conversion (gemm.cpp).
+ struct APICGemmRecord;
+diff --git a/warp/tests/test_gemm.py b/warp/tests/test_gemm.py
+index 57561ec1e..dbd9c7389 100644
+--- a/warp/tests/test_gemm.py
++++ b/warp/tests/test_gemm.py
+@@ -150,7 +150,7 @@ def test_gemm_float64_batched(test, device):
+ 
+ def _to_float32(x):
+     v = x.numpy()
+-    if x.dtype == wp.bfloat16:
++    if x.dtype == wp.bfloat16 and v.dtype == np.uint16:  # raw bits unless ml_dtypes is installed
+         return (v.astype(np.uint32) << 16).view(np.float32)
+     return v.astype(np.float32)
+ 
+@@ -163,7 +163,7 @@ def test_gemm_mixed_precision(test, device):
+         b = rng.standard_normal((40, 32)).astype(np.float32)
+         bias = rng.standard_normal(40).astype(np.float32)
+         wa, wb = wp.array(a, dtype=dtype, device=device), wp.array(b, dtype=dtype, device=device)
+-        # reference on the operands rounded to their precision (bfloat16 arrays are returned as raw uint16 bits)
++        # reference on the operands rounded to their precision
+         ar, br = _to_float32(wa), _to_float32(wb)
+         out = wp.zeros((48, 40), dtype=wp.float32, device=device)
+         wp.gemm(wa, wb, out, trans_b=True, bias=wp.array(bias, device=device))
+-- 
+2.30.0.windows.2
+

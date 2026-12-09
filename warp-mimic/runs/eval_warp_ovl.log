@@ -1,0 +1,82 @@
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb" (24 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.19.0
+Module mujoco.mjx.warp.ffi bc5cef1 load on device 'cuda:0' took 0.58 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.smooth 1490cf8 load on device 'cuda:0' took 2.27 ms  (cached)
+Module _nxn_broadphase__locals__kernel_46db41cf 46db41c load on device 'cuda:0' took 0.47 ms  (cached)
+Module _nxn_broadphase__locals__kernel_46db41cf bc37f1f load on device 'cuda:0' took 0.38 ms  (cached)
+Module _primitive_narrowphase__locals__primitive_narrowphase_252a5667 252a566 load on device 'cuda:0' took 0.45 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.constraint 9feb269 load on device 'cuda:0' took 0.38 ms  (cached)
+Module _friction_dof__locals__kernel_877808d3 877808d load on device 'cuda:0' took 0.42 ms  (cached)
+Module _limit_slide_hinge__locals__kernel_71ef3326 71ef332 load on device 'cuda:0' took 0.45 ms  (cached)
+Module _efc_contact_init__locals__kernel_31a89aa1 31a89aa load on device 'cuda:0' took 0.40 ms  (cached)
+Module _efc_contact_jac_sparse__locals__kernel_e30905e0 e30905e load on device 'cuda:0' took 0.39 ms  (cached)
+Module _efc_contact_update__locals__kernel_a67f25cf a67f25c load on device 'cuda:0' took 0.40 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.forward 56f57c3 load on device 'cuda:0' took 0.55 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.passive d02089b load on device 'cuda:0' took 0.59 ms  (cached)
+Module _qfrc_passive_kernel__locals__kernel_887f05a4 887f05a load on device 'cuda:0' took 0.40 ms  (cached)
+Module _qfrc_smooth__locals__kernel_5d93552d 5d93552 load on device 'cuda:0' took 0.37 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.support d4bd46c load on device 'cuda:0' took 0.38 ms  (cached)
+Module _tile_cholesky_factorize_solve_block__locals__kernel_afa2fe10 16bafba load on device 'cuda:0' took 22.20 ms  (cached)
+Module _solve_init_dof__locals__kernel_a80c928f a80c928 load on device 'cuda:0' took 0.38 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.solver 634c6e0 load on device 'cuda:0' took 0.49 ms  (cached)
+Module _solve_init_jaref_kernel__locals__kernel_afee9a05 afee9a0 load on device 'cuda:0' took 0.40 ms  (cached)
+Module mul_m_kernel__locals___mul_m_2eb0ef19 2eb0ef1 load on device 'cuda:0' took 0.41 ms  (cached)
+Module _update_constraint_efc__locals__kernel_01e3395a 01e3395 load on device 'cuda:0' took 0.38 ms  (cached)
+Module _update_constraint_init_qfrc_constraint_sparse__locals__kernel_00ec98ca 00ec98c load on device 'cuda:0' took 0.40 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_eeeb13da eeeb13d load on device 'cuda:0' took 0.38 ms  (cached)
+Module _update_gradient_grad__locals__kernel_9654ebd0 9654ebd load on device 'cuda:0' took 0.36 ms  (cached)
+Module _update_gradient_init_h_sparse__locals__kernel_f37eaf9c f37eaf9 load on device 'cuda:0' took 0.38 ms  (cached)
+Module _JTDACJ_sparse__locals__kernel_2cbabc03 2cbabc0 load on device 'cuda:0' took 0.40 ms  (cached)
+Module _update_gradient_cholesky_blocked__locals__kernel_13a143ef bb53d53 load on device 'cuda:0' took 47.87 ms  (cached)
+Module _linesearch_jv_fused_kernel__locals__kernel_0b69f52d 0b69f52 load on device 'cuda:0' took 0.47 ms  (cached)
+Module _linesearch_iterative_kernel__locals__kernel_129ed0d4 252ad98 load on device 'cuda:0' took 0.51 ms  (cached)
+Module _update_constraint_efc__locals__kernel_81674199 8167419 load on device 'cuda:0' took 0.40 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_ba7e8e2f ba7e8e2 load on device 'cuda:0' took 0.37 ms  (cached)
+Module _update_gradient_grad__locals__kernel_4f2bb7a9 4f2bb7a load on device 'cuda:0' took 0.35 ms  (cached)
+Module _update_gradient_h_incremental_sparse__locals__kernel_96d0ac2d 96d0ac2 load on device 'cuda:0' took 0.37 ms  (cached)
+Module _update_gradient_cholesky_blocked_skip_unchanged__locals__kernel_c48335e7 9a9fb7e load on device 'cuda:0' took 51.25 ms  (cached)
+Module _solve_done__locals__kernel_e0425382 e042538 load on device 'cuda:0' took 0.49 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.derivative c38e6c8 load on device 'cuda:0' took 0.78 ms  (cached)
+Module _next_time_builder__locals___next_time_1cb22d2e 1cb22d2 load on device 'cuda:0' took 0.44 ms  (cached)
+[eval] it 100 (0.35 min): return 0.0029, failed 40.00/40
+[eval] it 200 (0.67 min): return 0.0038, failed 40.00/40
+[eval] it 300 (0.99 min): return 0.0054, failed 40.00/40
+[eval] it 400 (1.31 min): return 0.2176, failed 37.25/40
+[eval] it 500 (1.64 min): return 0.5594, failed 17.00/40
+[eval] it 600 (1.96 min): return 0.6270, failed 14.00/40
+[eval] it 700 (2.28 min): return 0.6714, failed 13.75/40
+[eval] it 800 (2.60 min): return 0.7052, failed 11.75/40
+[eval] it 900 (2.92 min): return 0.7406, failed 8.50/40
+[eval] it 1000 (3.24 min): return 0.7673, failed 5.75/40
+[eval] it 1100 (3.61 min): return 0.7935, failed 5.00/40
+[eval] it 1200 (3.99 min): return 0.7899, failed 3.75/40
+[eval] it 1300 (4.37 min): return 0.8303, failed 1.75/40
+[eval] it 1400 (4.74 min): return 0.8359, failed 0.00/40
+[eval] it 1500 (5.08 min): return 0.8369, failed 0.00/40
+[eval] it 1600 (5.46 min): return 0.8402, failed 0.50/40
+[eval] it 1700 (5.83 min): return 0.8453, failed 0.00/40
+[eval] it 1800 (6.22 min): return 0.8487, failed 0.00/40
+[eval] it 1900 (6.59 min): return 0.8505, failed 0.50/40
+[eval] it 2000 (6.92 min): return 0.8529, failed 0.25/40
+[eval] it 2100 (7.31 min): return 0.8531, failed 0.00/40
+[eval] it 2200 (7.68 min): return 0.8529, failed 0.00/40
+[eval] it 2300 (8.06 min): return 0.8535, failed 0.25/40
+[eval] it 2400 (8.43 min): return 0.8506, failed 1.75/40
+[eval] it 2500 (8.76 min): return 0.8555, failed 0.75/40
+[eval] it 2600 (9.13 min): return 0.8561, failed 0.50/40
+[eval] it 2700 (9.52 min): return 0.8571, failed 0.50/40
+[eval] it 2800 (9.89 min): return 0.8500, failed 0.50/40
+[eval] it 2900 (10.26 min): return 0.8572, failed 0.00/40
+[eval] it 3000 (10.58 min): return 0.8571, failed 0.00/40
+[eval] it 3100 (10.97 min): return 0.8597, failed 0.00/40
+[eval] it 3200 (11.34 min): return 0.8608, failed 0.00/40
+[eval] it 3300 (11.71 min): return 0.8610, failed 0.00/40
+[eval] it 3400 (12.08 min): return 0.8610, failed 0.00/40
+[eval] it 3500 (12.42 min): return 0.8599, failed 0.00/40
+group of 35 checkpoints x 4 reps x 40 clips = 5600 worlds: 14000 steps in 486 s
+first >= 0.82: 4.37 min (it 1300) | >= 0.82 and 0 failed, held x3: 10.26 min (it 2900) | total eval 493 s -> ../../runs/warp_ovl/eval_jax_r4.csv

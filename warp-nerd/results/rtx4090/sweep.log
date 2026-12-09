@@ -1,0 +1,220 @@
+[1/110] warp_nerd.py --model gpt --task train --precision fp32
+    {'framework': 'warp', 'mode': 'graph', 'ms': 7.232880249023437, 'error': None}
+[2/110] torch_nerd.py --mode eager --model gpt --task train --precision fp32
+    {'framework': 'torch', 'mode': 'eager', 'ms': 13.181358642578125, 'error': None}
+[3/110] torch_nerd.py --mode compile+graph --attn sdpa --model gpt --task train --precision fp32
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 11.8276025390625, 'error': None}
+[4/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task train --precision fp32
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 9.299371337890625, 'error': None}
+[5/110] jax_nerd.py --model gpt --task train --precision fp32
+    {'framework': 'jax', 'mode': 'jit', 'ms': 9.286095039997235, 'error': None}
+[6/110] warp_nerd.py --model gpt --task train --precision bf16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 4.68970947265625, 'error': None}
+[7/110] torch_nerd.py --mode eager --model gpt --task train --precision bf16
+    {'framework': 'torch', 'mode': 'eager', 'ms': 10.91644775390625, 'error': None}
+[8/110] torch_nerd.py --mode compile+graph --attn sdpa --model gpt --task train --precision bf16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 9.311641845703125, 'error': None}
+[9/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task train --precision bf16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 5.141299438476563, 'error': None}
+[10/110] jax_nerd.py --model gpt --task train --precision bf16
+    {'framework': 'jax', 'mode': 'jit', 'ms': 5.756982340008108, 'error': None}
+[11/110] warp_nerd.py --model mlp --task train --precision fp32
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.28141567230224607, 'error': None}
+[12/110] torch_nerd.py --mode eager --model mlp --task train --precision fp32
+    {'framework': 'torch', 'mode': 'eager', 'ms': 1.87804931640625, 'error': None}
+[13/110] torch_nerd.py --mode compile+graph --model mlp --task train --precision fp32
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.9630924987792969, 'error': None}
+[14/110] jax_nerd.py --model mlp --task train --precision fp32
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.26939882000078796, 'error': None}
+[15/110] warp_nerd.py --model mlp --task train --precision bf16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.19052352905273437, 'error': None}
+[16/110] torch_nerd.py --mode eager --model mlp --task train --precision bf16
+    {'framework': 'torch', 'mode': 'eager', 'ms': 2.971299743652344, 'error': None}
+[17/110] torch_nerd.py --mode compile+graph --model mlp --task train --precision bf16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.22390783309936524, 'error': None}
+[18/110] jax_nerd.py --model mlp --task train --precision bf16
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.20354234000478755, 'error': None}
+[19/110] warp_nerd.py --model lstm --task train --precision fp32
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.8818637084960937, 'error': None}
+[20/110] torch_nerd.py --mode eager --model lstm --task train --precision fp32
+    {'framework': 'torch', 'mode': 'eager', 'ms': 3.6234649658203124, 'error': None}
+[21/110] torch_nerd.py --mode compile+graph --model lstm --task train --precision fp32
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.9882009887695312, 'error': None}
+[22/110] jax_nerd.py --model lstm --task train --precision fp32
+    {'framework': 'jax', 'mode': 'jit', 'ms': 1.22706006000044, 'error': None}
+[23/110] warp_nerd.py --model lstm --task train --precision bf16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.6633267211914062, 'error': None}
+[24/110] torch_nerd.py --mode eager --model lstm --task train --precision bf16
+    {'framework': 'torch', 'mode': 'eager', 'ms': 5.3513623046875, 'error': None}
+[25/110] torch_nerd.py --mode compile+graph --model lstm --task train --precision bf16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.7314809417724609, 'error': None}
+[26/110] jax_nerd.py --model lstm --task train --precision bf16
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.7673667000017304, 'error': None}
+[27/110] warp_nerd.py --opt --model gpt --task infer --precision fp32 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 1.9497779846191405, 'error': None}
+[28/110] torch_nerd.py --mode eager --model gpt --task infer --precision fp32 --batch 512
+    {'framework': 'torch', 'mode': 'eager', 'ms': 3.4606900024414062, 'error': None}
+[29/110] torch_nerd.py --mode compile+graph --opt --attn math --model gpt --task infer --precision fp32 --batch 512
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 2.1853184509277344, 'error': None}
+[30/110] jax_nerd.py --opt --model gpt --task infer --precision fp32 --batch 512
+    {'framework': 'jax', 'mode': 'jit', 'ms': 2.050746419999996, 'error': None}
+[31/110] warp_nerd.py --opt --model gpt --task infer --precision fp32 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 19.15473876953125, 'error': None}
+[32/110] torch_nerd.py --mode eager --model gpt --task infer --precision fp32 --batch 4096
+    {'framework': 'torch', 'mode': 'eager', 'ms': 32.66205810546875, 'error': None}
+[33/110] torch_nerd.py --mode compile+graph --opt --attn math --model gpt --task infer --precision fp32 --batch 4096
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 25.13215576171875, 'error': None}
+[34/110] jax_nerd.py --opt --model gpt --task infer --precision fp32 --batch 4096
+    {'framework': 'jax', 'mode': 'jit', 'ms': 22.88478219999888, 'error': None}
+[35/110] warp_nerd.py --opt --model gpt --task infer --precision bf16 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 1.2906906127929687, 'error': None}
+[36/110] torch_nerd.py --mode eager --model gpt --task infer --precision bf16 --batch 512
+    {'framework': 'torch', 'mode': 'eager', 'ms': 3.0186285400390624, 'error': None}
+[37/110] torch_nerd.py --mode compile+graph --opt --attn math --model gpt --task infer --precision bf16 --batch 512
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 1.2695494079589844, 'error': None}
+[38/110] jax_nerd.py --opt --model gpt --task infer --precision bf16 --batch 512
+    {'framework': 'jax', 'mode': 'jit', 'ms': 1.3108886400004849, 'error': None}
+[39/110] warp_nerd.py --opt --model gpt --task infer --precision bf16 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 10.151726684570313, 'error': None}
+[40/110] torch_nerd.py --mode eager --model gpt --task infer --precision bf16 --batch 4096
+    {'framework': 'torch', 'mode': 'eager', 'ms': 18.369207763671874, 'error': None}
+[41/110] torch_nerd.py --mode compile+graph --opt --attn math --model gpt --task infer --precision bf16 --batch 4096
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 10.5575634765625, 'error': None}
+[42/110] jax_nerd.py --opt --model gpt --task infer --precision bf16 --batch 4096
+    {'framework': 'jax', 'mode': 'jit', 'ms': 11.079341380000187, 'error': None}
+[43/110] warp_nerd.py --opt --model mlp --task infer --precision fp32 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.028220160007476805, 'error': None}
+[44/110] torch_nerd.py --mode eager --model mlp --task infer --precision fp32 --batch 512
+    {'framework': 'torch', 'mode': 'eager', 'ms': 0.3033932876586914, 'error': None}
+[45/110] torch_nerd.py --mode compile+graph --opt --model mlp --task infer --precision fp32 --batch 512
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.0349183988571167, 'error': None}
+[46/110] jax_nerd.py --opt --model mlp --task infer --precision fp32 --batch 512
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.08230594000451674, 'error': None}
+[47/110] warp_nerd.py --opt --model mlp --task infer --precision fp32 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.054839677810668945, 'error': None}
+[48/110] torch_nerd.py --mode eager --model mlp --task infer --precision fp32 --batch 4096
+    {'framework': 'torch', 'mode': 'eager', 'ms': 0.28773696899414064, 'error': None}
+[49/110] torch_nerd.py --mode compile+graph --opt --model mlp --task infer --precision fp32 --batch 4096
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.0669491195678711, 'error': None}
+[50/110] jax_nerd.py --opt --model mlp --task infer --precision fp32 --batch 4096
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.07649576000403613, 'error': None}
+[51/110] warp_nerd.py --opt --model mlp --task infer --precision bf16 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.023408639430999755, 'error': None}
+[52/110] torch_nerd.py --mode eager --model mlp --task infer --precision bf16 --batch 512
+    {'framework': 'torch', 'mode': 'eager', 'ms': 0.5287942504882812, 'error': None}
+[53/110] torch_nerd.py --mode compile+graph --opt --model mlp --task infer --precision bf16 --batch 512
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.035857279300689694, 'error': None}
+[54/110] jax_nerd.py --opt --model mlp --task infer --precision bf16 --batch 512
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.08390508000047703, 'error': None}
+[55/110] warp_nerd.py --opt --model mlp --task infer --precision bf16 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.03870719909667969, 'error': None}
+[56/110] torch_nerd.py --mode eager --model mlp --task infer --precision bf16 --batch 4096
+    {'framework': 'torch', 'mode': 'eager', 'ms': 0.46294464111328126, 'error': None}
+[57/110] torch_nerd.py --mode compile+graph --opt --model mlp --task infer --precision bf16 --batch 4096
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.05388288021087646, 'error': None}
+[58/110] jax_nerd.py --opt --model mlp --task infer --precision bf16 --batch 4096
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.08688612000696594, 'error': None}
+[59/110] warp_nerd.py --opt --model lstm --task infer --precision fp32 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.04642176151275635, 'error': None}
+[60/110] torch_nerd.py --mode eager --model lstm --task infer --precision fp32 --batch 512
+    {'framework': 'torch', 'mode': 'eager', 'ms': 0.46430206298828125, 'error': None}
+[61/110] torch_nerd.py --mode compile+graph --opt --model lstm --task infer --precision fp32 --batch 512
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.033894400596618655, 'error': None}
+[62/110] jax_nerd.py --opt --model lstm --task infer --precision fp32 --batch 512
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.08430943998973817, 'error': None}
+[63/110] warp_nerd.py --opt --model lstm --task infer --precision fp32 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.16318464279174805, 'error': None}
+[64/110] torch_nerd.py --mode eager --model lstm --task infer --precision fp32 --batch 4096
+    {'framework': 'torch', 'mode': 'eager', 'ms': 0.4653670501708984, 'error': None}
+[65/110] torch_nerd.py --mode compile+graph --opt --model lstm --task infer --precision fp32 --batch 4096
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.16515071868896483, 'error': None}
+[66/110] jax_nerd.py --opt --model lstm --task infer --precision fp32 --batch 4096
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.20326063999164035, 'error': None}
+[67/110] warp_nerd.py --opt --model lstm --task infer --precision bf16 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.03082240104675293, 'error': None}
+[68/110] torch_nerd.py --mode eager --model lstm --task infer --precision bf16 --batch 512
+    {'framework': 'torch', 'mode': 'eager', 'ms': 1.0440704345703125, 'error': None}
+[69/110] torch_nerd.py --mode compile+graph --opt --model lstm --task infer --precision bf16 --batch 512
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.03751935958862305, 'error': None}
+[70/110] jax_nerd.py --opt --model lstm --task infer --precision bf16 --batch 512
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.08100466000541928, 'error': None}
+[71/110] warp_nerd.py --opt --model lstm --task infer --precision bf16 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.10901311874389648, 'error': None}
+[72/110] torch_nerd.py --mode eager --model lstm --task infer --precision bf16 --batch 4096
+    {'framework': 'torch', 'mode': 'eager', 'ms': 1.2364012908935547, 'error': None}
+[73/110] torch_nerd.py --mode compile+graph --opt --model lstm --task infer --precision bf16 --batch 4096
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.11110079765319825, 'error': None}
+[74/110] jax_nerd.py --opt --model lstm --task infer --precision bf16 --batch 4096
+    {'framework': 'jax', 'mode': 'jit', 'ms': 0.12980577999769594, 'error': None}
+[75/110] warp_flash.py --robot cartpole --batch 16 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.08349696159362793, 'error': None}
+[76/110] torch_flashnerd.py --robot cartpole --batch 16 --precision fp16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.08904704093933105, 'error': None}
+[77/110] torch_flashnerd.py --robot cartpole --batch 16 --precision fp16 --compile-mode max-autotune-no-cudagraphs
+    {'framework': 'torch', 'mode': 'compile+graph[max-autotune-no-cudagraphs]', 'ms': 0.08025471687316894, 'error': None}
+[78/110] warp_nerd.py --model gpt --task infer --robot cartpole --batch 16 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.16359424591064453, 'error': None}
+[79/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task infer --robot cartpole --batch 16 --precision fp16 --opt
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.18761728286743165, 'error': None}
+[80/110] warp_flash.py --robot cartpole --batch 1024 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.1392844772338867, 'error': None}
+[81/110] torch_flashnerd.py --robot cartpole --batch 1024 --precision fp16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.14434304237365722, 'error': None}
+[82/110] warp_nerd.py --model gpt --task infer --robot cartpole --batch 1024 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.9274720001220703, 'error': None}
+[83/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task infer --robot cartpole --batch 1024 --precision fp16 --opt
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.828559341430664, 'error': None}
+[84/110] warp_flash.py --robot cartpole --batch 16384 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 1.2606668853759766, 'error': None}
+[85/110] torch_flashnerd.py --robot cartpole --batch 16384 --precision fp16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 1.2474982452392578, 'error': None}
+[86/110] torch_flashnerd.py --robot cartpole --batch 16384 --precision fp16 --compile-mode max-autotune-no-cudagraphs
+    {'framework': 'torch', 'mode': 'compile+graph[max-autotune-no-cudagraphs]', 'ms': 1.2366233825683595, 'error': None}
+[87/110] warp_nerd.py --model gpt --task infer --robot cartpole --batch 16384 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 16.205352783203125, 'error': None}
+[88/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task infer --robot cartpole --batch 16384 --precision fp16 --opt
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 19.1244287109375, 'error': None}
+[89/110] warp_flash.py --robot cartpole --batch 131072 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 10.33828369140625, 'error': None}
+[90/110] torch_flashnerd.py --robot cartpole --batch 131072 --precision fp16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 10.7456103515625, 'error': None}
+[91/110] warp_nerd.py --model gpt --task infer --robot cartpole --batch 131072 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 133.990830078125, 'error': None}
+[92/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task infer --robot cartpole --batch 131072 --precision fp16 --opt
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 157.964453125, 'error': None}
+[93/110] warp_flash.py --robot g1 --batch 16 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.11978176116943359, 'error': None}
+[94/110] torch_flashnerd.py --robot g1 --batch 16 --precision fp16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.09977855682373046, 'error': None}
+[95/110] torch_flashnerd.py --robot g1 --batch 16 --precision fp16 --compile-mode max-autotune-no-cudagraphs
+    {'framework': 'torch', 'mode': 'compile+graph[max-autotune-no-cudagraphs]', 'ms': 0.10218879699707031, 'error': None}
+[96/110] warp_nerd.py --model gpt --task infer --robot g1 --batch 16 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.258720645904541, 'error': None}
+[97/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task infer --robot g1 --batch 16 --precision fp16 --opt
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.23742464065551758, 'error': None}
+[98/110] warp_flash.py --robot g1 --batch 1024 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.3222515106201172, 'error': None}
+[99/110] torch_flashnerd.py --robot g1 --batch 1024 --precision fp16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 0.34248703002929687, 'error': None}
+[100/110] warp_nerd.py --model gpt --task infer --robot g1 --batch 1024 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 2.955857849121094, 'error': None}
+[101/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task infer --robot g1 --batch 1024 --precision fp16 --opt
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 2.7290625, 'error': None}
+[102/110] warp_flash.py --robot g1 --batch 16384 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 4.609720458984375, 'error': None}
+[103/110] torch_flashnerd.py --robot g1 --batch 16384 --precision fp16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 4.116719360351563, 'error': None}
+[104/110] torch_flashnerd.py --robot g1 --batch 16384 --precision fp16 --compile-mode max-autotune-no-cudagraphs
+    {'framework': 'torch', 'mode': 'compile+graph[max-autotune-no-cudagraphs]', 'ms': 4.083627624511719, 'error': None}
+[105/110] warp_nerd.py --model gpt --task infer --robot g1 --batch 16384 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 45.9395068359375, 'error': None}
+[106/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task infer --robot g1 --batch 16384 --precision fp16 --opt
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 55.0875537109375, 'error': None}
+[107/110] warp_flash.py --robot g1 --batch 131072 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 38.95121826171875, 'error': None}
+[108/110] torch_flashnerd.py --robot g1 --batch 131072 --precision fp16
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 36.6892041015625, 'error': None}
+[109/110] warp_nerd.py --model gpt --task infer --robot g1 --batch 131072 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 699.2771875, 'error': None}
+[110/110] torch_nerd.py --mode compile+graph --attn math --model gpt --task infer --robot g1 --batch 131072 --precision fp16 --opt
+    {'framework': 'torch', 'mode': 'compile+graph', 'ms': 365.7662890625, 'error': None}

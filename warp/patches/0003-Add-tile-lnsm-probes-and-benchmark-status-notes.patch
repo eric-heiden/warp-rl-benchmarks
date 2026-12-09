@@ -1,0 +1,142 @@
+From 7b42de1b96f1ac80fdf56b8e3c383a5afbfa6671 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Tue, 10 Nov 2026 06:32:09 +0000
+Subject: [PATCH 03/18] Add tile/lnsm probes and benchmark status notes
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ tools/tensor_bench/RESULTS.md       | 19 +++++++++
+ tools/tensor_bench/probe_rl_gemm.py | 21 ++++++++++
+ tools/tensor_bench/probe_rl_tile.py | 65 +++++++++++++++++++++++++++++
+ 3 files changed, 105 insertions(+)
+ create mode 100644 tools/tensor_bench/RESULTS.md
+ create mode 100644 tools/tensor_bench/probe_rl_gemm.py
+ create mode 100644 tools/tensor_bench/probe_rl_tile.py
+
+diff --git a/tools/tensor_bench/RESULTS.md b/tools/tensor_bench/RESULTS.md
+new file mode 100644
+index 000000000..19564caf5
+--- /dev/null
++++ b/tools/tensor_bench/RESULTS.md
+@@ -0,0 +1,19 @@
++# Tensor benchmark status (MIG 1g.24gb RTX PRO 6000 Blackwell slice, CUDA graphs, fp32 strict)
++
++| workload | torch eager+graph | torch.compile+graph | Warp | status |
++|---|---|---|---|---|
++| gemm 4096^3 fp32 | 7276 us | 7222 | 7268 (`wp.gemm`) | tie (same cuBLASLt kernels) |
++| gemm 4096^3 tf32 | 2850 | 2852 | 2861 | tie |
++| elementwise chain 64M | 9423 | 3572 | 3575 (`wp.map`) | tie, bandwidth bound |
++| layernorm+softmax 16k x 1k | 733 | 366 | 366 (register row kernel, `probe_lnsm2.py`) | tie, bandwidth bound |
++| big MLP train step (8192 x 1024^3, fp32) | 10468 | 9667 | 9520 (`mlp_gemm.py`, unfused epilogue) | ~1.5% faster |
++| big MLP train step, tf32 | n/a (not yet measured for torch) | n/a | 4798 | torch tf32 baseline missing |
++| ActuatorNet fwd (49152 x 6-32-32-1) | 125 | 55.6 | 36.9 (fused tile kernel, `probe_tile_mlp.py`) | faster |
++| RL policy fwd (4096 x 64-512-256-128-24) | 176 | 149.5 | 172 (gemm + pointwise) | NOT met |
++| RL policy train, rl_policy_small, ActuatorNet train | 590 / 24.6 / 746 | 527 / 20.5 / 329 | not implemented | open |
++
++Findings: wp.map is already at torch.compile speed under graph capture (only eager call overhead is higher, ~16 us vs ~11 us).
++Fused tile kernels win for tiny nets, but cuBLASDx JIT is slow (~40 s per large tile shape), tile temporaries
++are never freed (shared-memory limit ~100 KB on sm_120) so 512-wide layers do not fit, and a split-kernel
++variant (`probe_rl_tile.py`) was both numerically wrong (accumulating into a broadcast tile) and 3x slower.
++Warp NN was not touched; no Warp NN code is in this branch.
+diff --git a/tools/tensor_bench/probe_rl_gemm.py b/tools/tensor_bench/probe_rl_gemm.py
+new file mode 100644
+index 000000000..73827a07c
+--- /dev/null
++++ b/tools/tensor_bench/probe_rl_gemm.py
+@@ -0,0 +1,21 @@
++import numpy as np, warp as wp
++from common import time_warp_graph
++wp.config.quiet = True
++d="cuda:0"; sizes=[64,512,256,128,24]; B=4096
++@wp.kernel
++def k_elu(z: wp.array2d[float], bias: wp.array[float], x: wp.array2d[float]):
++    i, j = wp.tid()
++    v = z[i, j] + bias[j]
++    x[i, j] = wp.where(v > 0.0, v, wp.exp(v) - 1.0)
++g=np.random.default_rng(0)
++W=[wp.array((g.standard_normal((i,o))/np.sqrt(i)).astype(np.float32),device=d) for i,o in zip(sizes[:-1],sizes[1:])]
++b=[wp.zeros(o,dtype=float,device=d) for o in sizes[1:]]
++x=wp.array(g.standard_normal((B,sizes[0])).astype(np.float32),device=d)
++H=[x]+[wp.zeros((B,o),dtype=float,device=d) for o in sizes[1:]]
++Z=[None]+[wp.zeros((B,o),dtype=float,device=d) for o in sizes[1:-1]]
++def f(tf32=False):
++    for l in range(4):
++        if l<3:
++            wp.gemm(H[l],W[l],Z[l+1],tf32=tf32); wp.launch(k_elu,H[l+1].shape,[Z[l+1],b[l],H[l+1]],device=d)
++        else: wp.gemm(H[l],W[l],H[l+1],bias=b[l],tf32=tf32)
++for tf32 in (False,True): print("tf32",tf32,"rl fwd gemm+pointwise us",round(time_warp_graph(lambda: f(tf32)),1))
+diff --git a/tools/tensor_bench/probe_rl_tile.py b/tools/tensor_bench/probe_rl_tile.py
+new file mode 100644
+index 000000000..8810d4ec8
+--- /dev/null
++++ b/tools/tensor_bench/probe_rl_tile.py
+@@ -0,0 +1,65 @@
++import sys, numpy as np, warp as wp
++from common import time_warp_graph
++wp.config.quiet = True
++d = "cuda:0"; B = 4096
++S0, S1, S2, S3, S4 = 64, 512, 256, 128, 24
++
++@wp.func
++def elu(x: float):
++    return wp.where(x > 0.0, x, wp.exp(x) - 1.0)
++
++def make(TM, NC, KC):
++    @wp.kernel(module="unique")
++    def kA(x: wp.array2d[float], w1: wp.array2d[float], b1: wp.array2d[float], w2: wp.array2d[float], b2: wp.array2d[float], h2o: wp.array2d[float]):
++        i = wp.tid()
++        xt = wp.tile_load(x, shape=(TM, S0), offset=(i * TM, 0))
++        acc2 = wp.tile_load(b2, shape=(1, S2))
++        acc2 = wp.tile_broadcast(acc2, shape=(TM, S2))
++        acc2 = wp.tile_zeros(shape=(TM, S2), dtype=float) + acc2
++        for c in range(S1 // NC):
++            w1c = wp.tile_load(w1, shape=(S0, NC), offset=(0, c * NC))
++            b1c = wp.tile_load(b1, shape=(1, NC), offset=(0, c * NC))
++            h1c = wp.tile_broadcast(b1c, shape=(TM, NC))
++            wp.tile_matmul(xt, w1c, h1c)
++            h1c = wp.tile_map(elu, h1c)
++            w2c = wp.tile_load(w2, shape=(NC, S2), offset=(c * NC, 0))
++            wp.tile_matmul(h1c, w2c, acc2)
++        wp.tile_store(h2o, wp.tile_map(elu, acc2), offset=(i * TM, 0))
++
++    @wp.kernel(module="unique")
++    def kB(h2: wp.array2d[float], w3: wp.array2d[float], b3: wp.array2d[float], w4: wp.array2d[float], b4: wp.array2d[float], y: wp.array2d[float]):
++        i = wp.tid()
++        acc3 = wp.tile_broadcast(wp.tile_load(b3, shape=(1, S3)), shape=(TM, S3))
++        acc3 = wp.tile_zeros(shape=(TM, S3), dtype=float) + acc3
++        for c in range(S2 // KC):
++            h2c = wp.tile_load(h2, shape=(TM, KC), offset=(i * TM, c * KC))
++            w3c = wp.tile_load(w3, shape=(KC, S3), offset=(c * KC, 0))
++            wp.tile_matmul(h2c, w3c, acc3)
++        h3 = wp.tile_map(elu, acc3)
++        o = wp.tile_matmul(h3, wp.tile_load(w4, shape=(S3, S4))) + wp.tile_broadcast(wp.tile_load(b4, shape=(1, S4)), shape=(TM, S4))
++        wp.tile_store(y, o, offset=(i * TM, 0))
++    return kA, kB
++
++if __name__ == "__main__":
++    g = np.random.default_rng(0)
++    sizes = [S0, S1, S2, S3, S4]
++    Wn = [(g.standard_normal((i, o)) / np.sqrt(i)).astype(np.float32) for i, o in zip(sizes[:-1], sizes[1:])]
++    Bn = [(0.1 * g.standard_normal((1, o))).astype(np.float32) for o in sizes[1:]]
++    xn = g.standard_normal((B, S0)).astype(np.float32)
++    h = xn
++    for l in range(4):
++        h = h @ Wn[l] + Bn[l]
++        if l < 3: h = np.where(h > 0, h, np.exp(h) - 1)
++    wx = wp.array(xn, device=d); ws = [wp.array(w, device=d) for w in Wn]; bs = [wp.array(b, device=d) for b in Bn]
++    wy = wp.zeros((B, S4), dtype=float, device=d)
++    h2 = wp.zeros((B, S2), dtype=float, device=d)
++    for TM, NC, KC, BD in [(16, 16, 32, 128), (32, 16, 32, 128), (16, 32, 32, 128)]:
++        try:
++            kA, kB = make(TM, NC, KC)
++            def L():
++                wp.launch_tiled(kA, dim=[B // TM], inputs=[wx, ws[0], bs[0], ws[1], bs[1], h2], block_dim=BD, device=d)
++                wp.launch_tiled(kB, dim=[B // TM], inputs=[h2, ws[2], bs[2], ws[3], bs[3], wy], block_dim=BD, device=d)
++            L()
++            print("TM", TM, "NC", NC, "KC", KC, "BD", BD, "err", float(np.abs(wy.numpy() - h).max()), "us", round(time_warp_graph(L), 1), flush=True)
++        except Exception as e:
++            print("TM", TM, NC, KC, BD, "FAILED", str(e)[:200])
+-- 
+2.34.1
+

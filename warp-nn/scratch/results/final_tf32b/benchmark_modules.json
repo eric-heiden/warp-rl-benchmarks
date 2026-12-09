@@ -1,0 +1,2569 @@
+{
+  "metadata": {
+    "date": "2026-11-10T19:32:59+00:00",
+    "device": "cuda:0",
+    "device_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb",
+    "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb (sm_120, 46 SMs, 24 GiB), CUDA driver 13.2, CUDA toolkit 12.9 (Warp) / 13.0 (PyTorch)",
+    "cpu": "AMD EPYC 9B45, 192 logical cores",
+    "cuda_graph": true,
+    "current_commit": "c5d3655a8d5579bf4c38f299a79a3d6f947545f8",
+    "current_dirty": false,
+    "baseline_ref": null,
+    "baseline_commit": null,
+    "versions": "warp-nn unknown, Warp 1.20.0.dev0, PyTorch 2.11.0+cu130, Python 3.13.13",
+    "allow_tf32": true,
+    "warp_tf32": true,
+    "robust": false,
+    "batch_sizes": [
+      1,
+      50,
+      4096,
+      8192,
+      32768
+    ],
+    "timing": "30 interleaved samples (min. 10, within 5 s) of at least 20 ms each, shared by 2 instance sets (at least a complete cycle of orderings each), 50 ms warmup per implementation, 2 s device warmup",
+    "confidence": 0.95,
+    "min_effect": 0.02,
+    "seed": 0,
+    "title": "warp-nn modules benchmark"
+  },
+  "results": [
+    {
+      "category": "layers",
+      "module": "GRU",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 59.37733833847169,
+            "q1_us": 59.35163356750552,
+            "q3_us": 59.386465425898386,
+            "samples": 32,
+            "iterations": 366
+          },
+          "current": {
+            "median_us": 67.60578334400714,
+            "q1_us": 67.59737864626567,
+            "q3_us": 67.6101991077415,
+            "samples": 32,
+            "iterations": 323
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 105.21908204049565,
+            "q1_us": 105.11047353416129,
+            "q3_us": 105.34513059483712,
+            "samples": 32,
+            "iterations": 215
+          },
+          "current": {
+            "median_us": 119.04784577617757,
+            "q1_us": 118.99105762851607,
+            "q3_us": 119.06207577546233,
+            "samples": 32,
+            "iterations": 194
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.878148210358535,
+            "ci_low": 0.8778637330971144,
+            "ci_high": 0.8784327798066004,
+            "significant": true,
+            "strata": [
+              0.8778637330971144,
+              0.8784327798066004
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.8839246991823452,
+            "ci_low": 0.8830339084998177,
+            "ci_high": 0.8848163884804665,
+            "significant": true,
+            "strata": [
+              0.8848163884804665,
+              0.8830339084998177
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "GRU",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 105.36302815795598,
+            "q1_us": 102.69398526735093,
+            "q3_us": 105.55243134829347,
+            "samples": 32,
+            "iterations": 214
+          },
+          "current": {
+            "median_us": 108.52691872666279,
+            "q1_us": 108.52171428805893,
+            "q3_us": 108.52844071442738,
+            "samples": 32,
+            "iterations": 210
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 157.6715148985386,
+            "q1_us": 157.6570263385874,
+            "q3_us": 157.68041314721918,
+            "samples": 32,
+            "iterations": 147
+          },
+          "current": {
+            "median_us": 158.1586508258973,
+            "q1_us": 158.01229842696085,
+            "q3_us": 158.33164558886256,
+            "samples": 32,
+            "iterations": 146
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.9593497986451334,
+            "ci_low": 0.9462103228363361,
+            "ci_high": 0.9726717347593863,
+            "significant": true,
+            "strata": [
+              0.9726717347593863,
+              0.9462103228363361
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.9968370635548384,
+            "ci_low": 0.9958398601991556,
+            "ci_high": 0.9978352654792393,
+            "significant": false,
+            "strata": [
+              0.9978352654792393,
+              0.9958398601991556
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "GRU",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 3162.9690201953053,
+            "q1_us": 3158.899038680829,
+            "q3_us": 3167.573071550578,
+            "samples": 32,
+            "iterations": 8
+          },
+          "current": {
+            "median_us": 2436.737809330225,
+            "q1_us": 2430.0195742398505,
+            "q3_us": 2438.243490178138,
+            "samples": 32,
+            "iterations": 10
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 8560.767552504938,
+            "q1_us": 8557.594885739187,
+            "q3_us": 8568.617631681263,
+            "samples": 32,
+            "iterations": 3
+          },
+          "current": {
+            "median_us": 7670.71929294616,
+            "q1_us": 7628.706778632477,
+            "q3_us": 7676.717359572649,
+            "samples": 32,
+            "iterations": 4
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.2986171030070421,
+            "ci_low": 1.2957033323603238,
+            "ci_high": 1.3015374261254335,
+            "significant": true,
+            "strata": [
+              1.2957033323603238,
+              1.3015374261254335
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.119082924092865,
+            "ci_low": 1.1147854232669756,
+            "ci_high": 1.1233969917960773,
+            "significant": true,
+            "strata": [
+              1.1233969917960773,
+              1.1147854232669756
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "GRU",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 7616.751710884273,
+            "q1_us": 7606.938015669584,
+            "q3_us": 7629.166153492406,
+            "samples": 32,
+            "iterations": 4
+          },
+          "current": {
+            "median_us": 6149.090593680739,
+            "q1_us": 6113.5575524531305,
+            "q3_us": 6194.773595780134,
+            "samples": 32,
+            "iterations": 4
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 17781.273112632334,
+            "q1_us": 17765.52986120805,
+            "q3_us": 17791.845661122352,
+            "samples": 32,
+            "iterations": 2
+          },
+          "current": {
+            "median_us": 15165.706048719585,
+            "q1_us": 15101.929835509509,
+            "q3_us": 15171.758423093706,
+            "samples": 32,
+            "iterations": 2
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.2383597830022772,
+            "ci_low": 1.232017344470369,
+            "ci_high": 1.2447348724759206,
+            "significant": true,
+            "strata": [
+              1.232017344470369,
+              1.2447348724759206
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.174559895198751,
+            "ci_low": 1.171044942839551,
+            "ci_high": 1.1780853978704415,
+            "significant": true,
+            "strata": [
+              1.171044942839551,
+              1.1780853978704415
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "GRU",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {},
+      "comparisons": {},
+      "errors": {
+        "current": "RuntimeError: Failed to allocate 1610612736 bytes on device 'cuda:0'",
+        "torch (other instance)": "RuntimeError: NVML_SUCCESS == r INTERNAL ASSERT FAILED at \"/pytorch/c10/cuda/CUDACachingAllocator.cpp\":1165, please report a bug to PyTorch."
+      }
+    },
+    {
+      "category": "layers",
+      "module": "GRUCell",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 6.1493927914990865,
+            "q1_us": 6.1490737676987095,
+            "q3_us": 8.06680161630838,
+            "samples": 32,
+            "iterations": 3430
+          },
+          "current": {
+            "median_us": 8.190135454834277,
+            "q1_us": 8.18966133080445,
+            "q3_us": 8.1904360329165,
+            "samples": 32,
+            "iterations": 3244
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 24.436508693617373,
+            "q1_us": 23.81504490896021,
+            "q3_us": 24.490631921498355,
+            "samples": 32,
+            "iterations": 1578
+          },
+          "current": {
+            "median_us": 18.426411775018884,
+            "q1_us": 18.42557152520983,
+            "q3_us": 18.42720389433707,
+            "samples": 32,
+            "iterations": 1966
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.8599353812420031,
+            "ci_low": 0.7508244358557592,
+            "ci_high": 0.9849024946410939,
+            "significant": false,
+            "strata": [
+              0.9849024946410939,
+              0.7508244358557592
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.3102785916434327,
+            "ci_low": 1.2920447275436115,
+            "ci_high": 1.3287697794975504,
+            "significant": true,
+            "strata": [
+              1.2920447275436115,
+              1.3287697794975504
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "GRUCell",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 10.237232616190122,
+            "q1_us": 10.236950833262854,
+            "q3_us": 10.237417550028232,
+            "samples": 32,
+            "iterations": 2978
+          },
+          "current": {
+            "median_us": 10.237799571888123,
+            "q1_us": 10.237649471935864,
+            "q3_us": 10.238349443438967,
+            "samples": 32,
+            "iterations": 2928
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 34.85185053415037,
+            "q1_us": 34.846057103055976,
+            "q3_us": 34.85934197038213,
+            "samples": 32,
+            "iterations": 599
+          },
+          "current": {
+            "median_us": 26.64101277432775,
+            "q1_us": 26.637984887953852,
+            "q3_us": 26.64227055650304,
+            "samples": 32,
+            "iterations": 1442
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.9999258476607591,
+            "ci_low": 0.9998638238121358,
+            "ci_high": 1.0041446183232223,
+            "significant": false,
+            "strata": [
+              0.9999073906103665,
+              0.9999443050518461
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.3082335464695276,
+            "ci_low": 1.3080225448768368,
+            "ci_high": 1.3084445820996073,
+            "significant": true,
+            "strata": [
+              1.3084445820996073,
+              1.3080225448768368
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "GRUCell",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 207.43546537659336,
+            "q1_us": 204.27364979385055,
+            "q3_us": 207.67871879733505,
+            "samples": 32,
+            "iterations": 113
+          },
+          "current": {
+            "median_us": 124.02357106079532,
+            "q1_us": 123.08163391223744,
+            "q3_us": 125.29470102005713,
+            "samples": 32,
+            "iterations": 184
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 421.7086376197505,
+            "q1_us": 420.61987455542146,
+            "q3_us": 422.1873272112325,
+            "samples": 32,
+            "iterations": 57
+          },
+          "current": {
+            "median_us": 379.8738227135712,
+            "q1_us": 379.31291116101124,
+            "q3_us": 380.3458417795839,
+            "samples": 32,
+            "iterations": 62
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.6599432594809396,
+            "ci_low": 1.6307642278381673,
+            "ci_high": 1.6896443873734799,
+            "significant": true,
+            "strata": [
+              1.6896443873734799,
+              1.6307642278381673
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.1097456720889998,
+            "ci_low": 1.1081588981602952,
+            "ci_high": 1.1104466161636157,
+            "significant": true,
+            "strata": [
+              1.109460597082942,
+              1.1100308203448506
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "GRUCell",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 484.6695525457664,
+            "q1_us": 479.7267355024815,
+            "q3_us": 485.71514744995807,
+            "samples": 32,
+            "iterations": 50
+          },
+          "current": {
+            "median_us": 391.29798896000034,
+            "q1_us": 390.87463987105696,
+            "q3_us": 392.51368363067263,
+            "samples": 32,
+            "iterations": 61
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 834.0714868671935,
+            "q1_us": 833.6422515326533,
+            "q3_us": 834.6125170395807,
+            "samples": 32,
+            "iterations": 29
+          },
+          "current": {
+            "median_us": 922.7058886048886,
+            "q1_us": 921.5512680104719,
+            "q3_us": 923.7157467466134,
+            "samples": 32,
+            "iterations": 26
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.231825564173545,
+            "ci_low": 1.2275325090229832,
+            "ci_high": 1.236133633445843,
+            "significant": true,
+            "strata": [
+              1.2275325090229832,
+              1.236133633445843
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.9042345489456957,
+            "ci_low": 0.9027884572119065,
+            "ci_high": 0.9056829570375262,
+            "significant": true,
+            "strata": [
+              0.9027884572119065,
+              0.9056829570375262
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "GRUCell",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 1930.531723281512,
+            "q1_us": 1930.1901875923459,
+            "q3_us": 1931.0699739994911,
+            "samples": 32,
+            "iterations": 13
+          },
+          "current": {
+            "median_us": 1481.359523227986,
+            "q1_us": 1479.571294861243,
+            "q3_us": 1481.9819069303135,
+            "samples": 32,
+            "iterations": 17
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 3722.321707755327,
+            "q1_us": 3720.6214287185244,
+            "q3_us": 3723.406349308789,
+            "samples": 32,
+            "iterations": 7
+          },
+          "current": {
+            "median_us": 3652.0589076514752,
+            "q1_us": 3650.3396030249337,
+            "q3_us": 3653.934574685991,
+            "samples": 32,
+            "iterations": 7
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.3036279233892003,
+            "ci_low": 1.3030107616239486,
+            "ci_high": 1.3042290178124114,
+            "significant": true,
+            "strata": [
+              1.3042290178124114,
+              1.3030271059990106
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.019320088373843,
+            "ci_low": 1.018577631567702,
+            "ci_high": 1.0200630863680993,
+            "significant": false,
+            "strata": [
+              1.018577631567702,
+              1.0200630863680993
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Linear",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 4.095222346674137,
+            "q1_us": 4.095058383670942,
+            "q3_us": 4.095301745142479,
+            "samples": 32,
+            "iterations": 5859
+          },
+          "current": {
+            "median_us": 4.095007279351479,
+            "q1_us": 4.094910832863657,
+            "q3_us": 4.095152286864483,
+            "samples": 32,
+            "iterations": 5859
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 10.237507585895386,
+            "q1_us": 10.23714581312423,
+            "q3_us": 10.23762376467654,
+            "samples": 32,
+            "iterations": 2898
+          },
+          "current": {
+            "median_us": 8.198645644350787,
+            "q1_us": 8.198560885786847,
+            "q3_us": 8.198762744771836,
+            "samples": 32,
+            "iterations": 3132
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.000034696954213,
+            "ci_low": 1.000012495615921,
+            "ci_high": 1.0000606358860487,
+            "significant": false,
+            "strata": [
+              1.0000316737227704,
+              1.0000377201947956
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.2486726921159568,
+            "ci_low": 1.2486140332253095,
+            "ci_high": 1.2486950545307178,
+            "significant": true,
+            "strata": [
+              1.2486533167472826,
+              1.2486920677852789
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Linear",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 6.1426683887279685,
+            "q1_us": 6.142317512722195,
+            "q3_us": 6.142869390245074,
+            "samples": 32,
+            "iterations": 4826
+          },
+          "current": {
+            "median_us": 6.142486927455866,
+            "q1_us": 6.1423214920959275,
+            "q3_us": 6.142709468243095,
+            "samples": 32,
+            "iterations": 4104
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 18.444988815609715,
+            "q1_us": 18.44457463085073,
+            "q3_us": 18.44524211288218,
+            "samples": 32,
+            "iterations": 1864
+          },
+          "current": {
+            "median_us": 16.395801298205,
+            "q1_us": 16.395636695496577,
+            "q3_us": 16.39603468052668,
+            "samples": 32,
+            "iterations": 2080
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.000015357477077,
+            "ci_low": 0.9999738431070709,
+            "ci_high": 1.0000491717404874,
+            "significant": false,
+            "strata": [
+              0.9999815443570145,
+              1.0000491717404874
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.124976394581075,
+            "ci_low": 1.1249589695981943,
+            "ci_high": 1.1249987137912671,
+            "significant": true,
+            "strata": [
+              1.1249865339352163,
+              1.124966255318318
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Linear",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 22.524907493821843,
+            "q1_us": 22.521727214225653,
+            "q3_us": 22.52560428911695,
+            "samples": 32,
+            "iterations": 892
+          },
+          "current": {
+            "median_us": 22.521327402724513,
+            "q1_us": 22.520992055042132,
+            "q3_us": 22.52223938917634,
+            "samples": 32,
+            "iterations": 1740
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 65.58321791687118,
+            "q1_us": 65.53016484840147,
+            "q3_us": 65.58844984015998,
+            "samples": 32,
+            "iterations": 340
+          },
+          "current": {
+            "median_us": 56.45301802209893,
+            "q1_us": 56.182080573451366,
+            "q3_us": 56.66172810193455,
+            "samples": 32,
+            "iterations": 380
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0000833952858168,
+            "ci_low": 1.0000246350525996,
+            "ci_high": 1.000142158971714,
+            "significant": false,
+            "strata": [
+              1.000142158971714,
+              1.0000246350525996
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.1621215846695025,
+            "ci_low": 1.1569231705382612,
+            "ci_high": 1.1673433568855054,
+            "significant": true,
+            "strata": [
+              1.1673433568855054,
+              1.1569231705382612
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Linear",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 39.36263617766961,
+            "q1_us": 39.17408757843077,
+            "q3_us": 39.43583449826132,
+            "samples": 32,
+            "iterations": 520
+          },
+          "current": {
+            "median_us": 36.85913938430271,
+            "q1_us": 36.84061254929514,
+            "q3_us": 36.86073697671028,
+            "samples": 32,
+            "iterations": 564
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 128.7665412140389,
+            "q1_us": 128.38137752753096,
+            "q3_us": 128.8984400917435,
+            "samples": 32,
+            "iterations": 183
+          },
+          "current": {
+            "median_us": 133.06767717875238,
+            "q1_us": 127.28198780678213,
+            "q3_us": 133.34991557425573,
+            "samples": 32,
+            "iterations": 171
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0669264725708394,
+            "ci_low": 1.064585616897156,
+            "ci_high": 1.0730507380285836,
+            "significant": true,
+            "strata": [
+              1.064585616897156,
+              1.0692724754165288
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.9878553107840291,
+            "ci_low": 0.9663967593358248,
+            "ci_high": 1.0097903429590227,
+            "significant": false,
+            "strata": [
+              0.9663967593358248,
+              1.0097903429590227
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Linear",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 184.1657631302951,
+            "q1_us": 181.36643230655164,
+            "q3_us": 184.4301838527051,
+            "samples": 32,
+            "iterations": 129
+          },
+          "current": {
+            "median_us": 182.0215458242591,
+            "q1_us": 181.941384653328,
+            "q3_us": 182.10128120361247,
+            "samples": 32,
+            "iterations": 129
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 737.2332708627889,
+            "q1_us": 735.0756187048373,
+            "q3_us": 737.9115911934412,
+            "samples": 32,
+            "iterations": 33
+          },
+          "current": {
+            "median_us": 715.6788933036081,
+            "q1_us": 714.5600085256292,
+            "q3_us": 716.685752302189,
+            "samples": 32,
+            "iterations": 34
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0106021408151367,
+            "ci_low": 1.0042237586222458,
+            "ci_high": 1.0127489429346972,
+            "significant": false,
+            "strata": [
+              1.008459889437764,
+              1.0127489429346972
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.029049678924626,
+            "ci_low": 1.0256764229310864,
+            "ci_high": 1.0324340289198835,
+            "significant": true,
+            "strata": [
+              1.0256764229310864,
+              1.0324340289198835
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "LSTM",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 65.20283040560928,
+            "q1_us": 64.84968251982588,
+            "q3_us": 65.4871361765858,
+            "samples": 32,
+            "iterations": 337
+          },
+          "current": {
+            "median_us": 76.17531529510879,
+            "q1_us": 76.02251897533905,
+            "q3_us": 76.33317646751595,
+            "samples": 32,
+            "iterations": 290
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 112.95584708669998,
+            "q1_us": 112.93438091799987,
+            "q3_us": 113.01872569231307,
+            "samples": 32,
+            "iterations": 200
+          },
+          "current": {
+            "median_us": 133.85188160999408,
+            "q1_us": 133.80295907457668,
+            "q3_us": 133.88147920198827,
+            "samples": 32,
+            "iterations": 174
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.8555002399073677,
+            "ci_low": 0.8529135431384293,
+            "ci_high": 0.8580947815513562,
+            "significant": true,
+            "strata": [
+              0.8529135431384293,
+              0.8580947815513562
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.8440038625552617,
+            "ci_low": 0.8438056691721105,
+            "ci_high": 0.8442356357165378,
+            "significant": true,
+            "strata": [
+              0.8439608448768574,
+              0.8440468824263279
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "LSTM",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 106.63089251119405,
+            "q1_us": 106.60108094990818,
+            "q3_us": 106.6427689950632,
+            "samples": 32,
+            "iterations": 211
+          },
+          "current": {
+            "median_us": 112.61187074244907,
+            "q1_us": 112.39598649714529,
+            "q3_us": 112.62335609368021,
+            "samples": 32,
+            "iterations": 203
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 162.981421250355,
+            "q1_us": 162.93402264830493,
+            "q3_us": 163.0398273206774,
+            "samples": 32,
+            "iterations": 142
+          },
+          "current": {
+            "median_us": 174.21746353401727,
+            "q1_us": 174.21427042804714,
+            "q3_us": 174.22178928229144,
+            "samples": 32,
+            "iterations": 133
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.947684347414829,
+            "ci_low": 0.9469324828946646,
+            "ci_high": 0.9484368089155246,
+            "significant": true,
+            "strata": [
+              0.9484368089155246,
+              0.9469324828946646
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.9355468904809175,
+            "ci_low": 0.93528405550823,
+            "ci_high": 0.9357431661577447,
+            "significant": true,
+            "strata": [
+              0.9355460657856727,
+              0.9355477151768894
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "LSTM",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 4532.244599734744,
+            "q1_us": 4516.080371104181,
+            "q3_us": 4543.133293433736,
+            "samples": 32,
+            "iterations": 6
+          },
+          "current": {
+            "median_us": 3424.935633250113,
+            "q1_us": 3420.2052608764334,
+            "q3_us": 3427.5236206927466,
+            "samples": 32,
+            "iterations": 7
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 8803.280924136441,
+            "q1_us": 8791.0972458,
+            "q3_us": 8814.462615797916,
+            "samples": 32,
+            "iterations": 3
+          },
+          "current": {
+            "median_us": 8561.967484032115,
+            "q1_us": 8556.98820669204,
+            "q3_us": 8569.608209654689,
+            "samples": 32,
+            "iterations": 3
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.322535559553498,
+            "ci_low": 1.3183359902424003,
+            "ci_high": 1.3267485066245364,
+            "significant": true,
+            "strata": [
+              1.3183359902424003,
+              1.3267485066245364
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.0279227574315684,
+            "ci_low": 1.0258865258437022,
+            "ci_high": 1.029963030635125,
+            "significant": true,
+            "strata": [
+              1.0258865258437022,
+              1.029963030635125
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "LSTM",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 9983.992359290522,
+            "q1_us": 9976.996574550867,
+            "q3_us": 9990.27075401197,
+            "samples": 32,
+            "iterations": 3
+          },
+          "current": {
+            "median_us": 8173.750635857383,
+            "q1_us": 8143.607410602272,
+            "q3_us": 8181.098460530242,
+            "samples": 32,
+            "iterations": 3
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 17764.323158189654,
+            "q1_us": 17760.829301550984,
+            "q3_us": 17768.773424904794,
+            "samples": 32,
+            "iterations": 2
+          },
+          "current": {
+            "median_us": 16654.55335751176,
+            "q1_us": 16646.72966580838,
+            "q3_us": 16659.38360383734,
+            "samples": 32,
+            "iterations": 2
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.2231746420561413,
+            "ci_low": 1.2201626582816103,
+            "ci_high": 1.2261940609428654,
+            "significant": true,
+            "strata": [
+              1.2201626582816103,
+              1.2261940609428654
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.0668278157434266,
+            "ci_low": 1.0664174518612741,
+            "ci_high": 1.0672383375360814,
+            "significant": true,
+            "strata": [
+              1.0672383375360814,
+              1.0664174518612741
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "LSTM",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {},
+      "comparisons": {},
+      "errors": {
+        "current": "RuntimeError: Failed to allocate 536870912 bytes on device 'cuda:0'",
+        "torch (other instance)": "RuntimeError: NVML_SUCCESS == r INTERNAL ASSERT FAILED at \"/pytorch/c10/cuda/CUDACachingAllocator.cpp\":1165, please report a bug to PyTorch."
+      }
+    },
+    {
+      "category": "layers",
+      "module": "LSTMCell",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 6.153294630564197,
+            "q1_us": 6.149019259550842,
+            "q3_us": 6.161865672875222,
+            "samples": 32,
+            "iterations": 3902
+          },
+          "current": {
+            "median_us": 8.19047768709261,
+            "q1_us": 8.190328467115897,
+            "q3_us": 8.190567651352644,
+            "samples": 32,
+            "iterations": 3258
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 22.53024452706663,
+            "q1_us": 22.52166673048016,
+            "q3_us": 22.533262736254894,
+            "samples": 32,
+            "iterations": 1700
+          },
+          "current": {
+            "median_us": 18.42662550799552,
+            "q1_us": 18.426164163255624,
+            "q3_us": 18.42690929360829,
+            "samples": 32,
+            "iterations": 1962
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.7515438730185227,
+            "ci_low": 0.7507481957079127,
+            "ci_high": 0.7523403936243762,
+            "significant": true,
+            "strata": [
+              0.7507481957079127,
+              0.7523403936243762
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.2225586018458534,
+            "ci_low": 1.222241252934063,
+            "ci_high": 1.2228760331557234,
+            "significant": true,
+            "strata": [
+              1.222241252934063,
+              1.2228760331557234
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "LSTMCell",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 10.23729977105,
+            "q1_us": 10.237030157936069,
+            "q3_us": 10.237545804659721,
+            "samples": 32,
+            "iterations": 2986
+          },
+          "current": {
+            "median_us": 10.24751057755386,
+            "q1_us": 10.2474227655583,
+            "q3_us": 10.247623939788573,
+            "samples": 32,
+            "iterations": 2838
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 32.75862564482997,
+            "q1_us": 32.75201039035412,
+            "q3_us": 32.76331492909981,
+            "samples": 32,
+            "iterations": 622
+          },
+          "current": {
+            "median_us": 25.988856987844194,
+            "q1_us": 25.943688235739582,
+            "q3_us": 26.02489255722536,
+            "samples": 32,
+            "iterations": 1482
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.9989972180578107,
+            "ci_low": 0.9989803250188046,
+            "ci_high": 0.9990337794409938,
+            "significant": false,
+            "strata": [
+              0.9989955258568662,
+              0.9989989102616217
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.2606729003095742,
+            "ci_low": 1.2591058697777484,
+            "ci_high": 1.2622418811020943,
+            "significant": true,
+            "strata": [
+              1.2622418811020943,
+              1.2591058697777484
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "LSTMCell",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 269.7556575929577,
+            "q1_us": 267.24440447816795,
+            "q3_us": 272.28151289322835,
+            "samples": 32,
+            "iterations": 88
+          },
+          "current": {
+            "median_us": 218.43062757262,
+            "q1_us": 218.0536174595449,
+            "q3_us": 218.546421650066,
+            "samples": 32,
+            "iterations": 107
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 414.3354820151782,
+            "q1_us": 408.2750805290574,
+            "q3_us": 415.038564322709,
+            "samples": 32,
+            "iterations": 58
+          },
+          "current": {
+            "median_us": 465.1402391923162,
+            "q1_us": 464.30418912607894,
+            "q3_us": 465.36692668898746,
+            "samples": 32,
+            "iterations": 52
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.2358209396189608,
+            "ci_low": 1.2230568541463827,
+            "ci_high": 1.2487182338441811,
+            "significant": true,
+            "strata": [
+              1.2230568541463827,
+              1.2487182338441811
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.8850873610574597,
+            "ci_low": 0.8774978805750746,
+            "ci_high": 0.8927424829678956,
+            "significant": true,
+            "strata": [
+              0.8927424829678956,
+              0.8774978805750746
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "LSTMCell",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 584.5180031184742,
+            "q1_us": 584.127673901981,
+            "q3_us": 584.7906818749701,
+            "samples": 32,
+            "iterations": 41
+          },
+          "current": {
+            "median_us": 506.47155933267055,
+            "q1_us": 506.02615131841344,
+            "q3_us": 506.9032479870192,
+            "samples": 32,
+            "iterations": 48
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 905.5028548809114,
+            "q1_us": 904.2958090840666,
+            "q3_us": 905.99464925213,
+            "samples": 32,
+            "iterations": 27
+          },
+          "current": {
+            "median_us": 940.7437442300412,
+            "q1_us": 939.1499020589087,
+            "q3_us": 941.5264223487331,
+            "samples": 32,
+            "iterations": 26
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.1544191856860613,
+            "ci_low": 1.1534108551842381,
+            "ci_high": 1.155428397686785,
+            "significant": true,
+            "strata": [
+              1.155428397686785,
+              1.1534108551842381
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.9625808624837191,
+            "ci_low": 0.962211863189897,
+            "ci_high": 0.9629371028587388,
+            "significant": true,
+            "strata": [
+              0.9622247539004898,
+              0.9629371028587388
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "LSTMCell",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 2305.5697621946983,
+            "q1_us": 2304.0342546830125,
+            "q3_us": 2308.474567888135,
+            "samples": 32,
+            "iterations": 11
+          },
+          "current": {
+            "median_us": 1952.2928811896306,
+            "q1_us": 1951.4190767390223,
+            "q3_us": 1952.9961371937623,
+            "samples": 32,
+            "iterations": 13
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 3891.69469209654,
+            "q1_us": 3889.7499242531403,
+            "q3_us": 3893.095384618001,
+            "samples": 32,
+            "iterations": 7
+          },
+          "current": {
+            "median_us": 4193.209538546701,
+            "q1_us": 4191.843230122079,
+            "q3_us": 4195.707520314802,
+            "samples": 32,
+            "iterations": 6
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.1812097815142273,
+            "ci_low": 1.1704055689855783,
+            "ci_high": 1.1816355510101249,
+            "significant": true,
+            "strata": [
+              1.1807841654325222,
+              1.1816355510101249
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.9279158150200306,
+            "ci_low": 0.9273339316289991,
+            "ci_high": 0.9314619036887288,
+            "significant": true,
+            "strata": [
+              0.9284980635311868,
+              0.9273339316289991
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "RNN",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 63.51009552297047,
+            "q1_us": 63.5061067841258,
+            "q3_us": 63.51778398111807,
+            "samples": 32,
+            "iterations": 346
+          },
+          "current": {
+            "median_us": 53.45876910723745,
+            "q1_us": 53.35073918104172,
+            "q3_us": 54.19782846089659,
+            "samples": 32,
+            "iterations": 398
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 55.362640104517055,
+            "q1_us": 55.341269696908235,
+            "q3_us": 55.392810141130056,
+            "samples": 32,
+            "iterations": 388
+          },
+          "current": {
+            "median_us": 70.68031099713912,
+            "q1_us": 70.65951403883564,
+            "q3_us": 70.70539467834769,
+            "samples": 32,
+            "iterations": 314
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.1810262565160112,
+            "ci_low": 1.171873978338586,
+            "ci_high": 1.1902500135362004,
+            "significant": true,
+            "strata": [
+              1.171873978338586,
+              1.1902500135362004
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.7832609302470037,
+            "ci_low": 0.782815765032864,
+            "ci_high": 0.7837063486140265,
+            "significant": true,
+            "strata": [
+              0.7837063486140265,
+              0.782815765032864
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "RNN",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 121.13078048935643,
+            "q1_us": 121.05362115319443,
+            "q3_us": 121.31916942991435,
+            "samples": 32,
+            "iterations": 189
+          },
+          "current": {
+            "median_us": 86.00437746051401,
+            "q1_us": 86.0017458497907,
+            "q3_us": 86.0064961301641,
+            "samples": 32,
+            "iterations": 261
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 107.17541023641097,
+            "q1_us": 107.10658960237679,
+            "q3_us": 107.22751772632546,
+            "samples": 32,
+            "iterations": 212
+          },
+          "current": {
+            "median_us": 108.30274116335839,
+            "q1_us": 108.13601700171272,
+            "q3_us": 108.4680218796877,
+            "samples": 32,
+            "iterations": 214
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.408940357259911,
+            "ci_low": 1.4074845401914828,
+            "ci_high": 1.4103976801376579,
+            "significant": true,
+            "strata": [
+              1.4103976801376579,
+              1.4074845401914828
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.9895296481275339,
+            "ci_low": 0.9885720418036292,
+            "ci_high": 0.990488182062005,
+            "significant": false,
+            "strata": [
+              0.990488182062005,
+              0.9885720418036292
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "RNN",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 5797.554366290569,
+            "q1_us": 5792.414420284331,
+            "q3_us": 5810.045381076634,
+            "samples": 32,
+            "iterations": 5
+          },
+          "current": {
+            "median_us": 1030.0128099819026,
+            "q1_us": 1029.4811266552035,
+            "q3_us": 1033.8435240555555,
+            "samples": 32,
+            "iterations": 24
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 5179.021367803216,
+            "q1_us": 5169.390584342182,
+            "q3_us": 5184.98958554119,
+            "samples": 32,
+            "iterations": 5
+          },
+          "current": {
+            "median_us": 2753.346925601363,
+            "q1_us": 2749.5731030487354,
+            "q3_us": 2755.0842043840225,
+            "samples": 32,
+            "iterations": 9
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 5.623365003681469,
+            "ci_low": 5.618255738673996,
+            "ci_high": 5.6284789150756716,
+            "significant": true,
+            "strata": [
+              5.618255738673996,
+              5.6284789150756716
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.880929678837519,
+            "ci_low": 1.8801887472476986,
+            "ci_high": 1.8823965277364256,
+            "significant": true,
+            "strata": [
+              1.880225644465904,
+              1.881633976828768
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "RNN",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 11592.292149240771,
+            "q1_us": 11526.759597472847,
+            "q3_us": 11616.743092114726,
+            "samples": 32,
+            "iterations": 3
+          },
+          "current": {
+            "median_us": 1867.2697747556065,
+            "q1_us": 1863.8885185982174,
+            "q3_us": 1869.487898567548,
+            "samples": 32,
+            "iterations": 13
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 10419.282208507258,
+            "q1_us": 10334.546444937587,
+            "q3_us": 10455.247169981401,
+            "samples": 32,
+            "iterations": 3
+          },
+          "current": {
+            "median_us": 5334.443412721157,
+            "q1_us": 5326.621374115348,
+            "q3_us": 5345.358606427909,
+            "samples": 32,
+            "iterations": 5
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 6.20905722249004,
+            "ci_low": 6.185915502032183,
+            "ci_high": 6.2165252870519065,
+            "significant": true,
+            "strata": [
+              6.214174394767097,
+              6.203944264039382
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.9475315992763302,
+            "ci_low": 1.9403217826976737,
+            "ci_high": 1.9547682059758635,
+            "significant": true,
+            "strata": [
+              1.9547682059758635,
+              1.9403217826976737
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "RNN",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "current": {
+            "median_us": 9322.877352436382,
+            "q1_us": 9319.879192238053,
+            "q3_us": 9325.605700723827,
+            "samples": 30,
+            "iterations": 3
+          }
+        },
+        "backward": {
+          "current": {
+            "median_us": 23225.782439112663,
+            "q1_us": 23221.074603497982,
+            "q3_us": 23231.738014146686,
+            "samples": 30,
+            "iterations": 1
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {},
+        "backward": {}
+      },
+      "errors": {
+        "torch": "RuntimeError: NVML_SUCCESS == r INTERNAL ASSERT FAILED at \"/pytorch/c10/cuda/CUDACachingAllocator.cpp\":1165, please report a bug to PyTorch.",
+        "current (other instance)": "RuntimeError: Failed to allocate 536870912 bytes on device 'cuda:0'"
+      }
+    },
+    {
+      "category": "layers",
+      "module": "RNNCell",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 8.189996307430308,
+            "q1_us": 8.189587418265592,
+            "q3_us": 8.190113773049514,
+            "samples": 32,
+            "iterations": 3406
+          },
+          "current": {
+            "median_us": 6.148866882446085,
+            "q1_us": 6.148701759406978,
+            "q3_us": 6.149002118692348,
+            "samples": 32,
+            "iterations": 3903
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 18.42657595952513,
+            "q1_us": 18.426371228208428,
+            "q3_us": 18.42677544018677,
+            "samples": 32,
+            "iterations": 1974
+          },
+          "current": {
+            "median_us": 12.296791097292989,
+            "q1_us": 12.296465832460926,
+            "q3_us": 12.296929450892504,
+            "samples": 32,
+            "iterations": 2512
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.3319468939581367,
+            "ci_low": 1.3319089165062485,
+            "ci_high": 1.3319748535705356,
+            "significant": true,
+            "strata": [
+              1.3319488203458978,
+              1.3319449675731616
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.4984877256314086,
+            "ci_low": 1.4984630492121902,
+            "ci_high": 1.49852115507302,
+            "significant": true,
+            "strata": [
+              1.498484325798703,
+              1.498491125471828
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "RNNCell",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 11.82151074096414,
+            "q1_us": 11.716988485020996,
+            "q3_us": 11.930495141948208,
+            "samples": 32,
+            "iterations": 2932
+          },
+          "current": {
+            "median_us": 9.135245749249828,
+            "q1_us": 9.123308569031932,
+            "q3_us": 9.160092971465723,
+            "samples": 32,
+            "iterations": 3022
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 34.81179477244895,
+            "q1_us": 34.808326844062854,
+            "q3_us": 34.8124460986039,
+            "samples": 32,
+            "iterations": 590
+          },
+          "current": {
+            "median_us": 24.56883259174587,
+            "q1_us": 24.568244216863377,
+            "q3_us": 24.569056854881158,
+            "samples": 32,
+            "iterations": 1566
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.2935320586992203,
+            "ci_low": 1.2794905667625778,
+            "ci_high": 1.3077276459460812,
+            "significant": true,
+            "strata": [
+              1.3077276459460812,
+              1.2794905667625778
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.4168664066884098,
+            "ci_low": 1.416790147417868,
+            "ci_high": 1.4169426700636363,
+            "significant": true,
+            "strata": [
+              1.416790147417868,
+              1.4169426700636363
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "RNNCell",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 45.072317119372634,
+            "q1_us": 45.062917903533354,
+            "q3_us": 45.079605577113576,
+            "samples": 32,
+            "iterations": 462
+          },
+          "current": {
+            "median_us": 45.052260605438676,
+            "q1_us": 45.05055763738946,
+            "q3_us": 45.05448894365963,
+            "samples": 32,
+            "iterations": 464
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 108.30152378665952,
+            "q1_us": 107.61434623841629,
+            "q3_us": 108.57810088072382,
+            "samples": 32,
+            "iterations": 209
+          },
+          "current": {
+            "median_us": 88.12967412292319,
+            "q1_us": 85.95801364035546,
+            "q3_us": 91.42482116247618,
+            "samples": 32,
+            "iterations": 263
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0004452913469914,
+            "ci_low": 1.0003342272565559,
+            "ci_high": 1.000622492843683,
+            "significant": false,
+            "strata": [
+              1.0003342272565559,
+              1.0005563677685378
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.2210892406840939,
+            "ci_low": 1.180274337513236,
+            "ci_high": 1.2633155583607998,
+            "significant": true,
+            "strata": [
+              1.2633155583607998,
+              1.180274337513236
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "RNNCell",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 100.78267816516782,
+            "q1_us": 100.37076945158364,
+            "q3_us": 101.32041949729778,
+            "samples": 32,
+            "iterations": 228
+          },
+          "current": {
+            "median_us": 100.79887267368446,
+            "q1_us": 97.83318066119887,
+            "q3_us": 101.11160892327982,
+            "samples": 32,
+            "iterations": 228
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 268.6806017829275,
+            "q1_us": 267.43932605975056,
+            "q3_us": 269.3081597416577,
+            "samples": 32,
+            "iterations": 88
+          },
+          "current": {
+            "median_us": 233.28463187312136,
+            "q1_us": 232.00916296959218,
+            "q3_us": 234.31044653989375,
+            "samples": 32,
+            "iterations": 101
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0162054573173664,
+            "ci_low": 0.9964851772159617,
+            "ci_high": 1.0363159985648167,
+            "significant": false,
+            "strata": [
+              1.0363159985648167,
+              0.9964851772159617
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.1521218460007399,
+            "ci_low": 1.1435429117170124,
+            "ci_high": 1.1607651400148198,
+            "significant": true,
+            "strata": [
+              1.1607651400148198,
+              1.1435429117170124
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "RNNCell",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 751.2533629778773,
+            "q1_us": 750.8705348300282,
+            "q3_us": 752.3433778260369,
+            "samples": 32,
+            "iterations": 32
+          },
+          "current": {
+            "median_us": 568.0809912899898,
+            "q1_us": 567.9316412614181,
+            "q3_us": 568.3317986252003,
+            "samples": 32,
+            "iterations": 43
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 1326.8340599576109,
+            "q1_us": 1326.080160460582,
+            "q3_us": 1327.658936038221,
+            "samples": 32,
+            "iterations": 19
+          },
+          "current": {
+            "median_us": 1199.8109053820372,
+            "q1_us": 1198.546594241634,
+            "q3_us": 1201.5836546197534,
+            "samples": 32,
+            "iterations": 20
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.3232773771081956,
+            "ci_low": 1.3215868410249973,
+            "ci_high": 1.3249700756767937,
+            "significant": true,
+            "strata": [
+              1.3249700756767937,
+              1.3215868410249973
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.1058134257133863,
+            "ci_low": 1.1048670672519785,
+            "ci_high": 1.1067605947649222,
+            "significant": true,
+            "strata": [
+              1.1067605947649222,
+              1.1048670672519785
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Sequential (MLP)",
+      "batch_size": 1,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 14.337990096950225,
+            "q1_us": 14.336441925866163,
+            "q3_us": 14.339357266752735,
+            "samples": 32,
+            "iterations": 2298
+          },
+          "current": {
+            "median_us": 14.332513873227489,
+            "q1_us": 14.3323637728478,
+            "q3_us": 14.33274265754894,
+            "samples": 32,
+            "iterations": 2310
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 33.99148162140928,
+            "q1_us": 33.9552506300636,
+            "q3_us": 34.107602713708665,
+            "samples": 32,
+            "iterations": 610
+          },
+          "current": {
+            "median_us": 31.691194737840192,
+            "q1_us": 31.665890687322754,
+            "q3_us": 31.734300529702555,
+            "samples": 32,
+            "iterations": 1260
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0003664456779569,
+            "ci_low": 1.000266214905594,
+            "ci_high": 1.0004666864938536,
+            "significant": false,
+            "strata": [
+              1.0004666864938536,
+              1.000266214905594
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.073866829837017,
+            "ci_low": 1.0709883117097103,
+            "ci_high": 1.0767530846188875,
+            "significant": true,
+            "strata": [
+              1.0709883117097103,
+              1.0767530846188875
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Sequential (MLP)",
+      "batch_size": 50,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 21.27656130658628,
+            "q1_us": 21.258068621405833,
+            "q3_us": 21.34865938572847,
+            "samples": 32,
+            "iterations": 1778
+          },
+          "current": {
+            "median_us": 20.47458580649763,
+            "q1_us": 20.474005778321153,
+            "q3_us": 20.47503788170479,
+            "samples": 32,
+            "iterations": 1808
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 62.291519878822015,
+            "q1_us": 62.263932831715366,
+            "q3_us": 62.31162190288383,
+            "samples": 32,
+            "iterations": 344
+          },
+          "current": {
+            "median_us": 57.403667831403546,
+            "q1_us": 57.37265467921153,
+            "q3_us": 57.433704480629515,
+            "samples": 32,
+            "iterations": 370
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 1.0405066464117518,
+            "ci_low": 1.0382804552015257,
+            "ci_high": 1.0427376108287543,
+            "significant": true,
+            "strata": [
+              1.0382804552015257,
+              1.0427376108287543
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 1.0851333230611786,
+            "ci_low": 1.0844590942561396,
+            "ci_high": 1.0858079710470645,
+            "significant": true,
+            "strata": [
+              1.0844590942561396,
+              1.0858079710470645
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Sequential (MLP)",
+      "batch_size": 4096,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 96.17960471163084,
+            "q1_us": 96.05788890721983,
+            "q3_us": 96.61304045886058,
+            "samples": 32,
+            "iterations": 232
+          },
+          "current": {
+            "median_us": 102.25664717181333,
+            "q1_us": 101.59700710092558,
+            "q3_us": 103.1493873928081,
+            "samples": 32,
+            "iterations": 223
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 303.37618843007544,
+            "q1_us": 302.92579396747243,
+            "q3_us": 304.70836179283185,
+            "samples": 32,
+            "iterations": 78
+          },
+          "current": {
+            "median_us": 375.2707548084713,
+            "q1_us": 374.39178956288197,
+            "q3_us": 376.73595804898514,
+            "samples": 32,
+            "iterations": 63
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.940984077756893,
+            "ci_low": 0.9298586427553631,
+            "ci_high": 0.9515675929556886,
+            "significant": true,
+            "strata": [
+              0.9515675929556886,
+              0.9305182744209144
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.8091736449487358,
+            "ci_low": 0.8081801311630108,
+            "ci_high": 0.809994382103307,
+            "significant": true,
+            "strata": [
+              0.8093379828666047,
+              0.8090093404000548
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Sequential (MLP)",
+      "batch_size": 8192,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 189.74044964081403,
+            "q1_us": 188.79620176626415,
+            "q3_us": 190.66582418485615,
+            "samples": 32,
+            "iterations": 121
+          },
+          "current": {
+            "median_us": 206.90852972237687,
+            "q1_us": 206.3379676567506,
+            "q3_us": 207.0247316161138,
+            "samples": 32,
+            "iterations": 114
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 578.7019617855549,
+            "q1_us": 577.7435172127472,
+            "q3_us": 580.0648775350835,
+            "samples": 32,
+            "iterations": 42
+          },
+          "current": {
+            "median_us": 729.7558512425784,
+            "q1_us": 729.1249048924356,
+            "q3_us": 730.8261454895589,
+            "samples": 32,
+            "iterations": 33
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.9180017859697934,
+            "ci_low": 0.9147060774327787,
+            "ci_high": 0.9213093690258793,
+            "significant": true,
+            "strata": [
+              0.9213093690258793,
+              0.9147060774327787
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.7933587979727795,
+            "ci_low": 0.7908486172993234,
+            "ci_high": 0.7958769460459068,
+            "significant": true,
+            "strata": [
+              0.7908486172993234,
+              0.7958769460459068
+            ]
+          }
+        }
+      },
+      "errors": {}
+    },
+    {
+      "category": "layers",
+      "module": "Sequential (MLP)",
+      "batch_size": 32768,
+      "differentiable": true,
+      "timings": {
+        "forward": {
+          "torch": {
+            "median_us": 1206.5626215189695,
+            "q1_us": 1206.1303830705583,
+            "q3_us": 1207.1415199898183,
+            "samples": 32,
+            "iterations": 20
+          },
+          "current": {
+            "median_us": 1228.3768854103982,
+            "q1_us": 1227.150985505432,
+            "q3_us": 1229.1257386095822,
+            "samples": 32,
+            "iterations": 20
+          }
+        },
+        "backward": {
+          "torch": {
+            "median_us": 2680.731394017736,
+            "q1_us": 2675.2372117092214,
+            "q3_us": 2683.0970050974024,
+            "samples": 32,
+            "iterations": 9
+          },
+          "current": {
+            "median_us": 3517.551014998129,
+            "q1_us": 3515.6314760180458,
+            "q3_us": 3520.2267380165204,
+            "samples": 32,
+            "iterations": 7
+          }
+        }
+      },
+      "comparisons": {
+        "forward": {
+          "torch": {
+            "speedup": 0.9825647681798358,
+            "ci_low": 0.981469465564802,
+            "ci_high": 0.983661293133272,
+            "significant": false,
+            "strata": [
+              0.981469465564802,
+              0.983661293133272
+            ]
+          }
+        },
+        "backward": {
+          "torch": {
+            "speedup": 0.7614413532530132,
+            "ci_low": 0.7599506035670753,
+            "ci_high": 0.7629350272535258,
+            "significant": true,
+            "strata": [
+              0.7599506035670753,
+              0.7629350272535258
+            ]
+          }
+        }
+      },
+      "errors": {}
+    }
+  ]
+}

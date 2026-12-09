@@ -1,0 +1,325 @@
+From 56460596e3188dbf5336a8e834df868795de0e9b Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Wed, 11 Nov 2026 15:53:06 +0000
+Subject: [PATCH 14/18] Add ReLU bitmask epilogues to wp.gemm
+
+activation='relu' with aux stores a bitmask of the positive pre-activations (uint8, shape
+wp.gemm_relu_mask_shape(M, N): one bit per element, rows padded to 128 bits as cuBLASLt
+expects), and grad_aux applies it in the backward GEMM (cuBLASLt RELU_AUX(_BIAS) and
+DRELU(_BGRAD)), so the input gradient of a ReLU layer comes out of one GEMM with no separate
+masking kernel. The built-in kernel path (CPU, no cuBLASLt, API captures) packs and applies the
+same layout with two small kernels. 2D only; the bias gradient of the backward epilogue has the
+output dtype (cuBLASLt rejects float32 bias vectors with 16-bit outputs), so mixed-precision
+callers keep the float32 bias gradient of the weight-gradient GEMM.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ changelog/+gemm-relu-mask.added.md |  1 +
+ docs/api_reference/warp.rst        |  1 +
+ warp/__init__.py                   |  1 +
+ warp/__init__.pyi                  |  1 +
+ warp/_src/gemm.py                  | 94 ++++++++++++++++++++++++++----
+ warp/tests/test_gemm.py            | 75 +++++++++++++++++++++++-
+ 6 files changed, 161 insertions(+), 12 deletions(-)
+ create mode 100644 changelog/+gemm-relu-mask.added.md
+
+diff --git a/changelog/+gemm-relu-mask.added.md b/changelog/+gemm-relu-mask.added.md
+new file mode 100644
+index 000000000..d99101e03
+--- /dev/null
++++ b/changelog/+gemm-relu-mask.added.md
+@@ -0,0 +1 @@
++Add ReLU bitmask epilogues to `wp.gemm()`: `activation="relu"` with `aux` stores a bitmask of the positive pre-activations (a `uint8` array of shape `wp.gemm_relu_mask_shape(M, N)`) and `grad_aux` applies it in the backward GEMM (cuBLASLt `RELU_AUX`/`DRELU`, optionally with the bias gradient), so a ReLU layer's backward pass needs no separate masking kernel. The built-in kernel path supports the same layout.
+diff --git a/docs/api_reference/warp.rst b/docs/api_reference/warp.rst
+index 189717b4d..5682b2561 100644
+--- a/docs/api_reference/warp.rst
++++ b/docs/api_reference/warp.rst
+@@ -197,6 +197,7 @@ Arrays
+    full
+    full_like
+    gemm
++   gemm_relu_mask_shape
+    ones
+    ones_like
+    zeros
+diff --git a/warp/__init__.py b/warp/__init__.py
+index 4a3fda3fe..27ba27ed8 100644
+--- a/warp/__init__.py
++++ b/warp/__init__.py
+@@ -324,6 +324,7 @@ from warp._src.types import constant as constant
+ from warp._src.types import address_of as address_of
+ from warp._src.utils import map as map
+ from warp._src.gemm import gemm as gemm
++from warp._src.gemm import gemm_relu_mask_shape as gemm_relu_mask_shape
+ from warp._src.gemm import is_cublaslt_available as is_cublaslt_available
+ from warp._src.builtins import static as static
+ 
+diff --git a/warp/__init__.pyi b/warp/__init__.pyi
+index 482b73ac1..a97c3ad6f 100644
+--- a/warp/__init__.pyi
++++ b/warp/__init__.pyi
+@@ -113,6 +113,7 @@ from warp._src.types import constant as constant
+ from warp._src.types import address_of as address_of
+ from warp._src.utils import map as map
+ from warp._src.gemm import gemm as gemm
++from warp._src.gemm import gemm_relu_mask_shape as gemm_relu_mask_shape
+ from warp._src.gemm import is_cublaslt_available as is_cublaslt_available
+ from warp._src.builtins import static as static
+ from warp._src.context import Kernel as Kernel
+diff --git a/warp/_src/gemm.py b/warp/_src/gemm.py
+index 18ad14916..3e0d0f688 100644
+--- a/warp/_src/gemm.py
++++ b/warp/_src/gemm.py
+@@ -266,10 +266,15 @@ def gemm(
+         trans_b: Use the transpose of ``b``.
+         bias: Optional 1D array of length ``N`` added to each output row (fused epilogue).
+         activation: Optional fused activation: ``"relu"`` or ``"gelu"`` (tanh approximation).
+-        aux: Optional output buffer ``(M, N)`` storing the pre-activation values needed by the backward epilogue
+-            (``grad_aux``). Requires ``activation="gelu"``.
+-        grad_aux: If given, runs the backward epilogue ``out = (op(a) @ op(b)) * gelu'(grad_aux)`` where ``grad_aux`` is
+-            the pre-activation buffer saved by a forward call with ``aux``. Requires ``activation="gelu"``.
++        aux: Optional output buffer storing what the backward epilogue (``grad_aux``) needs: with ``activation="gelu"``
++            the pre-activation values, an ``(M, N)`` array with the dtype of ``out``; with ``activation="relu"`` a
++            bitmask of the positive pre-activations, a ``uint8`` array of shape :func:`gemm_relu_mask_shape` ``(M, N)``
++            (bit ``j % 8`` of byte ``j // 8`` in row ``i``; rows padded to a multiple of 128 bits). 2D only.
++            cuBLASLt fuses the ReLU-mask epilogues into the GEMM kernel for 16-bit operands; for ``float32`` (and
++            TF32) it may run them as separate epilogue kernels.
++        grad_aux: If given, runs the backward epilogue ``out = (op(a) @ op(b)) * act'(grad_aux)`` where ``grad_aux`` is
++            the buffer saved by a forward call with ``aux`` and the same ``activation`` (``"gelu"``: pre-activations;
++            ``"relu"``: bitmask, i.e. the gradient of a ReLU layer).
+         bias_grad: Optional 1D output array of length ``N``. With ``grad_aux`` it receives the column sums of the result.
+             Without ``grad_aux`` (weight-gradient GEMM ``a.T @ b`` with ``trans_a=True``) it receives the column sums
+             of ``b`` over the reduction dimension, i.e. the bias gradient of a linear layer.
+@@ -314,6 +319,8 @@ def gemm(
+                     f"gemm() array '{name}' is on device {x.device}, expected {a.device} (the device of 'a')"
+                 )
+             expected = a.dtype if name == "b" else out_dtype
++            if name in ("aux", "grad_aux") and activation == "relu":
++                expected = _types.uint8
+             if x.dtype != expected:
+                 raise TypeError(f"gemm() array '{name}' has dtype {x.dtype}, expected {expected}")
+     M, K, lda, batch, sa = _mat_info(a, trans_a)
+@@ -338,10 +345,15 @@ def gemm(
+         raise ValueError("gemm() does not support beta != 0 together with a fused activation")
+     if activation not in (None, "relu", "gelu"):
+         raise ValueError(f"gemm() unsupported activation {activation!r} (expected None, 'relu' or 'gelu')")
+-    if aux is not None and activation != "gelu":
+-        raise ValueError("gemm() aux requires activation='gelu'")
+-    if grad_aux is not None and (activation != "gelu" or aux is not None):
+-        raise ValueError("gemm() grad_aux requires activation='gelu' and no aux output")
++    if aux is not None and activation not in ("relu", "gelu"):
++        raise ValueError("gemm() aux requires activation='relu' or 'gelu'")
++    if grad_aux is not None and (activation not in ("relu", "gelu") or aux is not None):
++        raise ValueError("gemm() grad_aux requires activation='relu' or 'gelu' and no aux output")
++    relu_mask = activation == "relu" and (aux is not None or grad_aux is not None)
++    if relu_mask and a.ndim != 2:
++        raise ValueError("gemm() ReLU masks (aux / grad_aux with activation='relu') require 2D arrays")
++    if relu_mask and grad_aux is not None and (bias is not None or beta != 0.0):
++        raise ValueError("gemm() the ReLU backward epilogue does not take bias or beta")
+     if (
+         grad_aux is None
+         and bias_grad is not None
+@@ -351,8 +363,13 @@ def gemm(
+             "gemm() bias_grad without grad_aux requires trans_a=True, trans_b=False and no bias/activation"
+         )
+     for name, x in (("aux", aux), ("grad_aux", grad_aux)):
+-        if x is not None and tuple(x.shape) != tuple(out.shape):
+-            raise ValueError(f"gemm() {name} shape {tuple(x.shape)} does not match the output shape {tuple(out.shape)}")
++        expected_shape = gemm_relu_mask_shape(M, N) if relu_mask else tuple(out.shape)
++        if x is not None and tuple(x.shape) != tuple(expected_shape):
++            raise ValueError(f"gemm() {name} shape {tuple(x.shape)} does not match the expected shape {expected_shape}")
++    if relu_mask:
++        x = aux if aux is not None else grad_aux
++        if x.strides[1] != 1 or x.strides[0] != gemm_relu_mask_shape(M, N)[1]:
++            raise ValueError("gemm() ReLU masks must be contiguous")
+     for name, x in (("bias", bias), ("bias_grad", bias_grad)):
+         if x is not None and (x.ndim != 1 or x.shape[0] != N):
+             raise ValueError(f"gemm() {name} must be a 1D array of length {N}")
+@@ -443,13 +460,18 @@ def _cublaslt_gemm(
+             ("gelu", False): _EP_GELU_AUX,
+         }[(activation, bias is not None)]
+     if grad_aux is not None:
+-        ep = _EP_DGELU_BGRAD if bias_grad is not None else _EP_DGELU
++        if activation == "relu":
++            ep = _EP_DRELU_BGRAD if bias_grad is not None else _EP_DRELU
++        else:
++            ep = _EP_DGELU_BGRAD if bias_grad is not None else _EP_DGELU
+         aux_ld = N
+     elif aux is not None:
+         aux_ld = N
+     elif bias_grad is not None:
+         # weight-gradient GEMM out = op(a) @ op(b): fuse the column sums of op(b) over K (the batch) into bias_grad
+         ep = _EP_BGRADA
++    if activation == "relu" and (aux is not None or grad_aux is not None):
++        aux_ld = gemm_relu_mask_shape(M, N)[1] * 8  # the ReLU bitmask's leading dimension is in bits
+     # pointer alignment is part of the plan: cuBLASLt algorithms are only valid for the alignment they were chosen for
+     min_align = 256
+     for arr in (a, b, out, bias, aux, grad_aux, bias_grad):
+@@ -707,6 +729,20 @@ def _fallback_gemm(a, b, out, alpha, beta, trans_a, trans_b, bias, activation, a
+     """Launch the GEMM with the built-in Warp kernels (arguments validated by :func:`gemm`)."""
+     gemm_kernel, colsum_kernel = _fallback_kernels(a.dtype, a.ndim)
+     device = a.device
++    if activation == "relu" and (aux is not None or grad_aux is not None):
++        # ReLU bitmask epilogues: the plain (or ReLU) GEMM, then a packing / masking kernel
++        pack, apply = _relu_mask_kernels()
++        if aux is not None:
++            _fallback_gemm(a, b, out, alpha, beta, trans_a, trans_b, bias, "relu", None, None, None, K)
++            _ctx.launch(pack, dim=aux.shape, inputs=[out, aux], device=device, record_tape=False)
++        else:
++            _fallback_gemm(a, b, out, alpha, 0.0, trans_a, trans_b, None, None, None, None, None, K)
++            _ctx.launch(apply, dim=out.shape, inputs=[out, grad_aux], device=device, record_tape=False)
++            if bias_grad is not None:
++                _ctx.launch(
++                    colsum_kernel, dim=bias_grad.shape[0], inputs=[out, bias_grad], device=device, record_tape=False
++                )
++        return
+     act = {None: 0, "relu": 1, "gelu": 2}[activation]
+     side = grad_aux if grad_aux is not None else aux
+     _ctx.launch(
+@@ -735,6 +771,42 @@ def _fallback_gemm(a, b, out, alpha, beta, trans_a, trans_b, bias, activation, a
+         _ctx.launch(colsum_kernel, dim=bias_grad.shape[0], inputs=[source, bias_grad], device=device, record_tape=False)
+ 
+ 
++_relu_mask_cache: list = []
++
++
++def _relu_mask_kernels():
++    """Kernels packing ``out > 0`` into a ReLU bitmask and applying a bitmask to a GEMM result (built-in path)."""
++    if _relu_mask_cache:
++        return _relu_mask_cache[0]
++    import warp as wp  # noqa: PLC0415
++
++    @wp.kernel(enable_backward=False, module="unique")
++    def pack(out: wp.array2d[Any], mask: wp.array2d[wp.uint8]):
++        i, byte = wp.tid()
++        bits = int(0)
++        for k in range(8):
++            j = byte * 8 + k
++            if j < out.shape[1]:
++                if out[i, j] > out.dtype(0.0):
++                    bits = bits | (1 << k)
++        mask[i, byte] = wp.uint8(bits)
++
++    @wp.kernel(enable_backward=False, module="unique")
++    def apply(out: wp.array2d[Any], mask: wp.array2d[wp.uint8]):
++        i, j = wp.tid()
++        if (int(mask[i, j // 8]) >> (j % 8)) & 1 == 0:
++            out[i, j] = out.dtype(0.0)
++
++    _relu_mask_cache.append((pack, apply))
++    return pack, apply
++
++
++def gemm_relu_mask_shape(rows: int, cols: int) -> tuple[int, int]:
++    """Shape of the ``uint8`` ReLU bitmask (``aux`` / ``grad_aux`` of :func:`gemm` with ``activation="relu"``) for an
++    output of ``rows x cols``: one bit per element, rows padded to a multiple of 128 bits (cuBLASLt's layout)."""
++    return (int(rows), (int(cols) + 127) // 128 * 16)
++
++
+ _colsum_kernel = None
+ 
+ 
+diff --git a/warp/tests/test_gemm.py b/warp/tests/test_gemm.py
+index 47bfb2648..7dbc0adc1 100644
+--- a/warp/tests/test_gemm.py
++++ b/warp/tests/test_gemm.py
+@@ -195,7 +195,9 @@ def test_gemm_argument_checks(test, device):
+     b = wp.zeros((3, 2), dtype=float, device=device)
+     with test.assertRaisesRegex(TypeError, "dtype"):
+         wp.gemm(a, b, wp.zeros((4, 2), dtype=wp.float64, device=device))
+-    with test.assertRaisesRegex(ValueError, "aux requires activation='gelu'"):
++    with test.assertRaisesRegex(ValueError, "aux requires activation='relu' or 'gelu'"):
++        wp.gemm(a, b, aux=wp.zeros((4, 2), dtype=float, device=device))
++    with test.assertRaisesRegex(TypeError, "expected .*uint8"):
+         wp.gemm(a, b, activation="relu", aux=wp.zeros((4, 2), dtype=float, device=device))
+     with test.assertRaisesRegex(ValueError, "shape"):
+         wp.gemm(a, a)
+@@ -254,6 +256,75 @@ def _with_builtin_kernel(fn):
+     return wrapped
+ 
+ 
++def _unpack_mask(mask, cols):
++    bits = np.unpackbits(mask, axis=1, bitorder="little")
++    return bits[:, :cols].astype(bool)
++
++
++def test_gemm_relu_mask(test, device):
++    rng = np.random.default_rng(7)
++    for M, N, K in [(64, 48, 32), (33, 130, 20), (16, 64, 64)]:
++        x = rng.standard_normal((M, K)).astype(np.float32)
++        w = rng.standard_normal((K, N)).astype(np.float32)
++        bias = rng.standard_normal(N).astype(np.float32)
++        pre = x @ w + bias
++        mask = wp.zeros(wp.gemm_relu_mask_shape(M, N), dtype=wp.uint8, device=device)
++        y = wp.gemm(
++            wp.array(x, device=device),
++            wp.array(w, device=device),
++            bias=wp.array(bias, device=device),
++            activation="relu",
++            aux=mask,
++        )
++        assert_np_equal(y.numpy(), np.maximum(pre, 0.0), tol=1e-4)
++        bits = _unpack_mask(mask.numpy(), N)
++        sure = np.abs(pre) > 1e-3  # elements far from zero have a definite sign
++        test.assertTrue(np.array_equal(bits[sure], (pre > 0)[sure]))
++        # backward: dx = (dy @ w2^T) * relu'(pre), bias_grad = column sums of dx
++        P = 24
++        w2 = rng.standard_normal((N, P)).astype(np.float32)
++        dy = rng.standard_normal((M, P)).astype(np.float32)
++        db = wp.zeros(N, dtype=float, device=device)
++        dx = wp.gemm(
++            wp.array(dy, device=device),
++            wp.array(w2, device=device),
++            trans_b=True,
++            activation="relu",
++            grad_aux=mask,
++            bias_grad=db,
++        )
++        ref = (dy @ w2.T) * bits
++        assert_np_equal(dx.numpy(), ref, tol=1e-4)
++        assert_np_equal(db.numpy(), ref.sum(0), tol=1e-3)
++
++
++def test_gemm_relu_mask_mixed(test, device):
++    # bfloat16 operands, output, bias and bias gradient
++    rng = np.random.default_rng(8)
++    M, N, K = 64, 128, 32
++    x = rng.standard_normal((M, K)).astype(np.float32)
++    w = rng.standard_normal((K, N)).astype(np.float32)
++    bias = rng.standard_normal(N).astype(np.float32)
++    xb = wp.array(x, dtype=wp.bfloat16, device=device)
++    wb = wp.array(w, dtype=wp.bfloat16, device=device)
++    xf, wf = xb.numpy().astype(np.float32), wb.numpy().astype(np.float32)
++    mask = wp.zeros(wp.gemm_relu_mask_shape(M, N), dtype=wp.uint8, device=device)
++    y = wp.empty((M, N), dtype=wp.bfloat16, device=device)
++    bias16 = wp.array(bias, dtype=wp.bfloat16, device=device)
++    wp.gemm(xb, wb, y, bias=bias16, activation="relu", aux=mask)
++    pre = xf @ wf + bias16.numpy().astype(np.float32)
++    np.testing.assert_allclose(y.numpy().astype(np.float32), np.maximum(pre, 0.0), rtol=2e-2, atol=5e-2)
++    db = wp.zeros(N, dtype=wp.bfloat16, device=device)
++    dy = wp.array(rng.standard_normal((M, 16)).astype(np.float32), dtype=wp.bfloat16, device=device)
++    w2 = wp.array(rng.standard_normal((N, 16)).astype(np.float32), dtype=wp.bfloat16, device=device)
++    dx = wp.empty((M, N), dtype=wp.bfloat16, device=device)
++    wp.gemm(dy, w2, dx, trans_b=True, activation="relu", grad_aux=mask, bias_grad=db)
++    bits = _unpack_mask(mask.numpy(), N)
++    ref = (dy.numpy().astype(np.float32) @ w2.numpy().astype(np.float32).T) * bits
++    np.testing.assert_allclose(dx.numpy().astype(np.float32), ref, rtol=2e-2, atol=5e-2)
++    np.testing.assert_allclose(db.numpy().astype(np.float32), ref.sum(0), rtol=3e-2, atol=0.5)
++
++
+ class TestGemm(unittest.TestCase):
+     pass
+ 
+@@ -271,6 +342,8 @@ _tests = [
+     ("test_gemm_record_tape_false", test_gemm_record_tape_false),
+     ("test_gemm_float64_batched", test_gemm_float64_batched),
+     ("test_gemm_mixed_precision", test_gemm_mixed_precision),
++    ("test_gemm_relu_mask", test_gemm_relu_mask),
++    ("test_gemm_relu_mask_mixed", test_gemm_relu_mask_mixed),
+ ]
+ for _name, _fn in _tests:
+     add_function_test(TestGemm, _name, _fn, devices=devices, check_output=False)
+-- 
+2.34.1
+

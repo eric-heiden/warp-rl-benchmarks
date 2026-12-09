@@ -1,0 +1,2145 @@
+I1117 10:55:48.657182 140490297902912 train.py:205] Training with: device=cuda:0, seed=0, local_rank=0, rank=0
+I1117 10:55:48.657499 140490297902912 train.py:216] Agent config:
+{
+  "seed": 42,
+  "nworld": 8192,
+  "max_iterations": 1000,
+  "num_steps_per_env": 24,
+  "obs_groups": {
+    "actor": [
+      "policy"
+    ],
+    "critic": [
+      "critic"
+    ]
+  },
+  "clip_actions": null,
+  "save_interval": 100,
+  "experiment_name": "RslRl-Experiment",
+  "run_name": "",
+  "logger": "tensorboard",
+  "resume": false,
+  "load_run": ".*",
+  "load_checkpoint": "model_.*.pt",
+  "torch_compile_mode": null,
+  "class_name": "OnPolicyRunner",
+  "actor": {
+    "class_name": "MLPModel",
+    "hidden_dims": [
+      512,
+      256,
+      128
+    ],
+    "activation": "elu",
+    "obs_normalization": true,
+    "distribution_cfg": {
+      "class_name": "GaussianDistribution",
+      "init_std": 1.0,
+      "std_type": "scalar"
+    }
+  },
+  "critic": {
+    "class_name": "MLPModel",
+    "hidden_dims": [
+      512,
+      256,
+      128
+    ],
+    "activation": "elu",
+    "obs_normalization": true,
+    "distribution_cfg": null
+  },
+  "algorithm": {
+    "class_name": "PPO",
+    "num_learning_epochs": 8,
+    "num_mini_batches": 4,
+    "learning_rate": 0.001,
+    "schedule": "adaptive",
+    "gamma": 0.99,
+    "lam": 0.95,
+    "entropy_coef": 0.005,
+    "desired_kl": 0.01,
+    "max_grad_norm": 1.0,
+    "value_loss_coef": 1.0,
+    "use_clipped_value_loss": true,
+    "clip_param": 0.2,
+    "normalize_advantage_per_mini_batch": false
+  },
+  "vecenv_wrapper_cfg": {
+    "is_finite_horizon": false
+  }
+}
+WARNING: Attach conflict when attaching 'so101' to 'plane', policy is 'warning'
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+
+<repo>/mujoco_playground/third_party/reaf_sim/reaf/simulation/torch/_src/core/simulator.py:108: UserWarning: Attach conflict when attaching 'so101' to 'plane', policy is 'warning'
+iterations: parent has 100 (default), child has 10, keeping parent value
+ls_iterations: parent has 50 (default), child has 20, keeping parent value
+  self._mj_model = self._mj_spec.compile()
+I1117 10:57:14.003980 140490297902912 train.py:250] Logging locally to <repo>/warp-playground/results/rtx4090/logs_torch_pick
+I1117 10:57:14.014547 140490297902912 train.py:284] Logged hparams to TensorBoard dir <repo>/warp-playground/results/rtx4090/logs_torch_pick
+Warp 1.20.0.dev0 initialized:
+   CUDA Toolkit 12.8, Driver 13.4
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA GeForce RTX 4090" (24 GiB, sm_89, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.20.0.dev0
+Module mujoco_warp._src.set_const 3102572 load on device 'cuda:0' took 3589.76 ms  (compiled)
+Module mujoco_warp._src.smooth d9af302 load on device 'cuda:0' took 2.13 ms  (cached)
+Module _nxn_broadphase__locals__kernel_6bf3d1e2 6bf3d1e load on device 'cuda:0' took 425.63 ms  (compiled)
+Module _nxn_broadphase__locals__kernel_6bf3d1e2 b44387f load on device 'cuda:0' took 738.88 ms  (compiled)
+Module ccd_kernel_builder__locals__ccd_kernel_be7f3e39 be7f3e3 load on device 'cuda:0' took 27187.05 ms  (compiled)
+Module ccd_kernel_builder__locals__ccd_kernel_06450c7d 06450c7 load on device 'cuda:0' took 31659.34 ms  (compiled)
+Module _primitive_narrowphase__locals__primitive_narrowphase_8b5405f8 8b5405f load on device 'cuda:0' took 5419.76 ms  (compiled)
+Module mujoco_warp._src.constraint 0c3cd02 load on device 'cuda:0' took 1.29 ms  (cached)
+Module _friction_dof__locals__kernel_1078f010 1078f01 load on device 'cuda:0' took 1.68 ms  (cached)
+Module _limit_slide_hinge__locals__kernel_6c76c262 6c76c26 load on device 'cuda:0' took 1.58 ms  (cached)
+Module _efc_contact_init__locals__kernel_a47aa0bb a47aa0b load on device 'cuda:0' took 135.49 ms  (compiled)
+Module _efc_contact_jac_dense__locals__kernel_47fd6d91 0b700c1 load on device 'cuda:0' took 595.30 ms  (compiled)
+Module _efc_contact_update__locals__kernel_9ced63bb 9ced63b load on device 'cuda:0' took 268.18 ms  (compiled)
+Module _transmission__locals__kernel_14865284 1486528 load on device 'cuda:0' took 6.17 ms  (cached)
+Module _contact_match_builder__locals___contact_match_fcab9895 fcab989 load on device 'cuda:0' took 376.50 ms  (compiled)
+Module _contact_sort__locals__contact_sort_efaa31b6 3b30c5a load on device 'cuda:0' took 280.82 ms  (compiled)
+Module mujoco_warp._src.sensor 6e8f9b5 load on device 'cuda:0' took 4368.38 ms  (compiled)
+Module mujoco_warp._src.forward 12fda15 load on device 'cuda:0' took 3.03 ms  (cached)
+Module mujoco_warp._src.passive 4998e00 load on device 'cuda:0' took 1.91 ms  (cached)
+Module _gravity_force__locals__kernel_25beb6b7 25beb6b load on device 'cuda:0' took 1.45 ms  (cached)
+Module _qfrc_passive_kernel__locals__kernel_6321cc4a 6321cc4 load on device 'cuda:0' took 1.13 ms  (cached)
+Module _qfrc_actuator__locals__kernel_9810a69b 9810a69 load on device 'cuda:0' took 1.25 ms  (cached)
+Module _qfrc_smooth__locals__kernel_b541c71d b541c71 load on device 'cuda:0' took 1.19 ms  (cached)
+Module mujoco_warp._src.support 473d9c3 load on device 'cuda:0' took 1.24 ms  (cached)
+Module _small_cholesky_factorize_solve_block__locals__kernel_77f9f090 50d3097 load on device 'cuda:0' took 344.80 ms  (compiled)
+Module _solve_init_dof__locals__kernel_ea8ec959 ea8ec95 load on device 'cuda:0' took 1.24 ms  (cached)
+Module mujoco_warp._src.solver 91a0fd4 load on device 'cuda:0' took 1.63 ms  (cached)
+Module _solve_init_jaref_kernel__locals__kernel_9928a77c 9928a77 load on device 'cuda:0' took 122.99 ms  (compiled)
+Module mul_m_kernel__locals___mul_m_25eef2c5 25eef2c load on device 'cuda:0' took 1.62 ms  (cached)
+Module _update_constraint_efc__locals__kernel_e6c1e89e e6c1e89 load on device 'cuda:0' took 1.46 ms  (cached)
+Module _update_constraint_init_qfrc_constraint_dense__locals__kernel_f56af792 f56af79 load on device 'cuda:0' took 1.58 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_04afffaf 04afffa load on device 'cuda:0' took 2.85 ms  (cached)
+Module _update_gradient_grad__locals__kernel_c8a2a32d c8a2a32 load on device 'cuda:0' took 1.37 ms  (cached)
+Module _update_gradient_JTDAJ_dense_tiled__locals__kernel_83f16405 f65da24 load on device 'cuda:0' took 472.14 ms  (compiled)
+Module _update_gradient_JTCJ_dense__locals__kernel_4e09f7c0 4e09f7c load on device 'cuda:0' took 194.60 ms  (compiled)
+Module _update_gradient_cholesky__locals__kernel_a9c73d18 819aa13 load on device 'cuda:0' took 3134.32 ms  (compiled)
+Module _linesearch_iterative_kernel__locals__kernel_03d49076 9e3e3c4 load on device 'cuda:0' took 1556.88 ms  (compiled)
+Module _solve_done__locals__kernel_cb7fd325 cb7fd32 load on device 'cuda:0' took 4.78 ms  (cached)
+Module mujoco_warp._src.derivative df2d9bb load on device 'cuda:0' took 1887.00 ms  (compiled)
+Module _qderiv_actuator_passive_actuation_sparse__locals__kernel_ca97b295 ca97b29 load on device 'cuda:0' took 132.19 ms  (compiled)
+Module _next_time_builder__locals___next_time_a10013b5 a10013b load on device 'cuda:0' took 1.26 ms  (cached)
+Module reset_data__locals__reset_xfrc_applied_fc77d83a fc77d83 load on device 'cuda:0' took 1.62 ms  (cached)
+Module reset_data__locals__reset_M_ff3376e4 ff3376e load on device 'cuda:0' took 1.06 ms  (cached)
+Module reset_data__locals__reset_mocap_17ea44c5 17ea44c load on device 'cuda:0' took 1.31 ms  (cached)
+Module reset_data__locals__reset_contact_9d025efc 9d025ef load on device 'cuda:0' took 0.89 ms  (cached)
+Module reset_data__locals__reset_sleep_97440df3 97440df load on device 'cuda:0' took 1.10 ms  (cached)
+Module reset_data__locals__reset_nworld_bb81cca0 bb81cca load on device 'cuda:0' took 1.06 ms  (cached)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['policy']
+	 critic :  ['critic']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=24, out_features=512, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=512, out_features=256, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=256, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=6, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): EmpiricalNormalization()
+  (mlp): MLP(
+    (0): Linear(in_features=24, out_features=512, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=512, out_features=256, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=256, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=1, bias=True)
+  )
+)
+################################################################################
+[1m                            Learning iteration 0/30                             [0m 
+
+                            Total steps: 196608 
+                       Steps per second: 181159 
+                        Collection time: 0.699s 
+                          Learning time: 0.386s 
+                        Mean value loss: 0.0066
+                    Mean surrogate loss: -0.0091
+                      Mean entropy loss: 8.4564
+                            Mean reward: -0.04
+                    Mean episode length: 18.05
+                        Mean action std: 0.99
+          reward_step/weighted/reaching: 0.0006
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.0300
+reward_episode/weighted/joint_vel_hinge: -0.0015
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0000
+            reward_step/joint_vel_hinge: -0.0059
+           reward_step/arm_nominal_pose: 0.9857
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0000
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.0128
+       reward_step/weighted/action_rate: -0.0047
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0000
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0009
+    reward_episode/weighted/action_rate: -0.0597
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1651
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -0.0747
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.1066
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.0091
+reward_episode/weighted/ee_nominal_orientation: 0.0115
+                reward_step/action_rate: -0.2363
+                reward_episode/bringing: 0.0000
+             reward_episode/action_rate: -2.9873
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.8783
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0000
+                reward_episode/reaching: 0.4538
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 11.5496
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0001
+                   reward_step/bringing: 0.0000
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 12.8287
+       reward_episode/weighted/bringing: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 1.09s
+                           Time elapsed: 0:00:01
+                                    ETA: 0:00:31
+
+################################################################################
+[1m                            Learning iteration 1/30                             [0m 
+
+                            Total steps: 393216 
+                       Steps per second: 257314 
+                        Collection time: 0.494s 
+                          Learning time: 0.270s 
+                        Mean value loss: 0.0005
+                    Mean surrogate loss: -0.0174
+                      Mean entropy loss: 8.3687
+                            Mean reward: -0.09
+                    Mean episode length: 41.52
+                        Mean action std: 0.97
+          reward_step/weighted/reaching: 0.0008
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.0383
+reward_episode/weighted/joint_vel_hinge: -0.0044
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0000
+            reward_step/joint_vel_hinge: -0.0062
+           reward_step/arm_nominal_pose: 0.9841
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0000
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.0359
+       reward_step/weighted/action_rate: -0.0046
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0000
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0009
+    reward_episode/weighted/action_rate: -0.1712
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1619
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -0.2219
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.1085
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.0264
+reward_episode/weighted/ee_nominal_orientation: 0.0316
+                reward_step/action_rate: -0.2322
+                reward_episode/bringing: 0.0000
+             reward_episode/action_rate: -8.5580
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.8546
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0000
+                reward_episode/reaching: 1.3214
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 31.6073
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0006
+                   reward_step/bringing: 0.0000
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 35.9415
+       reward_episode/weighted/bringing: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 0.76s
+                           Time elapsed: 0:00:01
+                                    ETA: 0:00:25
+
+################################################################################
+[1m                            Learning iteration 2/30                             [0m 
+
+                            Total steps: 589824 
+                       Steps per second: 243798 
+                        Collection time: 0.536s 
+                          Learning time: 0.271s 
+                        Mean value loss: 0.0003
+                    Mean surrogate loss: -0.0198
+                      Mean entropy loss: 8.2787
+                            Mean reward: -0.14
+                    Mean episode length: 67.23
+                        Mean action std: 0.96
+          reward_step/weighted/reaching: 0.0009
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.0446
+reward_episode/weighted/joint_vel_hinge: -0.0074
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0000
+            reward_step/joint_vel_hinge: -0.0062
+           reward_step/arm_nominal_pose: 0.9834
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0000
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.0596
+       reward_step/weighted/action_rate: -0.0044
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0000
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0008
+    reward_episode/weighted/action_rate: -0.2784
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1571
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -0.3723
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.1035
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.0456
+reward_episode/weighted/ee_nominal_orientation: 0.0524
+                reward_step/action_rate: -0.2189
+                reward_episode/bringing: 0.0000
+             reward_episode/action_rate: -13.9192
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.8463
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0000
+                reward_episode/reaching: 2.2803
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 52.4093
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0007
+                   reward_step/bringing: 0.0000
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 59.5712
+       reward_episode/weighted/bringing: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 0.81s
+                           Time elapsed: 0:00:02
+                                    ETA: 0:00:23
+
+################################################################################
+[1m                            Learning iteration 3/30                             [0m 
+
+                            Total steps: 786432 
+                       Steps per second: 259065 
+                        Collection time: 0.484s 
+                          Learning time: 0.275s 
+                        Mean value loss: 0.0003
+                    Mean surrogate loss: -0.0148
+                      Mean entropy loss: 8.2298
+                            Mean reward: -0.18
+                    Mean episode length: 89.86
+                        Mean action std: 0.95
+          reward_step/weighted/reaching: 0.0011
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.0526
+reward_episode/weighted/joint_vel_hinge: -0.0103
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0000
+            reward_step/joint_vel_hinge: -0.0064
+           reward_step/arm_nominal_pose: 0.9816
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0000
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.0831
+       reward_step/weighted/action_rate: -0.0042
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0000
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0008
+    reward_episode/weighted/action_rate: -0.3872
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1528
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -0.5137
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.1035
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.0678
+reward_episode/weighted/ee_nominal_orientation: 0.0715
+                reward_step/action_rate: -0.2089
+                reward_episode/bringing: 0.0000
+             reward_episode/action_rate: -19.3623
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.8295
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0000
+                reward_episode/reaching: 3.3894
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 71.4806
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0010
+                   reward_step/bringing: 0.0000
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 83.1020
+       reward_episode/weighted/bringing: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 0.76s
+                           Time elapsed: 0:00:03
+                                    ETA: 0:00:22
+
+################################################################################
+[1m                            Learning iteration 4/30                             [0m 
+
+                            Total steps: 983040 
+                       Steps per second: 245371 
+                        Collection time: 0.533s 
+                          Learning time: 0.269s 
+                        Mean value loss: 0.0003
+                    Mean surrogate loss: -0.0110
+                      Mean entropy loss: 8.2091
+                            Mean reward: -0.21
+                    Mean episode length: 114.43
+                        Mean action std: 0.95
+          reward_step/weighted/reaching: 0.0013
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.0644
+reward_episode/weighted/joint_vel_hinge: -0.0135
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0002
+            reward_step/joint_vel_hinge: -0.0065
+           reward_step/arm_nominal_pose: 0.9795
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0026
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.1067
+       reward_step/weighted/action_rate: -0.0040
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0001
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0008
+    reward_episode/weighted/action_rate: -0.4803
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1596
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -0.6763
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0975
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.1003
+reward_episode/weighted/ee_nominal_orientation: 0.0924
+                reward_step/action_rate: -0.2012
+                reward_episode/bringing: 0.0016
+             reward_episode/action_rate: -24.0140
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.8079
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0000
+                reward_episode/reaching: 5.0134
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 92.3674
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0021
+                   reward_step/bringing: 0.0000
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 106.6983
+       reward_episode/weighted/bringing: 0.0001
+--------------------------------------------------------------------------------
+                         Iteration time: 0.80s
+                           Time elapsed: 0:00:04
+                                    ETA: 0:00:21
+
+################################################################################
+[1m                            Learning iteration 5/30                             [0m 
+
+                            Total steps: 1179648 
+                       Steps per second: 243111 
+                        Collection time: 0.536s 
+                          Learning time: 0.273s 
+                        Mean value loss: 0.0003
+                    Mean surrogate loss: -0.0095
+                      Mean entropy loss: 8.1917
+                            Mean reward: -0.20
+                    Mean episode length: 138.12
+                        Mean action std: 0.95
+          reward_step/weighted/reaching: 0.0015
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.0761
+reward_episode/weighted/joint_vel_hinge: -0.0162
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0000
+            reward_step/joint_vel_hinge: -0.0068
+           reward_step/arm_nominal_pose: 0.9771
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0000
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.1302
+       reward_step/weighted/action_rate: -0.0039
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0001
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0008
+    reward_episode/weighted/action_rate: -0.5751
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1584
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -0.8100
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0929
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.1385
+reward_episode/weighted/ee_nominal_orientation: 0.1112
+                reward_step/action_rate: -0.1966
+                reward_episode/bringing: 0.0000
+             reward_episode/action_rate: -28.7533
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.7842
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0000
+                reward_episode/reaching: 6.9241
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 111.1949
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0017
+                   reward_step/bringing: 0.0000
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 130.1615
+       reward_episode/weighted/bringing: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 0.81s
+                           Time elapsed: 0:00:05
+                                    ETA: 0:00:20
+
+################################################################################
+[1m                            Learning iteration 6/30                             [0m 
+
+                            Total steps: 1376256 
+                       Steps per second: 248814 
+                        Collection time: 0.525s 
+                          Learning time: 0.265s 
+                        Mean value loss: 0.0004
+                    Mean surrogate loss: -0.0087
+                      Mean entropy loss: 8.1759
+                            Mean reward: -0.25
+                    Mean episode length: 161.46
+                        Mean action std: 0.94
+          reward_step/weighted/reaching: 0.0019
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.0941
+reward_episode/weighted/joint_vel_hinge: -0.0197
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0000
+            reward_step/joint_vel_hinge: -0.0070
+           reward_step/arm_nominal_pose: 0.9737
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0000
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.1535
+       reward_step/weighted/action_rate: -0.0038
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0001
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0007
+    reward_episode/weighted/action_rate: -0.6708
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1636
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -0.9865
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0933
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.1746
+reward_episode/weighted/ee_nominal_orientation: 0.1293
+                reward_step/action_rate: -0.1904
+                reward_episode/bringing: 0.0000
+             reward_episode/action_rate: -33.5379
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.7498
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0000
+                reward_episode/reaching: 8.7282
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 129.3283
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0022
+                   reward_step/bringing: 0.0001
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 153.5372
+       reward_episode/weighted/bringing: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 0.79s
+                           Time elapsed: 0:00:05
+                                    ETA: 0:00:19
+
+################################################################################
+[1m                            Learning iteration 7/30                             [0m 
+
+                            Total steps: 1572864 
+                       Steps per second: 237114 
+                        Collection time: 0.561s 
+                          Learning time: 0.268s 
+                        Mean value loss: 0.0005
+                    Mean surrogate loss: -0.0096
+                      Mean entropy loss: 8.1483
+                            Mean reward: -0.28
+                    Mean episode length: 186.59
+                        Mean action std: 0.94
+          reward_step/weighted/reaching: 0.0023
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.1157
+reward_episode/weighted/joint_vel_hinge: -0.0234
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0001
+            reward_step/joint_vel_hinge: -0.0071
+           reward_step/arm_nominal_pose: 0.9694
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0025
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.1769
+       reward_step/weighted/action_rate: -0.0037
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0001
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0007
+    reward_episode/weighted/action_rate: -0.7634
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1573
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -1.1686
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0929
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.1865
+reward_episode/weighted/ee_nominal_orientation: 0.1470
+                reward_step/action_rate: -0.1860
+                reward_episode/bringing: 0.0093
+             reward_episode/action_rate: -38.1707
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.7082
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0000
+                reward_episode/reaching: 9.3240
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 146.9849
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0018
+                   reward_step/bringing: 0.0002
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 176.8502
+       reward_episode/weighted/bringing: 0.0006
+--------------------------------------------------------------------------------
+                         Iteration time: 0.83s
+                           Time elapsed: 0:00:06
+                                    ETA: 0:00:18
+
+################################################################################
+[1m                            Learning iteration 8/30                             [0m 
+
+                            Total steps: 1769472 
+                       Steps per second: 237342 
+                        Collection time: 0.550s 
+                          Learning time: 0.279s 
+                        Mean value loss: 0.0005
+                    Mean surrogate loss: -0.0092
+                      Mean entropy loss: 8.0941
+                            Mean reward: -0.24
+                    Mean episode length: 211.20
+                        Mean action std: 0.93
+          reward_step/weighted/reaching: 0.0027
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.1367
+reward_episode/weighted/joint_vel_hinge: -0.0268
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0001
+            reward_step/joint_vel_hinge: -0.0072
+           reward_step/arm_nominal_pose: 0.9650
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0020
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.2000
+       reward_step/weighted/action_rate: -0.0036
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0001
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0007
+    reward_episode/weighted/action_rate: -0.8452
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1530
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -1.3397
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0836
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.2894
+reward_episode/weighted/ee_nominal_orientation: 0.1609
+                reward_step/action_rate: -0.1820
+                reward_episode/bringing: 0.0111
+             reward_episode/action_rate: -42.2594
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.6681
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 14.4706
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 160.9126
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0049
+                   reward_step/bringing: 0.0003
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 199.9972
+       reward_episode/weighted/bringing: 0.0007
+--------------------------------------------------------------------------------
+                         Iteration time: 0.83s
+                           Time elapsed: 0:00:07
+                                    ETA: 0:00:17
+
+################################################################################
+[1m                            Learning iteration 9/30                             [0m 
+
+                            Total steps: 1966080 
+                       Steps per second: 239111 
+                        Collection time: 0.549s 
+                          Learning time: 0.273s 
+                        Mean value loss: 0.0006
+                    Mean surrogate loss: -0.0090
+                      Mean entropy loss: 8.0090
+                            Mean reward: -0.22
+                    Mean episode length: 234.28
+                        Mean action std: 0.91
+          reward_step/weighted/reaching: 0.0032
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.1583
+reward_episode/weighted/joint_vel_hinge: -0.0311
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0008
+            reward_step/joint_vel_hinge: -0.0072
+           reward_step/arm_nominal_pose: 0.9608
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0135
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.2232
+       reward_step/weighted/action_rate: -0.0035
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0001
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0006
+    reward_episode/weighted/action_rate: -0.9335
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1576
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -1.5543
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0847
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.3372
+reward_episode/weighted/ee_nominal_orientation: 0.1793
+                reward_step/action_rate: -0.1755
+                reward_episode/bringing: 0.0820
+             reward_episode/action_rate: -46.6755
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.6341
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 16.8622
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 179.3462
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0032
+                   reward_step/bringing: 0.0004
+                      reward_step/grasp: 0.0000
+        reward_episode/arm_nominal_pose: 223.1807
+       reward_episode/weighted/bringing: 0.0049
+--------------------------------------------------------------------------------
+                         Iteration time: 0.82s
+                           Time elapsed: 0:00:08
+                                    ETA: 0:00:16
+
+################################################################################
+[1m                            Learning iteration 10/30                            [0m 
+
+                            Total steps: 2162688 
+                       Steps per second: 235525 
+                        Collection time: 0.569s 
+                          Learning time: 0.266s 
+                        Mean value loss: 0.0007
+                    Mean surrogate loss: -0.0092
+                      Mean entropy loss: 7.9346
+                            Mean reward: -0.21
+                    Mean episode length: 259.09
+                        Mean action std: 0.90
+          reward_step/weighted/reaching: 0.0036
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.1798
+reward_episode/weighted/joint_vel_hinge: -0.0330
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0004
+            reward_step/joint_vel_hinge: -0.0072
+           reward_step/arm_nominal_pose: 0.9567
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0064
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.2462
+       reward_step/weighted/action_rate: -0.0034
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0001
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0006
+    reward_episode/weighted/action_rate: -1.0104
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1584
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -1.6504
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0836
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.3783
+reward_episode/weighted/ee_nominal_orientation: 0.1947
+                reward_step/action_rate: -0.1690
+                reward_episode/bringing: 0.0271
+             reward_episode/action_rate: -50.5220
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.6071
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 18.9163
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 194.7276
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0037
+                   reward_step/bringing: 0.0005
+                      reward_step/grasp: 0.0001
+        reward_episode/arm_nominal_pose: 246.2430
+       reward_episode/weighted/bringing: 0.0016
+--------------------------------------------------------------------------------
+                         Iteration time: 0.83s
+                           Time elapsed: 0:00:09
+                                    ETA: 0:00:15
+
+################################################################################
+[1m                            Learning iteration 11/30                            [0m 
+
+                            Total steps: 2359296 
+                       Steps per second: 229750 
+                        Collection time: 0.581s 
+                          Learning time: 0.274s 
+                        Mean value loss: 0.0008
+                    Mean surrogate loss: -0.0092
+                      Mean entropy loss: 7.8433
+                            Mean reward: -0.18
+                    Mean episode length: 282.61
+                        Mean action std: 0.89
+          reward_step/weighted/reaching: 0.0040
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.2024
+reward_episode/weighted/joint_vel_hinge: -0.0367
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0003
+            reward_step/joint_vel_hinge: -0.0072
+           reward_step/arm_nominal_pose: 0.9524
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0046
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.2692
+       reward_step/weighted/action_rate: -0.0033
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0001
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0006
+    reward_episode/weighted/action_rate: -1.0987
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1634
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -1.8329
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0778
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.4801
+reward_episode/weighted/ee_nominal_orientation: 0.2096
+                reward_step/action_rate: -0.1641
+                reward_episode/bringing: 0.0229
+             reward_episode/action_rate: -54.9350
+  reward_step/weighted/arm_nominal_pose: 0.0010
+     reward_step/ee_nominal_orientation: 0.5846
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 24.0040
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 209.6136
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0032
+                   reward_step/bringing: 0.0006
+                      reward_step/grasp: 0.0001
+        reward_episode/arm_nominal_pose: 269.1824
+       reward_episode/weighted/bringing: 0.0014
+--------------------------------------------------------------------------------
+                         Iteration time: 0.86s
+                           Time elapsed: 0:00:09
+                                    ETA: 0:00:14
+
+################################################################################
+[1m                            Learning iteration 12/30                            [0m 
+
+                            Total steps: 2555904 
+                       Steps per second: 222057 
+                        Collection time: 0.580s 
+                          Learning time: 0.306s 
+                        Mean value loss: 0.0028
+                    Mean surrogate loss: -0.0074
+                      Mean entropy loss: 7.7171
+                            Mean reward: -0.13
+                    Mean episode length: 307.14
+                        Mean action std: 0.87
+          reward_step/weighted/reaching: 0.0045
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.2263
+reward_episode/weighted/joint_vel_hinge: -0.0402
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0010
+            reward_step/joint_vel_hinge: -0.0070
+           reward_step/arm_nominal_pose: 0.9482
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0158
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.2920
+       reward_step/weighted/action_rate: -0.0031
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0003
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0006
+    reward_episode/weighted/action_rate: -1.1738
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1637
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -2.0111
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0755
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.6124
+reward_episode/weighted/ee_nominal_orientation: 0.2238
+                reward_step/action_rate: -0.1575
+                reward_episode/bringing: 0.0265
+             reward_episode/action_rate: -58.6893
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5714
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 30.6224
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 223.7529
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0100
+                   reward_step/bringing: 0.0008
+                      reward_step/grasp: 0.0001
+        reward_episode/arm_nominal_pose: 292.0278
+       reward_episode/weighted/bringing: 0.0016
+--------------------------------------------------------------------------------
+                         Iteration time: 0.89s
+                           Time elapsed: 0:00:10
+                                    ETA: 0:00:14
+
+################################################################################
+[1m                            Learning iteration 13/30                            [0m 
+
+                            Total steps: 2752512 
+                       Steps per second: 231952 
+                        Collection time: 0.571s 
+                          Learning time: 0.277s 
+                        Mean value loss: 0.0017
+                    Mean surrogate loss: -0.0081
+                      Mean entropy loss: 7.6152
+                            Mean reward: -0.00
+                    Mean episode length: 331.23
+                        Mean action std: 0.85
+          reward_step/weighted/reaching: 0.0049
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.2459
+reward_episode/weighted/joint_vel_hinge: -0.0434
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0007
+            reward_step/joint_vel_hinge: -0.0069
+           reward_step/arm_nominal_pose: 0.9454
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0122
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.3147
+       reward_step/weighted/action_rate: -0.0030
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0002
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0006
+    reward_episode/weighted/action_rate: -1.2480
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1587
+          reward_step/weighted/bringing: 0.0001
+         reward_episode/joint_vel_hinge: -2.1714
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0757
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.6568
+reward_episode/weighted/ee_nominal_orientation: 0.2377
+                reward_step/action_rate: -0.1512
+                reward_episode/bringing: 0.0633
+             reward_episode/action_rate: -62.4024
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5719
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 32.8398
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 237.6705
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0075
+                   reward_step/bringing: 0.0008
+                      reward_step/grasp: 0.0001
+        reward_episode/arm_nominal_pose: 314.7381
+       reward_episode/weighted/bringing: 0.0038
+--------------------------------------------------------------------------------
+                         Iteration time: 0.85s
+                           Time elapsed: 0:00:11
+                                    ETA: 0:00:13
+
+################################################################################
+[1m                            Learning iteration 14/30                            [0m 
+
+                            Total steps: 2949120 
+                       Steps per second: 237471 
+                        Collection time: 0.552s 
+                          Learning time: 0.276s 
+                        Mean value loss: 0.0008
+                    Mean surrogate loss: -0.0097
+                      Mean entropy loss: 7.5142
+                            Mean reward: 0.14
+                    Mean episode length: 354.09
+                        Mean action std: 0.84
+          reward_step/weighted/reaching: 0.0054
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.2675
+reward_episode/weighted/joint_vel_hinge: -0.0478
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0017
+            reward_step/joint_vel_hinge: -0.0068
+           reward_step/arm_nominal_pose: 0.9410
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0290
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.3377
+       reward_step/weighted/action_rate: -0.0029
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0003
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0006
+    reward_episode/weighted/action_rate: -1.3210
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1597
+          reward_step/weighted/bringing: 0.0001
+         reward_episode/joint_vel_hinge: -2.3893
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0682
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 0.8606
+reward_episode/weighted/ee_nominal_orientation: 0.2507
+                reward_step/action_rate: -0.1455
+                reward_episode/bringing: 0.0823
+             reward_episode/action_rate: -66.0491
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5597
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 43.0300
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 250.7197
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0108
+                   reward_step/bringing: 0.0010
+                      reward_step/grasp: 0.0001
+        reward_episode/arm_nominal_pose: 337.7234
+       reward_episode/weighted/bringing: 0.0049
+--------------------------------------------------------------------------------
+                         Iteration time: 0.83s
+                           Time elapsed: 0:00:12
+                                    ETA: 0:00:12
+
+################################################################################
+[1m                            Learning iteration 15/30                            [0m 
+
+                            Total steps: 3145728 
+                       Steps per second: 215850 
+                        Collection time: 0.616s 
+                          Learning time: 0.295s 
+                        Mean value loss: 0.0009
+                    Mean surrogate loss: -0.0099
+                      Mean entropy loss: 7.4238
+                            Mean reward: 0.27
+                    Mean episode length: 377.95
+                        Mean action std: 0.83
+          reward_step/weighted/reaching: 0.0059
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.2927
+reward_episode/weighted/joint_vel_hinge: -0.0505
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0010
+            reward_step/joint_vel_hinge: -0.0067
+           reward_step/arm_nominal_pose: 0.9361
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0162
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.3597
+       reward_step/weighted/action_rate: -0.0028
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0005
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0006
+    reward_episode/weighted/action_rate: -1.3837
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1628
+          reward_step/weighted/bringing: 0.0001
+         reward_episode/joint_vel_hinge: -2.5241
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0611
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 1.1076
+reward_episode/weighted/ee_nominal_orientation: 0.2596
+                reward_step/action_rate: -0.1408
+                reward_episode/bringing: 0.0471
+             reward_episode/action_rate: -69.1873
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5510
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 55.3811
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 259.5915
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0165
+                   reward_step/bringing: 0.0010
+                      reward_step/grasp: 0.0001
+        reward_episode/arm_nominal_pose: 359.7060
+       reward_episode/weighted/bringing: 0.0028
+--------------------------------------------------------------------------------
+                         Iteration time: 0.91s
+                           Time elapsed: 0:00:13
+                                    ETA: 0:00:11
+
+################################################################################
+[1m                            Learning iteration 16/30                            [0m 
+
+                            Total steps: 3342336 
+                       Steps per second: 220247 
+                        Collection time: 0.607s 
+                          Learning time: 0.285s 
+                        Mean value loss: 0.0009
+                    Mean surrogate loss: -0.0105
+                      Mean entropy loss: 7.3176
+                            Mean reward: 0.26
+                    Mean episode length: 402.64
+                        Mean action std: 0.81
+          reward_step/weighted/reaching: 0.0063
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.3175
+reward_episode/weighted/joint_vel_hinge: -0.0532
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0024
+            reward_step/joint_vel_hinge: -0.0066
+           reward_step/arm_nominal_pose: 0.9313
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0399
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.3823
+       reward_step/weighted/action_rate: -0.0027
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0004
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.4525
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1607
+          reward_step/weighted/bringing: 0.0001
+         reward_episode/joint_vel_hinge: -2.6595
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0627
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 1.1162
+reward_episode/weighted/ee_nominal_orientation: 0.2780
+                reward_step/action_rate: -0.1358
+                reward_episode/bringing: 0.1008
+             reward_episode/action_rate: -72.6254
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5440
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 55.8079
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 278.0217
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0123
+                   reward_step/bringing: 0.0013
+                      reward_step/grasp: 0.0002
+        reward_episode/arm_nominal_pose: 382.2699
+       reward_episode/weighted/bringing: 0.0060
+--------------------------------------------------------------------------------
+                         Iteration time: 0.89s
+                           Time elapsed: 0:00:14
+                                    ETA: 0:00:10
+
+################################################################################
+[1m                            Learning iteration 17/30                            [0m 
+
+                            Total steps: 3538944 
+                       Steps per second: 230804 
+                        Collection time: 0.572s 
+                          Learning time: 0.279s 
+                        Mean value loss: 0.0010
+                    Mean surrogate loss: -0.0100
+                      Mean entropy loss: 7.2094
+                            Mean reward: 0.30
+                    Mean episode length: 425.60
+                        Mean action std: 0.80
+          reward_step/weighted/reaching: 0.0068
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.3414
+reward_episode/weighted/joint_vel_hinge: -0.0569
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0018
+            reward_step/joint_vel_hinge: -0.0065
+           reward_step/arm_nominal_pose: 0.9266
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0307
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.4045
+       reward_step/weighted/action_rate: -0.0026
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0008
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.5206
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1574
+          reward_step/weighted/bringing: 0.0001
+         reward_episode/joint_vel_hinge: -2.8471
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0645
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 1.2047
+reward_episode/weighted/ee_nominal_orientation: 0.2914
+                reward_step/action_rate: -0.1311
+                reward_episode/bringing: 0.0971
+             reward_episode/action_rate: -76.0277
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5377
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 60.2366
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 291.4468
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0260
+                   reward_step/bringing: 0.0012
+                      reward_step/grasp: 0.0002
+        reward_episode/arm_nominal_pose: 404.4718
+       reward_episode/weighted/bringing: 0.0058
+--------------------------------------------------------------------------------
+                         Iteration time: 0.85s
+                           Time elapsed: 0:00:15
+                                    ETA: 0:00:10
+
+################################################################################
+[1m                            Learning iteration 18/30                            [0m 
+
+                            Total steps: 3735552 
+                       Steps per second: 212667 
+                        Collection time: 0.649s 
+                          Learning time: 0.276s 
+                        Mean value loss: 0.0011
+                    Mean surrogate loss: -0.0090
+                      Mean entropy loss: 7.1016
+                            Mean reward: 0.59
+                    Mean episode length: 450.19
+                        Mean action std: 0.78
+          reward_step/weighted/reaching: 0.0073
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.3672
+reward_episode/weighted/joint_vel_hinge: -0.0593
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0022
+            reward_step/joint_vel_hinge: -0.0064
+           reward_step/arm_nominal_pose: 0.9211
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0363
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.4267
+       reward_step/weighted/action_rate: -0.0025
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0012
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.5768
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1616
+          reward_step/weighted/bringing: 0.0001
+         reward_episode/joint_vel_hinge: -2.9625
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0587
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 1.5154
+reward_episode/weighted/ee_nominal_orientation: 0.2999
+                reward_step/action_rate: -0.1262
+                reward_episode/bringing: 0.2109
+             reward_episode/action_rate: -78.8382
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5311
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 75.7709
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 299.9163
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0413
+                   reward_step/bringing: 0.0012
+                      reward_step/grasp: 0.0003
+        reward_episode/arm_nominal_pose: 426.6602
+       reward_episode/weighted/bringing: 0.0127
+--------------------------------------------------------------------------------
+                         Iteration time: 0.92s
+                           Time elapsed: 0:00:16
+                                    ETA: 0:00:09
+
+################################################################################
+[1m                            Learning iteration 19/30                            [0m 
+
+                            Total steps: 3932160 
+                       Steps per second: 216008 
+                        Collection time: 0.611s 
+                          Learning time: 0.300s 
+                        Mean value loss: 0.0011
+                    Mean surrogate loss: -0.0083
+                      Mean entropy loss: 7.0083
+                            Mean reward: 0.98
+                    Mean episode length: 474.98
+                        Mean action std: 0.77
+          reward_step/weighted/reaching: 0.0078
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.3922
+reward_episode/weighted/joint_vel_hinge: -0.0631
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0037
+            reward_step/joint_vel_hinge: -0.0061
+           reward_step/arm_nominal_pose: 0.9149
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0622
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.4481
+       reward_step/weighted/action_rate: -0.0024
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0016
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.6449
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1599
+          reward_step/weighted/bringing: 0.0001
+         reward_episode/joint_vel_hinge: -3.1532
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0544
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 1.7983
+reward_episode/weighted/ee_nominal_orientation: 0.3071
+                reward_step/action_rate: -0.1222
+                reward_episode/bringing: 0.3554
+             reward_episode/action_rate: -82.2437
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5233
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 89.9130
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 307.1352
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0549
+                   reward_step/bringing: 0.0009
+                      reward_step/grasp: 0.0004
+        reward_episode/arm_nominal_pose: 448.1449
+       reward_episode/weighted/bringing: 0.0213
+--------------------------------------------------------------------------------
+                         Iteration time: 0.91s
+                           Time elapsed: 0:00:17
+                                    ETA: 0:00:08
+
+################################################################################
+[1m                            Learning iteration 20/30                            [0m 
+
+                            Total steps: 4128768 
+                       Steps per second: 231680 
+                        Collection time: 0.571s 
+                          Learning time: 0.278s 
+                        Mean value loss: 0.0011
+                    Mean surrogate loss: -0.0108
+                      Mean entropy loss: 6.9118
+                            Mean reward: 1.07
+                    Mean episode length: 498.48
+                        Mean action std: 0.76
+          reward_step/weighted/reaching: 0.0084
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.4177
+reward_episode/weighted/joint_vel_hinge: -0.0658
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0026
+            reward_step/joint_vel_hinge: -0.0060
+           reward_step/arm_nominal_pose: 0.9088
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0431
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.4701
+       reward_step/weighted/action_rate: -0.0024
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0014
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.6930
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1615
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -3.2884
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0557
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 1.7816
+reward_episode/weighted/ee_nominal_orientation: 0.3218
+                reward_step/action_rate: -0.1190
+                reward_episode/bringing: 0.2280
+             reward_episode/action_rate: -84.6484
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5167
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0002
+                reward_episode/reaching: 89.0779
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 321.8257
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0463
+                   reward_step/bringing: 0.0008
+                      reward_step/grasp: 0.0005
+        reward_episode/arm_nominal_pose: 470.1165
+       reward_episode/weighted/bringing: 0.0137
+--------------------------------------------------------------------------------
+                         Iteration time: 0.85s
+                           Time elapsed: 0:00:17
+                                    ETA: 0:00:07
+
+################################################################################
+[1m                            Learning iteration 21/30                            [0m 
+
+                            Total steps: 4325376 
+                       Steps per second: 229106 
+                        Collection time: 0.590s 
+                          Learning time: 0.268s 
+                        Mean value loss: 0.0012
+                    Mean surrogate loss: -0.0102
+                      Mean entropy loss: 6.8234
+                            Mean reward: 1.00
+                    Mean episode length: 522.64
+                        Mean action std: 0.75
+          reward_step/weighted/reaching: 0.0089
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.4472
+reward_episode/weighted/joint_vel_hinge: -0.0684
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0037
+            reward_step/joint_vel_hinge: -0.0059
+           reward_step/arm_nominal_pose: 0.9013
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0617
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.4924
+       reward_step/weighted/action_rate: -0.0023
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0018
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.7466
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1599
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -3.4191
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0557
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 2.0214
+reward_episode/weighted/ee_nominal_orientation: 0.3403
+                reward_step/action_rate: -0.1156
+                reward_episode/bringing: 0.2445
+             reward_episode/action_rate: -87.3314
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5094
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 101.0712
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 340.2977
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0600
+                   reward_step/bringing: 0.0007
+                      reward_step/grasp: 0.0007
+        reward_episode/arm_nominal_pose: 492.3685
+       reward_episode/weighted/bringing: 0.0147
+--------------------------------------------------------------------------------
+                         Iteration time: 0.86s
+                           Time elapsed: 0:00:18
+                                    ETA: 0:00:06
+
+################################################################################
+[1m                            Learning iteration 22/30                            [0m 
+
+                            Total steps: 4521984 
+                       Steps per second: 221144 
+                        Collection time: 0.582s 
+                          Learning time: 0.307s 
+                        Mean value loss: 0.0013
+                    Mean surrogate loss: -0.0080
+                      Mean entropy loss: 6.7380
+                            Mean reward: 1.40
+                    Mean episode length: 547.62
+                        Mean action std: 0.74
+          reward_step/weighted/reaching: 0.0095
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.4758
+reward_episode/weighted/joint_vel_hinge: -0.0707
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0034
+            reward_step/joint_vel_hinge: -0.0056
+           reward_step/arm_nominal_pose: 0.8933
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0565
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.5130
+       reward_step/weighted/action_rate: -0.0022
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0025
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.8081
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1574
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -3.5364
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0484
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 2.2995
+reward_episode/weighted/ee_nominal_orientation: 0.3454
+                reward_step/action_rate: -0.1125
+                reward_episode/bringing: 0.2236
+             reward_episode/action_rate: -90.4041
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.5014
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 114.9750
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 345.3894
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0845
+                   reward_step/bringing: 0.0007
+                      reward_step/grasp: 0.0009
+        reward_episode/arm_nominal_pose: 512.9708
+       reward_episode/weighted/bringing: 0.0134
+--------------------------------------------------------------------------------
+                         Iteration time: 0.89s
+                           Time elapsed: 0:00:19
+                                    ETA: 0:00:05
+
+################################################################################
+[1m                            Learning iteration 23/30                            [0m 
+
+                            Total steps: 4718592 
+                       Steps per second: 226604 
+                        Collection time: 0.596s 
+                          Learning time: 0.272s 
+                        Mean value loss: 0.0013
+                    Mean surrogate loss: -0.0085
+                      Mean entropy loss: 6.6425
+                            Mean reward: 1.94
+                    Mean episode length: 570.48
+                        Mean action std: 0.73
+          reward_step/weighted/reaching: 0.0100
+             reward_step/weighted/grasp: 0.0000
+                   reward_step/reaching: 0.4997
+reward_episode/weighted/joint_vel_hinge: -0.0736
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0054
+            reward_step/joint_vel_hinge: -0.0055
+           reward_step/arm_nominal_pose: 0.8861
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0905
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.5346
+       reward_step/weighted/action_rate: -0.0022
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: -0.0001
+          reward_episode/weighted/grasp: 0.0028
+              reward_step/floor_contact: 0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.8588
+     reward_step/weighted/floor_contact: 0.0000
+                  Metrics/bringing_dist: 0.1582
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -3.6817
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0469
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 2.6092
+reward_episode/weighted/ee_nominal_orientation: 0.3587
+                reward_step/action_rate: -0.1102
+                reward_episode/bringing: 0.4338
+             reward_episode/action_rate: -92.9400
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.4947
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 130.4576
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: -0.0046
+  reward_episode/ee_nominal_orientation: 358.7109
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.0919
+                   reward_step/bringing: 0.0007
+                      reward_step/grasp: 0.0013
+        reward_episode/arm_nominal_pose: 534.5972
+       reward_episode/weighted/bringing: 0.0260
+--------------------------------------------------------------------------------
+                         Iteration time: 0.87s
+                           Time elapsed: 0:00:20
+                                    ETA: 0:00:05
+
+################################################################################
+[1m                            Learning iteration 24/30                            [0m 
+
+                            Total steps: 4915200 
+                       Steps per second: 224190 
+                        Collection time: 0.602s 
+                          Learning time: 0.275s 
+                        Mean value loss: 0.0012
+                    Mean surrogate loss: -0.0100
+                      Mean entropy loss: 6.5451
+                            Mean reward: 2.00
+                    Mean episode length: 592.97
+                        Mean action std: 0.72
+          reward_step/weighted/reaching: 0.0105
+             reward_step/weighted/grasp: 0.0001
+                   reward_step/reaching: 0.5241
+reward_episode/weighted/joint_vel_hinge: -0.0749
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0056
+            reward_step/joint_vel_hinge: -0.0053
+           reward_step/arm_nominal_pose: 0.8793
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0929
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.5563
+       reward_step/weighted/action_rate: -0.0021
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: -0.0001
+          reward_episode/weighted/grasp: 0.0038
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.9155
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1619
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -3.7451
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0500
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 2.7077
+reward_episode/weighted/ee_nominal_orientation: 0.3752
+                reward_step/action_rate: -0.1067
+                reward_episode/bringing: 0.4291
+             reward_episode/action_rate: -95.7744
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.4891
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 135.3831
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: -0.0052
+  reward_episode/ee_nominal_orientation: 375.2258
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.1274
+                   reward_step/bringing: 0.0005
+                      reward_step/grasp: 0.0018
+        reward_episode/arm_nominal_pose: 556.2739
+       reward_episode/weighted/bringing: 0.0257
+--------------------------------------------------------------------------------
+                         Iteration time: 0.88s
+                           Time elapsed: 0:00:21
+                                    ETA: 0:00:04
+
+################################################################################
+[1m                            Learning iteration 25/30                            [0m 
+
+                            Total steps: 5111808 
+                       Steps per second: 230124 
+                        Collection time: 0.571s 
+                          Learning time: 0.283s 
+                        Mean value loss: 0.0011
+                    Mean surrogate loss: -0.0109
+                      Mean entropy loss: 6.4423
+                            Mean reward: 1.68
+                    Mean episode length: 617.06
+                        Mean action std: 0.70
+          reward_step/weighted/reaching: 0.0109
+             reward_step/weighted/grasp: 0.0001
+                   reward_step/reaching: 0.5468
+reward_episode/weighted/joint_vel_hinge: -0.0791
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0027
+            reward_step/joint_vel_hinge: -0.0051
+           reward_step/arm_nominal_pose: 0.8730
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0451
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.5771
+       reward_step/weighted/action_rate: -0.0021
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0046
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -1.9611
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1578
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -3.9570
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0473
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 2.8016
+reward_episode/weighted/ee_nominal_orientation: 0.3890
+                reward_step/action_rate: -0.1040
+                reward_episode/bringing: 0.2549
+             reward_episode/action_rate: -98.0526
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.4815
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 140.0790
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 389.0289
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.1550
+                   reward_step/bringing: 0.0006
+                      reward_step/grasp: 0.0024
+        reward_episode/arm_nominal_pose: 577.1079
+       reward_episode/weighted/bringing: 0.0153
+--------------------------------------------------------------------------------
+                         Iteration time: 0.85s
+                           Time elapsed: 0:00:22
+                                    ETA: 0:00:03
+
+################################################################################
+[1m                            Learning iteration 26/30                            [0m 
+
+                            Total steps: 5308416 
+                       Steps per second: 230101 
+                        Collection time: 0.584s 
+                          Learning time: 0.271s 
+                        Mean value loss: 0.0011
+                    Mean surrogate loss: -0.0091
+                      Mean entropy loss: 6.3424
+                            Mean reward: 1.91
+                    Mean episode length: 641.98
+                        Mean action std: 0.69
+          reward_step/weighted/reaching: 0.0114
+             reward_step/weighted/grasp: 0.0001
+                   reward_step/reaching: 0.5699
+reward_episode/weighted/joint_vel_hinge: -0.0810
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0043
+            reward_step/joint_vel_hinge: -0.0049
+           reward_step/arm_nominal_pose: 0.8662
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0717
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.5995
+       reward_step/weighted/action_rate: -0.0020
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0061
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -2.0104
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1577
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -4.0507
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0489
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 3.0814
+reward_episode/weighted/ee_nominal_orientation: 0.4141
+                reward_step/action_rate: -0.1018
+                reward_episode/bringing: 0.3362
+             reward_episode/action_rate: -100.5200
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.4741
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 154.0683
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 414.0533
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.2039
+                   reward_step/bringing: 0.0006
+                      reward_step/grasp: 0.0034
+        reward_episode/arm_nominal_pose: 599.5210
+       reward_episode/weighted/bringing: 0.0202
+--------------------------------------------------------------------------------
+                         Iteration time: 0.85s
+                           Time elapsed: 0:00:23
+                                    ETA: 0:00:02
+
+################################################################################
+[1m                            Learning iteration 27/30                            [0m 
+
+                            Total steps: 5505024 
+                       Steps per second: 225507 
+                        Collection time: 0.600s 
+                          Learning time: 0.271s 
+                        Mean value loss: 0.0011
+                    Mean surrogate loss: -0.0108
+                      Mean entropy loss: 6.2534
+                            Mean reward: 2.94
+                    Mean episode length: 666.66
+                        Mean action std: 0.68
+          reward_step/weighted/reaching: 0.0118
+             reward_step/weighted/grasp: 0.0001
+                   reward_step/reaching: 0.5922
+reward_episode/weighted/joint_vel_hinge: -0.0828
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0060
+            reward_step/joint_vel_hinge: -0.0047
+           reward_step/arm_nominal_pose: 0.8595
+  reward_step/weighted/joint_pos_limits: 0.0000
+                    reward_episode/lift: 0.0996
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.6184
+       reward_step/weighted/action_rate: -0.0020
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: -0.0002
+          reward_episode/weighted/grasp: 0.0100
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -2.0558
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1566
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -4.1406
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0400
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 3.8492
+reward_episode/weighted/ee_nominal_orientation: 0.3992
+                reward_step/action_rate: -0.0986
+                reward_episode/bringing: 0.4710
+             reward_episode/action_rate: -102.7899
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.4723
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 192.4577
+           reward_step/joint_pos_limits: 0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: -0.0104
+  reward_episode/ee_nominal_orientation: 399.1986
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.3337
+                   reward_step/bringing: 0.0006
+                      reward_step/grasp: 0.0049
+        reward_episode/arm_nominal_pose: 618.4207
+       reward_episode/weighted/bringing: 0.0283
+--------------------------------------------------------------------------------
+                         Iteration time: 0.87s
+                           Time elapsed: 0:00:23
+                                    ETA: 0:00:01
+
+################################################################################
+[1m                            Learning iteration 28/30                            [0m 
+
+                            Total steps: 5701632 
+                       Steps per second: 231246 
+                        Collection time: 0.567s 
+                          Learning time: 0.283s 
+                        Mean value loss: 0.0011
+                    Mean surrogate loss: -0.0115
+                      Mean entropy loss: 6.1606
+                            Mean reward: 2.90
+                    Mean episode length: 690.70
+                        Mean action std: 0.67
+          reward_step/weighted/reaching: 0.0123
+             reward_step/weighted/grasp: 0.0002
+                   reward_step/reaching: 0.6133
+reward_episode/weighted/joint_vel_hinge: -0.0850
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0032
+            reward_step/joint_vel_hinge: -0.0046
+           reward_step/arm_nominal_pose: 0.8525
+  reward_step/weighted/joint_pos_limits: -0.0000
+                    reward_episode/lift: 0.0537
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.6389
+       reward_step/weighted/action_rate: -0.0019
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0119
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -2.1119
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1674
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -4.2511
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0416
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 3.5600
+reward_episode/weighted/ee_nominal_orientation: 0.4252
+                reward_step/action_rate: -0.0962
+                reward_episode/bringing: 0.2629
+             reward_episode/action_rate: -105.5936
+  reward_step/weighted/arm_nominal_pose: 0.0009
+     reward_step/ee_nominal_orientation: 0.4695
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 177.9990
+           reward_step/joint_pos_limits: -0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 425.2418
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.3959
+                   reward_step/bringing: 0.0005
+                      reward_step/grasp: 0.0070
+        reward_episode/arm_nominal_pose: 638.9243
+       reward_episode/weighted/bringing: 0.0158
+--------------------------------------------------------------------------------
+                         Iteration time: 0.85s
+                           Time elapsed: 0:00:24
+                                    ETA: 0:00:00
+
+################################################################################
+[1m                            Learning iteration 29/30                            [0m 
+
+                            Total steps: 5898240 
+                       Steps per second: 226553 
+                        Collection time: 0.595s 
+                          Learning time: 0.273s 
+                        Mean value loss: 0.0011
+                    Mean surrogate loss: -0.0109
+                      Mean entropy loss: 6.0803
+                            Mean reward: 3.77
+                    Mean episode length: 715.22
+                        Mean action std: 0.66
+          reward_step/weighted/reaching: 0.0127
+             reward_step/weighted/grasp: 0.0003
+                   reward_step/reaching: 0.6343
+reward_episode/weighted/joint_vel_hinge: -0.0863
+                        Metrics/success: 0.0000
+           reward_episode/weighted/lift: 0.0055
+            reward_step/joint_vel_hinge: -0.0045
+           reward_step/arm_nominal_pose: 0.8452
+  reward_step/weighted/joint_pos_limits: -0.0000
+                    reward_episode/lift: 0.0920
+           reward_step/weighted/success: 0.0000
+reward_episode/weighted/joint_pos_limits: 0.0000
+reward_episode/weighted/arm_nominal_pose: 0.6598
+       reward_step/weighted/action_rate: -0.0019
+                    reward_step/success: 0.0000
+  reward_episode/weighted/floor_contact: 0.0000
+          reward_episode/weighted/grasp: 0.0242
+              reward_step/floor_contact: -0.0000
+reward_step/weighted/ee_nominal_orientation: 0.0005
+    reward_episode/weighted/action_rate: -2.1521
+     reward_step/weighted/floor_contact: -0.0000
+                  Metrics/bringing_dist: 0.1605
+          reward_step/weighted/bringing: 0.0000
+         reward_episode/joint_vel_hinge: -4.3126
+                 reward_episode/success: 0.0000
+                  Metrics/reaching_dist: 0.0368
+        reward_episode/joint_pos_limits: 0.0000
+       reward_episode/weighted/reaching: 4.6573
+reward_episode/weighted/ee_nominal_orientation: 0.4181
+                reward_step/action_rate: -0.0942
+                reward_episode/bringing: 0.5883
+             reward_episode/action_rate: -107.6040
+  reward_step/weighted/arm_nominal_pose: 0.0008
+     reward_step/ee_nominal_orientation: 0.4664
+        reward_episode/weighted/success: 0.0000
+                       reward_step/lift: 0.0001
+                reward_episode/reaching: 232.8627
+           reward_step/joint_pos_limits: -0.0000
+   reward_step/weighted/joint_vel_hinge: -0.0001
+              reward_step/weighted/lift: 0.0000
+           reward_episode/floor_contact: 0.0000
+  reward_episode/ee_nominal_orientation: 418.0682
+                    Metrics/cube_lifted: 0.0000
+                   reward_episode/grasp: 0.8050
+                   reward_step/bringing: 0.0004
+                      reward_step/grasp: 0.0103
+        reward_episode/arm_nominal_pose: 659.8154
+       reward_episode/weighted/bringing: 0.0353
+--------------------------------------------------------------------------------
+                         Iteration time: 0.87s
+                           Time elapsed: 0:00:25
+                                    ETA: 0:00:00
+

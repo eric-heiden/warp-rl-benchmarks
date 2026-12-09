@@ -1,0 +1,879 @@
+From ab05b24f5a82fa48e3e03e0a205cb564d441f71f Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Wed, 11 Nov 2026 18:13:58 +0000
+Subject: [PATCH 18/18] Move the tensor benchmark probes out of the branch
+
+tools/tensor_bench held one-off probes and benchmark scripts for the GEMM work, not library code.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ tools/tensor_bench/RESULTS.md             |  19 ----
+ tools/tensor_bench/bench_torch.py         |  87 ---------------
+ tools/tensor_bench/common.py              |  64 -----------
+ tools/tensor_bench/mlp_gemm.py            | 123 ----------------------
+ tools/tensor_bench/probe_ew.py            |  30 ------
+ tools/tensor_bench/probe_gemm.py          |  12 ---
+ tools/tensor_bench/probe_gemm_variants.py |  22 ----
+ tools/tensor_bench/probe_lnsm.py          |  36 -------
+ tools/tensor_bench/probe_lnsm2.py         |  50 ---------
+ tools/tensor_bench/probe_mlp_big.py       |  12 ---
+ tools/tensor_bench/probe_overhead.py      |  22 ----
+ tools/tensor_bench/probe_rl_gemm.py       |  21 ----
+ tools/tensor_bench/probe_rl_tile.py       |  65 ------------
+ tools/tensor_bench/probe_tile_mlp.py      |  48 ---------
+ tools/tensor_bench/results_torch.json     |  49 ---------
+ tools/tensor_bench/suite.py               |  14 ---
+ tools/tensor_bench/test_mlp_gemm.py       |  21 ----
+ tools/tensor_bench/workloads_torch.py     |  24 -----
+ 18 files changed, 719 deletions(-)
+ delete mode 100644 tools/tensor_bench/RESULTS.md
+ delete mode 100644 tools/tensor_bench/bench_torch.py
+ delete mode 100644 tools/tensor_bench/common.py
+ delete mode 100644 tools/tensor_bench/mlp_gemm.py
+ delete mode 100644 tools/tensor_bench/probe_ew.py
+ delete mode 100644 tools/tensor_bench/probe_gemm.py
+ delete mode 100644 tools/tensor_bench/probe_gemm_variants.py
+ delete mode 100644 tools/tensor_bench/probe_lnsm.py
+ delete mode 100644 tools/tensor_bench/probe_lnsm2.py
+ delete mode 100644 tools/tensor_bench/probe_mlp_big.py
+ delete mode 100644 tools/tensor_bench/probe_overhead.py
+ delete mode 100644 tools/tensor_bench/probe_rl_gemm.py
+ delete mode 100644 tools/tensor_bench/probe_rl_tile.py
+ delete mode 100644 tools/tensor_bench/probe_tile_mlp.py
+ delete mode 100644 tools/tensor_bench/results_torch.json
+ delete mode 100644 tools/tensor_bench/suite.py
+ delete mode 100644 tools/tensor_bench/test_mlp_gemm.py
+ delete mode 100644 tools/tensor_bench/workloads_torch.py
+
+diff --git a/tools/tensor_bench/RESULTS.md b/tools/tensor_bench/RESULTS.md
+deleted file mode 100644
+index 19564caf5..000000000
+--- a/tools/tensor_bench/RESULTS.md
++++ /dev/null
+@@ -1,19 +0,0 @@
+-# Tensor benchmark status (MIG 1g.24gb RTX PRO 6000 Blackwell slice, CUDA graphs, fp32 strict)
+-
+-| workload | torch eager+graph | torch.compile+graph | Warp | status |
+-|---|---|---|---|---|
+-| gemm 4096^3 fp32 | 7276 us | 7222 | 7268 (`wp.gemm`) | tie (same cuBLASLt kernels) |
+-| gemm 4096^3 tf32 | 2850 | 2852 | 2861 | tie |
+-| elementwise chain 64M | 9423 | 3572 | 3575 (`wp.map`) | tie, bandwidth bound |
+-| layernorm+softmax 16k x 1k | 733 | 366 | 366 (register row kernel, `probe_lnsm2.py`) | tie, bandwidth bound |
+-| big MLP train step (8192 x 1024^3, fp32) | 10468 | 9667 | 9520 (`mlp_gemm.py`, unfused epilogue) | ~1.5% faster |
+-| big MLP train step, tf32 | n/a (not yet measured for torch) | n/a | 4798 | torch tf32 baseline missing |
+-| ActuatorNet fwd (49152 x 6-32-32-1) | 125 | 55.6 | 36.9 (fused tile kernel, `probe_tile_mlp.py`) | faster |
+-| RL policy fwd (4096 x 64-512-256-128-24) | 176 | 149.5 | 172 (gemm + pointwise) | NOT met |
+-| RL policy train, rl_policy_small, ActuatorNet train | 590 / 24.6 / 746 | 527 / 20.5 / 329 | not implemented | open |
+-
+-Findings: wp.map is already at torch.compile speed under graph capture (only eager call overhead is higher, ~16 us vs ~11 us).
+-Fused tile kernels win for tiny nets, but cuBLASDx JIT is slow (~40 s per large tile shape), tile temporaries
+-are never freed (shared-memory limit ~100 KB on sm_120) so 512-wide layers do not fit, and a split-kernel
+-variant (`probe_rl_tile.py`) was both numerically wrong (accumulating into a broadcast tile) and 3x slower.
+-Warp NN was not touched; no Warp NN code is in this branch.
+diff --git a/tools/tensor_bench/bench_torch.py b/tools/tensor_bench/bench_torch.py
+deleted file mode 100644
+index 809dcee48..000000000
+--- a/tools/tensor_bench/bench_torch.py
++++ /dev/null
+@@ -1,87 +0,0 @@
+-import sys, json, torch, torch.nn.functional as F
+-from common import time_torch_graph, time_torch_eager
+-from suite import WORKLOADS
+-import workloads_torch as W
+-
+-ACTS = {"gelu": lambda x: F.gelu(x, approximate="tanh"), "elu": F.elu, "softsign": F.softsign}
+-
+-def build(name, spec):
+-    g = torch.Generator(device="cuda"); g.manual_seed(0)
+-    k = spec["kind"]
+-    if k == "gemm":
+-        torch.backends.cuda.matmul.allow_tf32 = spec["tf32"]
+-        a = torch.randn(spec["m"], spec["k"], device="cuda", generator=g); b = torch.randn(spec["k"], spec["n"], device="cuda", generator=g)
+-        return (lambda: W.gemm(a, b)), W.gemm, (a, b)
+-    torch.backends.cuda.matmul.allow_tf32 = False
+-    if k == "ew":
+-        n = spec["n"]
+-        x, w, b, r = (torch.randn(n, device="cuda", generator=g) for _ in range(4))
+-        return (lambda: W.ew_chain(x, w, b, r)), W.ew_chain, (x, w, b, r)
+-    if k == "lnsm":
+-        x = torch.randn(spec["rows"], spec["cols"], device="cuda", generator=g)
+-        gm = torch.ones(spec["cols"], device="cuda"); bt = torch.zeros(spec["cols"], device="cuda")
+-        return (lambda: W.layernorm_softmax(x, gm, bt)), W.layernorm_softmax, (x, gm, bt)
+-    sizes = spec["sizes"]; act = ACTS[spec["act"]]
+-    ps = W.make_mlp_params(sizes, g)
+-    x = torch.randn(spec["batch"], sizes[0], device="cuda", generator=g)
+-    if k == "mlp_fwd":
+-        with torch.no_grad():
+-            f = lambda: W.mlp_fwd(x, ps, act)
+-        return f, (lambda x, *p: W.mlp_fwd(x, list(p), act)), (x, *ps)
+-    y = torch.randn(spec["batch"], sizes[-1], device="cuda", generator=g)
+-    return None, None, (x, y, ps, act)
+-
+-def run_train(spec, compile_):
+-    g = torch.Generator(device="cuda"); g.manual_seed(0)
+-    sizes = spec["sizes"]; act = ACTS[spec["act"]]
+-    ps = W.make_mlp_params(sizes, g)
+-    x = torch.randn(spec["batch"], sizes[0], device="cuda", generator=g)
+-    y = torch.randn(spec["batch"], sizes[-1], device="cuda", generator=g)
+-    opt = torch.optim.Adam(ps, lr=1e-3, capturable=True, fused=True)
+-    def loss_fn(x, y, *p):
+-        return F.mse_loss(W.mlp_fwd(x, list(p), act), y)
+-    lf = torch.compile(loss_fn, mode="max-autotune-no-cudagraphs") if compile_ else loss_fn
+-    def step():
+-        loss = lf(x, y, *ps); loss.backward(); opt.step()
+-    # warmup eagerly on side stream per official CUDA-graph recipe (grads must exist)
+-    s = torch.cuda.Stream(); s.wait_stream(torch.cuda.current_stream())
+-    with torch.cuda.stream(s):
+-        for _ in range(5):
+-            opt.zero_grad(set_to_none=True); step()
+-    torch.cuda.current_stream().wait_stream(s); torch.cuda.synchronize()
+-    opt.zero_grad(set_to_none=True)
+-    gr = torch.cuda.CUDAGraph()
+-    with torch.cuda.graph(gr):
+-        step()
+-    for _ in range(10): gr.replay()
+-    torch.cuda.synchronize()
+-    best = 1e30
+-    for _ in range(5):
+-        a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+-        a.record()
+-        for _ in range(100): gr.replay()
+-        b.record(); torch.cuda.synchronize(); best = min(best, a.elapsed_time(b) * 10)
+-    return best
+-
+-def main():
+-    names = sys.argv[1:] or list(WORKLOADS)
+-    out = {}
+-    for name in names:
+-        spec = WORKLOADS[name]
+-        r = {}
+-        if spec["kind"] == "mlp_train":
+-            r["eager_graph"] = run_train(spec, False)
+-            r["compile_graph"] = run_train(spec, True)
+-        else:
+-            f, fn, args = build(name, spec)
+-            r["eager"] = time_torch_eager(f)
+-            r["eager_graph"] = time_torch_graph(f)
+-            cf = torch.compile(fn, mode="max-autotune-no-cudagraphs")
+-            with torch.no_grad():
+-                r["compile_graph"] = time_torch_graph(lambda: cf(*args))
+-        out[name] = r
+-        print(name, {k: round(v, 1) for k, v in r.items()}, flush=True)
+-    json.dump(out, open("results_torch.json", "w"), indent=1)
+-
+-if __name__ == "__main__":
+-    main()
+diff --git a/tools/tensor_bench/common.py b/tools/tensor_bench/common.py
+deleted file mode 100644
+index 1b54e089b..000000000
+--- a/tools/tensor_bench/common.py
++++ /dev/null
+@@ -1,64 +0,0 @@
+-"""Shared benchmark helpers: CUDA-graph timing for PyTorch and Warp workloads."""
+-import time
+-import torch
+-
+-def time_torch_graph(fn, warmup=5, iters=200, reps=5):
+-    """Capture ``fn`` once in a torch CUDA graph, replay it ``iters`` times, return best-of-reps us/iter."""
+-    s = torch.cuda.Stream()
+-    s.wait_stream(torch.cuda.current_stream())
+-    with torch.cuda.stream(s):
+-        for _ in range(warmup):
+-            fn()
+-    torch.cuda.current_stream().wait_stream(s)
+-    torch.cuda.synchronize()
+-    g = torch.cuda.CUDAGraph()
+-    with torch.cuda.graph(g):
+-        fn()
+-    for _ in range(warmup):
+-        g.replay()
+-    torch.cuda.synchronize()
+-    best = 1e30
+-    for _ in range(reps):
+-        a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+-        a.record()
+-        for _ in range(iters):
+-            g.replay()
+-        b.record()
+-        torch.cuda.synchronize()
+-        best = min(best, a.elapsed_time(b) * 1000 / iters)
+-    return best
+-
+-def time_torch_eager(fn, warmup=5, iters=100, reps=3):
+-    for _ in range(warmup):
+-        fn()
+-    torch.cuda.synchronize()
+-    best = 1e30
+-    for _ in range(reps):
+-        a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+-        a.record()
+-        for _ in range(iters):
+-            fn()
+-        b.record()
+-        torch.cuda.synchronize()
+-        best = min(best, a.elapsed_time(b) * 1000 / iters)
+-    return best
+-
+-def time_warp_graph(fn, warmup=3, iters=200, reps=5, device="cuda:0"):
+-    """Capture ``fn`` in a Warp CUDA graph and replay it. Returns best-of-reps us/iter."""
+-    import warp as wp
+-    for _ in range(warmup):
+-        fn()
+-    wp.synchronize_device(device)
+-    with wp.ScopedCapture(device=device) as cap:
+-        fn()
+-    for _ in range(warmup):
+-        wp.capture_launch(cap.graph)
+-    wp.synchronize_device(device)
+-    best = 1e30
+-    for _ in range(reps):
+-        t0 = time.perf_counter()
+-        for _ in range(iters):
+-            wp.capture_launch(cap.graph)
+-        wp.synchronize_device(device)
+-        best = min(best, (time.perf_counter() - t0) * 1e6 / iters)
+-    return best
+diff --git a/tools/tensor_bench/mlp_gemm.py b/tools/tensor_bench/mlp_gemm.py
+deleted file mode 100644
+index e6fdbfd70..000000000
+--- a/tools/tensor_bench/mlp_gemm.py
++++ /dev/null
+@@ -1,123 +0,0 @@
+-"""MLP training step built on wp.gemm (cuBLASLt epilogues) + small fused kernels. Graph-capturable."""
+-import numpy as np
+-import warp as wp
+-
+-MSE_BD = 256
+-
+-@wp.kernel
+-def mse_grad(out: wp.array[float], y: wp.array[float], d: wp.array[float], loss: wp.array[float], inv_n: float, n: int):
+-    blk, t = wp.tid()
+-    i = blk * MSE_BD + t
+-    l = float(0.0)
+-    if i < n:
+-        e = out[i] - y[i]
+-        d[i] = 2.0 * e * inv_n
+-        l = e * e * inv_n
+-    s = wp.tile_sum(wp.tile(l))
+-    if t == 0:
+-        wp.atomic_add(loss, 0, s[0])
+-
+-@wp.kernel
+-def adam_step(p: wp.array[float], g: wp.array[float], m: wp.array[float], v: wp.array[float], step: wp.array[int],
+-              lr: float, b1: float, b2: float, eps: float):
+-    i = wp.tid()
+-    t = float(step[0])
+-    gi = g[i]
+-    mi = b1 * m[i] + (1.0 - b1) * gi
+-    vi = b2 * v[i] + (1.0 - b2) * gi * gi
+-    m[i] = mi
+-    v[i] = vi
+-    mh = mi / (1.0 - wp.pow(b1, t))
+-    vh = vi / (1.0 - wp.pow(b2, t))
+-    p[i] = p[i] - lr * mh / (wp.sqrt(vh) + eps)
+-
+-@wp.func
+-def gelu_tanh(z: float):
+-    u = 0.7978845608028654 * (z + 0.044715 * z * z * z)
+-    return 0.5 * z * (1.0 + wp.tanh(u))
+-
+-@wp.func
+-def gelu_tanh_grad(z: float):
+-    u = 0.7978845608028654 * (z + 0.044715 * z * z * z)
+-    t = wp.tanh(u)
+-    return 0.5 * (1.0 + t) + 0.5 * z * (1.0 - t * t) * 0.7978845608028654 * (1.0 + 3.0 * 0.044715 * z * z)
+-
+-@wp.kernel
+-def k_gelu(z: wp.array[float], x: wp.array[float]):
+-    i = wp.tid()
+-    x[i] = gelu_tanh(z[i])
+-
+-@wp.kernel
+-def k_dgelu(dx: wp.array[float], z: wp.array[float], dz: wp.array[float]):
+-    i = wp.tid()
+-    dz[i] = dx[i] * gelu_tanh_grad(z[i])
+-
+-@wp.kernel
+-def inc(step: wp.array[int]):
+-    step[0] = step[0] + 1
+-
+-@wp.kernel
+-def zero1(a: wp.array[float]):
+-    a[0] = 0.0
+-
+-class GemmMLP:
+-    def __init__(self, sizes, batch, W, B, device="cuda:0", tf32=False, fused_epilogue=True):
+-        self.fused = fused_epilogue
+-        self.sizes, self.batch, self.dev, self.tf32 = sizes, batch, device, tf32
+-        L = self.L = len(sizes) - 1
+-        z = lambda *s: wp.zeros(s, dtype=float, device=device)
+-        self.W = [wp.array(w, dtype=float, device=device) for w in W]
+-        self.b = [wp.array(b, dtype=float, device=device) for b in B]
+-        self.gW = [z(*w.shape) for w in W]
+-        self.gb = [z(b.shape[0]) for b in B]
+-        self.X = [None] + [z(batch, s) for s in sizes[1:]]
+-        self.Z = [z(batch, s) for s in sizes[1:-1]]
+-        self.dZ = [z(batch, s) for s in sizes[1:]]
+-        self.tmp = z(batch, max(sizes[1:-1]))
+-        self.ones = wp.array(np.ones((1, batch), np.float32), device=device)
+-        self.m = [z(*w.shape) for w in W] + [z(*b.shape) for b in B]
+-        self.v = [z(*w.shape) for w in W] + [z(*b.shape) for b in B]
+-        self.step_ctr = wp.zeros(1, dtype=int, device=device)
+-        self.loss = z(1)
+-
+-    def forward(self, x):
+-        self.X[0] = x
+-        g = lambda *a, **k: wp.gemm(*a, tf32=self.tf32, **k)
+-        for l in range(self.L):
+-            if l < self.L - 1 and self.fused:
+-                g(self.X[l], self.W[l], self.X[l + 1], bias=self.b[l], activation="gelu", aux=self.Z[l])
+-            elif l < self.L - 1:
+-                g(self.X[l], self.W[l], self.Z[l], bias=self.b[l])
+-                wp.launch(k_gelu, self.Z[l].size, [self.Z[l].flatten(), self.X[l + 1].flatten()], device=self.dev)
+-            else:
+-                g(self.X[l], self.W[l], self.X[l + 1], bias=self.b[l])
+-        return self.X[-1]
+-
+-    def backward(self, y):
+-        g = lambda *a, **k: wp.gemm(*a, tf32=self.tf32, **k)
+-        L = self.L
+-        wp.launch(zero1, 1, [self.loss], device=self.dev)
+-        n = self.X[L].size
+-        wp.launch_tiled(mse_grad, dim=[(n + MSE_BD - 1) // MSE_BD], inputs=[self.X[L].flatten(), y.flatten(), self.dZ[L - 1].flatten(), self.loss, 1.0 / n, n], block_dim=MSE_BD, device=self.dev)
+-        for l in range(L - 1, -1, -1):
+-            g(self.X[l], self.dZ[l], self.gW[l], trans_a=True)
+-            if l == L - 1:
+-                g(self.ones, self.dZ[l], self._gb2d[l])
+-            if l > 0 and self.fused:
+-                g(self.dZ[l], self.W[l], self.dZ[l - 1], trans_b=True, activation="gelu", grad_aux=self.Z[l - 1], bias_grad=self.gb[l - 1])
+-            elif l > 0:
+-                g(self.dZ[l], self.W[l], self.tmp, trans_b=True)
+-                wp.launch(k_dgelu, self.Z[l - 1].size, [self.tmp.flatten(), self.Z[l - 1].flatten(), self.dZ[l - 1].flatten()], device=self.dev)
+-                g(self.ones, self.dZ[l - 1], self._gb2d[l - 1])
+-
+-    def optimizer(self, lr=1e-3):
+-        wp.launch(inc, 1, [self.step_ctr], device=self.dev)
+-        params = self.W + self.b; grads = self.gW + self.gb
+-        for p, gr, m, v in zip(params, grads, self.m, self.v):
+-            wp.launch(adam_step, p.size, [p.flatten(), gr.flatten(), m.flatten(), v.flatten(), self.step_ctr, lr, 0.9, 0.999, 1e-8], device=self.dev)
+-
+-    def prepare(self):
+-        self._gb2d = {l: wp.array(ptr=self.gb[l].ptr, dtype=float, shape=(1, self.sizes[l + 1]), device=self.dev, copy=False) for l in range(self.L)}
+-
+-    def step(self, x, y):
+-        self.forward(x); self.backward(y); self.optimizer()
+diff --git a/tools/tensor_bench/probe_ew.py b/tools/tensor_bench/probe_ew.py
+deleted file mode 100644
+index 6d4ad5174..000000000
+--- a/tools/tensor_bench/probe_ew.py
++++ /dev/null
+@@ -1,30 +0,0 @@
+-import math, numpy as np, warp as wp
+-from common import time_warp_graph
+-wp.config.quiet = True
+-n = 64 * 1024 * 1024
+-x, w, b, r = (wp.array(np.random.randn(n).astype(np.float32), device="cuda:0") for _ in range(4))
+-out = wp.empty_like(x)
+-
+-@wp.func
+-def chain(x: float, w: float, b: float, r: float):
+-    z = x * w + b
+-    t = wp.tanh(0.7978845608 * (z + 0.044715 * z * z * z))
+-    return 0.5 * z * (1.0 + t) * 0.5 + r
+-
+-@wp.kernel
+-def k_scalar(x: wp.array[float], w: wp.array[float], b: wp.array[float], r: wp.array[float], o: wp.array[float]):
+-    i = wp.tid()
+-    o[i] = chain(x[i], w[i], b[i], r[i])
+-
+-@wp.kernel
+-def k_gridstride(x: wp.array[float], w: wp.array[float], b: wp.array[float], r: wp.array[float], o: wp.array[float]):
+-    i = wp.tid()
+-    s = wp.vec4(0.0)
+-    # vec4 via float4 view is not available here; plain loop of 4 per thread
+-    base = i * 4
+-    for j in range(4):
+-        o[base + j] = chain(x[base + j], w[base + j], b[base + j], r[base + j])
+-
+-print("map      ", time_warp_graph(lambda: wp.map(chain, x, w, b, r, out=out)))
+-print("scalar   ", time_warp_graph(lambda: wp.launch(k_scalar, n, [x, w, b, r, out])))
+-print("x4/thread", time_warp_graph(lambda: wp.launch(k_gridstride, n // 4, [x, w, b, r, out])))
+diff --git a/tools/tensor_bench/probe_gemm.py b/tools/tensor_bench/probe_gemm.py
+deleted file mode 100644
+index 0b778ee8a..000000000
+--- a/tools/tensor_bench/probe_gemm.py
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import numpy as np, torch, warp as wp
+-from common import time_warp_graph, time_torch_graph
+-wp.config.quiet = True
+-for (M,N,K,tf32) in [(4096,4096,4096,False),(4096,4096,4096,True),(8192,1024,1024,False)]:
+-    a = np.random.randn(M,K).astype(np.float32); b = np.random.randn(K,N).astype(np.float32)
+-    wa, wb = wp.array(a, device="cuda:0"), wp.array(b, device="cuda:0"); wc = wp.empty((M,N), dtype=float, device="cuda:0")
+-    wp.gemm(wa, wb, wc, tf32=tf32); 
+-    ref = torch.from_numpy(a).cuda() @ torch.from_numpy(b).cuda() if not tf32 else None
+-    if ref is not None: print("maxerr", float(np.abs(wc.numpy()-ref.cpu().numpy()).max()))
+-    torch.backends.cuda.matmul.allow_tf32 = tf32
+-    ta, tb = torch.from_numpy(a).cuda(), torch.from_numpy(b).cuda()
+-    print(M,N,K,"tf32" if tf32 else "fp32","warp", round(time_warp_graph(lambda: wp.gemm(wa, wb, wc, tf32=tf32)),1), "torch", round(time_torch_graph(lambda: ta@tb),1))
+diff --git a/tools/tensor_bench/probe_gemm_variants.py b/tools/tensor_bench/probe_gemm_variants.py
+deleted file mode 100644
+index 0dfb133c1..000000000
+--- a/tools/tensor_bench/probe_gemm_variants.py
++++ /dev/null
+@@ -1,22 +0,0 @@
+-import numpy as np, warp as wp, torch
+-from common import time_warp_graph, time_torch_graph
+-wp.config.quiet = True
+-B, D = 8192, 1024
+-d="cuda:0"
+-r=lambda *s: wp.array(np.random.randn(*s).astype(np.float32), device=d)
+-X, W, dZ = r(B,D), r(D,D), r(B,D)
+-O, Z, gW, bias, gb = wp.zeros((B,D),dtype=float,device=d), wp.zeros((B,D),dtype=float,device=d), wp.zeros((D,D),dtype=float,device=d), r(D), wp.zeros(D,dtype=float,device=d)
+-cases = {
+- "fwd plain X@W":        lambda: wp.gemm(X, W, O),
+- "fwd bias+gelu_aux":    lambda: wp.gemm(X, W, O, bias=bias, activation="gelu", aux=Z),
+- "fwd bias":             lambda: wp.gemm(X, W, O, bias=bias),
+- "dW  X^T@dZ":           lambda: wp.gemm(X, dZ, gW, trans_a=True),
+- "dX  dZ@W^T":           lambda: wp.gemm(dZ, W, O, trans_b=True),
+- "dX dgelu_bgrad":       lambda: wp.gemm(dZ, W, O, trans_b=True, activation="gelu", grad_aux=Z, bias_grad=gb),
+-}
+-tX,tW,tdZ = (torch.randn(*s,device="cuda") for s in [(B,D),(D,D),(B,D)])
+-tcases = {"fwd plain X@W": lambda: tX@tW, "dW  X^T@dZ": lambda: tX.t()@tdZ, "dX  dZ@W^T": lambda: tdZ@tW.t()}
+-for k,f in cases.items():
+-    t = time_warp_graph(f, iters=50, reps=3)
+-    ref = time_torch_graph(tcases[k], iters=50, reps=3) if k in tcases else float("nan")
+-    print(f"{k:22s} warp {t:8.1f}  torch {ref:8.1f}")
+diff --git a/tools/tensor_bench/probe_lnsm.py b/tools/tensor_bench/probe_lnsm.py
+deleted file mode 100644
+index 590997236..000000000
+--- a/tools/tensor_bench/probe_lnsm.py
++++ /dev/null
+@@ -1,36 +0,0 @@
+-import numpy as np, torch, warp as wp
+-from common import time_warp_graph
+-wp.config.quiet = True
+-dev = "cuda:0"
+-ROWS, COLS = 16384, 1024
+-
+-@wp.func
+-def rs(v: float):
+-    return 1.0 / wp.sqrt(v + 1.0e-5)
+-
+-def make(R, BD):
+-    @wp.kernel(module="unique")
+-    def k(x: wp.array2d[float], g: wp.array2d[float], b: wp.array2d[float], y: wp.array2d[float]):
+-        i = wp.tid()
+-        t = wp.tile_load(x, shape=(R, COLS), offset=(i * R, 0))
+-        mean = wp.tile_sum(t, axis=1) * (1.0 / float(COLS))
+-        d = t - wp.tile_broadcast(wp.tile_reshape(mean, shape=(R, 1)), shape=(R, COLS))
+-        var = wp.tile_sum(wp.tile_map(wp.mul, d, d), axis=1) * (1.0 / float(COLS))
+-        inv = wp.tile_map(rs, var)
+-        n = d * wp.tile_broadcast(wp.tile_reshape(inv, shape=(R, 1)), shape=(R, COLS))
+-        n = n * wp.tile_broadcast(wp.tile_load(g, shape=(1, COLS)), shape=(R, COLS)) + wp.tile_broadcast(wp.tile_load(b, shape=(1, COLS)), shape=(R, COLS))
+-        m = wp.tile_reduce(wp.max, n, axis=1)
+-        e = wp.tile_map(wp.exp, n - wp.tile_broadcast(wp.tile_reshape(m, shape=(R, 1)), shape=(R, COLS)))
+-        s = wp.tile_sum(e, axis=1)
+-        wp.tile_store(y, e / wp.tile_broadcast(wp.tile_reshape(s, shape=(R, 1)), shape=(R, COLS)), offset=(i * R, 0))
+-    return k
+-
+-x = np.random.randn(ROWS, COLS).astype(np.float32)
+-wx = wp.array(x, device=dev); wg = wp.ones((1, COLS), dtype=float, device=dev); wb = wp.zeros((1, COLS), dtype=float, device=dev)
+-wy = wp.zeros_like(wx)
+-ref = torch.softmax(torch.nn.functional.layer_norm(torch.from_numpy(x).cuda(), (COLS,)), -1).cpu().numpy()
+-for R, BD in [(1, 32), (1, 64), (2, 64), (2, 128), (1, 128)]:
+-    k = make(R, BD)
+-    L = lambda: wp.launch_tiled(k, dim=[ROWS // R], inputs=[wx, wg, wb, wy], block_dim=BD, device=dev)
+-    L()
+-    print("R", R, "BD", BD, "err", np.abs(wy.numpy() - ref).max(), "us", round(time_warp_graph(L), 1))
+diff --git a/tools/tensor_bench/probe_lnsm2.py b/tools/tensor_bench/probe_lnsm2.py
+deleted file mode 100644
+index 871f5341f..000000000
+--- a/tools/tensor_bench/probe_lnsm2.py
++++ /dev/null
+@@ -1,50 +0,0 @@
+-import numpy as np, torch, warp as wp
+-from common import time_warp_graph
+-wp.config.quiet = True
+-dev = "cuda:0"
+-ROWS, COLS = 16384, 1024
+-
+-def make(BD):
+-    V = COLS // BD  # elements per thread
+-    @wp.kernel(module="unique")
+-    def k(x: wp.array2d[float], g: wp.array[float], b: wp.array[float], y: wp.array2d[float]):
+-        row, t = wp.tid()
+-        v = wp.vector(length=V, dtype=float)
+-        s = float(0.0)
+-        for j in range(V):
+-            e = x[row, t + j * BD]
+-            v[j] = e
+-            s += e
+-        mean = wp.tile_sum(wp.tile(s))[0] * (1.0 / float(COLS))
+-        q = float(0.0)
+-        for j in range(V):
+-            d = v[j] - mean
+-            q += d * d
+-        var = wp.tile_sum(wp.tile(q))[0] * (1.0 / float(COLS))
+-        inv = 1.0 / wp.sqrt(var + 1.0e-5)
+-        m = float(-1.0e30)
+-        for j in range(V):
+-            n = (v[j] - mean) * inv * g[t + j * BD] + b[t + j * BD]
+-            v[j] = n
+-            m = wp.max(m, n)
+-        mx = wp.tile_max(wp.tile(m))[0]
+-        z = float(0.0)
+-        for j in range(V):
+-            e = wp.exp(v[j] - mx)
+-            v[j] = e
+-            z += e
+-        tot = wp.tile_sum(wp.tile(z))[0]
+-        r = 1.0 / tot
+-        for j in range(V):
+-            y[row, t + j * BD] = v[j] * r
+-    return k
+-
+-x = np.random.randn(ROWS, COLS).astype(np.float32)
+-wx = wp.array(x, device=dev); wg = wp.ones(COLS, dtype=float, device=dev); wb = wp.zeros(COLS, dtype=float, device=dev)
+-wy = wp.zeros_like(wx)
+-ref = torch.softmax(torch.nn.functional.layer_norm(torch.from_numpy(x).cuda(), (COLS,)), -1).cpu().numpy()
+-for BD in [32, 64, 128, 256]:
+-    k = make(BD)
+-    L = lambda: wp.launch_tiled(k, dim=[ROWS], inputs=[wx, wg, wb, wy], block_dim=BD, device=dev)
+-    L()
+-    print("BD", BD, "err", np.abs(wy.numpy() - ref).max(), "us", round(time_warp_graph(L), 1))
+diff --git a/tools/tensor_bench/probe_mlp_big.py b/tools/tensor_bench/probe_mlp_big.py
+deleted file mode 100644
+index 36c7b8f48..000000000
+--- a/tools/tensor_bench/probe_mlp_big.py
++++ /dev/null
+@@ -1,12 +0,0 @@
+-import numpy as np, warp as wp
+-from mlp_gemm import GemmMLP
+-from common import time_warp_graph
+-wp.config.quiet = True
+-sizes=[1024,1024,1024,1024]; B=8192
+-g=np.random.default_rng(1)
+-W=[(g.standard_normal((i,o))/np.sqrt(i)).astype(np.float32) for i,o in zip(sizes[:-1],sizes[1:])]
+-Bv=[np.zeros(o,np.float32) for o in sizes[1:]]
+-wx=wp.array(g.standard_normal((B,sizes[0])).astype(np.float32),device="cuda:0"); wy=wp.array(g.standard_normal((B,sizes[-1])).astype(np.float32),device="cuda:0")
+-for tf32, fused in [(False, True), (False, False), (True, True), (True, False)]:
+-    m=GemmMLP(sizes,B,W,Bv,tf32=tf32,fused_epilogue=fused); m.prepare()
+-    print("tf32",tf32,"fused",fused,"step us", round(time_warp_graph(lambda: m.step(wx,wy), iters=50, reps=3),1))
+diff --git a/tools/tensor_bench/probe_overhead.py b/tools/tensor_bench/probe_overhead.py
+deleted file mode 100644
+index c719daca7..000000000
+--- a/tools/tensor_bench/probe_overhead.py
++++ /dev/null
+@@ -1,22 +0,0 @@
+-import time, numpy as np, warp as wp, torch
+-wp.config.quiet = True
+-n = 1024
+-x, w, b, r = (wp.array(np.random.randn(n).astype(np.float32), device="cuda:0") for _ in range(4))
+-out = wp.empty_like(x)
+-@wp.func
+-def chain(x: float, w: float, b: float, r: float):
+-    return x * w + b + r
+-@wp.kernel
+-def k(x: wp.array[float], w: wp.array[float], b: wp.array[float], r: wp.array[float], o: wp.array[float]):
+-    i = wp.tid(); o[i] = chain(x[i], w[i], b[i], r[i])
+-def t(f, N=2000):
+-    f(); wp.synchronize()
+-    t0 = time.perf_counter()
+-    for _ in range(N): f()
+-    wp.synchronize(); return (time.perf_counter() - t0) / N * 1e6
+-print("wp.map        us/call", t(lambda: wp.map(chain, x, w, b, r, out=out)))
+-print("wp.launch     us/call", t(lambda: wp.launch(k, n, [x, w, b, r, out])))
+-cmd = wp.launch(k, n, [x, w, b, r, out], record_cmd=True)
+-print("launch cmd    us/call", t(lambda: cmd.launch()))
+-tx, tw, tb, tr = (torch.randn(n, device="cuda") for _ in range(4))
+-print("torch x*w+b+r us/call", t(lambda: tx * tw + tb + tr))
+diff --git a/tools/tensor_bench/probe_rl_gemm.py b/tools/tensor_bench/probe_rl_gemm.py
+deleted file mode 100644
+index 73827a07c..000000000
+--- a/tools/tensor_bench/probe_rl_gemm.py
++++ /dev/null
+@@ -1,21 +0,0 @@
+-import numpy as np, warp as wp
+-from common import time_warp_graph
+-wp.config.quiet = True
+-d="cuda:0"; sizes=[64,512,256,128,24]; B=4096
+-@wp.kernel
+-def k_elu(z: wp.array2d[float], bias: wp.array[float], x: wp.array2d[float]):
+-    i, j = wp.tid()
+-    v = z[i, j] + bias[j]
+-    x[i, j] = wp.where(v > 0.0, v, wp.exp(v) - 1.0)
+-g=np.random.default_rng(0)
+-W=[wp.array((g.standard_normal((i,o))/np.sqrt(i)).astype(np.float32),device=d) for i,o in zip(sizes[:-1],sizes[1:])]
+-b=[wp.zeros(o,dtype=float,device=d) for o in sizes[1:]]
+-x=wp.array(g.standard_normal((B,sizes[0])).astype(np.float32),device=d)
+-H=[x]+[wp.zeros((B,o),dtype=float,device=d) for o in sizes[1:]]
+-Z=[None]+[wp.zeros((B,o),dtype=float,device=d) for o in sizes[1:-1]]
+-def f(tf32=False):
+-    for l in range(4):
+-        if l<3:
+-            wp.gemm(H[l],W[l],Z[l+1],tf32=tf32); wp.launch(k_elu,H[l+1].shape,[Z[l+1],b[l],H[l+1]],device=d)
+-        else: wp.gemm(H[l],W[l],H[l+1],bias=b[l],tf32=tf32)
+-for tf32 in (False,True): print("tf32",tf32,"rl fwd gemm+pointwise us",round(time_warp_graph(lambda: f(tf32)),1))
+diff --git a/tools/tensor_bench/probe_rl_tile.py b/tools/tensor_bench/probe_rl_tile.py
+deleted file mode 100644
+index 8810d4ec8..000000000
+--- a/tools/tensor_bench/probe_rl_tile.py
++++ /dev/null
+@@ -1,65 +0,0 @@
+-import sys, numpy as np, warp as wp
+-from common import time_warp_graph
+-wp.config.quiet = True
+-d = "cuda:0"; B = 4096
+-S0, S1, S2, S3, S4 = 64, 512, 256, 128, 24
+-
+-@wp.func
+-def elu(x: float):
+-    return wp.where(x > 0.0, x, wp.exp(x) - 1.0)
+-
+-def make(TM, NC, KC):
+-    @wp.kernel(module="unique")
+-    def kA(x: wp.array2d[float], w1: wp.array2d[float], b1: wp.array2d[float], w2: wp.array2d[float], b2: wp.array2d[float], h2o: wp.array2d[float]):
+-        i = wp.tid()
+-        xt = wp.tile_load(x, shape=(TM, S0), offset=(i * TM, 0))
+-        acc2 = wp.tile_load(b2, shape=(1, S2))
+-        acc2 = wp.tile_broadcast(acc2, shape=(TM, S2))
+-        acc2 = wp.tile_zeros(shape=(TM, S2), dtype=float) + acc2
+-        for c in range(S1 // NC):
+-            w1c = wp.tile_load(w1, shape=(S0, NC), offset=(0, c * NC))
+-            b1c = wp.tile_load(b1, shape=(1, NC), offset=(0, c * NC))
+-            h1c = wp.tile_broadcast(b1c, shape=(TM, NC))
+-            wp.tile_matmul(xt, w1c, h1c)
+-            h1c = wp.tile_map(elu, h1c)
+-            w2c = wp.tile_load(w2, shape=(NC, S2), offset=(c * NC, 0))
+-            wp.tile_matmul(h1c, w2c, acc2)
+-        wp.tile_store(h2o, wp.tile_map(elu, acc2), offset=(i * TM, 0))
+-
+-    @wp.kernel(module="unique")
+-    def kB(h2: wp.array2d[float], w3: wp.array2d[float], b3: wp.array2d[float], w4: wp.array2d[float], b4: wp.array2d[float], y: wp.array2d[float]):
+-        i = wp.tid()
+-        acc3 = wp.tile_broadcast(wp.tile_load(b3, shape=(1, S3)), shape=(TM, S3))
+-        acc3 = wp.tile_zeros(shape=(TM, S3), dtype=float) + acc3
+-        for c in range(S2 // KC):
+-            h2c = wp.tile_load(h2, shape=(TM, KC), offset=(i * TM, c * KC))
+-            w3c = wp.tile_load(w3, shape=(KC, S3), offset=(c * KC, 0))
+-            wp.tile_matmul(h2c, w3c, acc3)
+-        h3 = wp.tile_map(elu, acc3)
+-        o = wp.tile_matmul(h3, wp.tile_load(w4, shape=(S3, S4))) + wp.tile_broadcast(wp.tile_load(b4, shape=(1, S4)), shape=(TM, S4))
+-        wp.tile_store(y, o, offset=(i * TM, 0))
+-    return kA, kB
+-
+-if __name__ == "__main__":
+-    g = np.random.default_rng(0)
+-    sizes = [S0, S1, S2, S3, S4]
+-    Wn = [(g.standard_normal((i, o)) / np.sqrt(i)).astype(np.float32) for i, o in zip(sizes[:-1], sizes[1:])]
+-    Bn = [(0.1 * g.standard_normal((1, o))).astype(np.float32) for o in sizes[1:]]
+-    xn = g.standard_normal((B, S0)).astype(np.float32)
+-    h = xn
+-    for l in range(4):
+-        h = h @ Wn[l] + Bn[l]
+-        if l < 3: h = np.where(h > 0, h, np.exp(h) - 1)
+-    wx = wp.array(xn, device=d); ws = [wp.array(w, device=d) for w in Wn]; bs = [wp.array(b, device=d) for b in Bn]
+-    wy = wp.zeros((B, S4), dtype=float, device=d)
+-    h2 = wp.zeros((B, S2), dtype=float, device=d)
+-    for TM, NC, KC, BD in [(16, 16, 32, 128), (32, 16, 32, 128), (16, 32, 32, 128)]:
+-        try:
+-            kA, kB = make(TM, NC, KC)
+-            def L():
+-                wp.launch_tiled(kA, dim=[B // TM], inputs=[wx, ws[0], bs[0], ws[1], bs[1], h2], block_dim=BD, device=d)
+-                wp.launch_tiled(kB, dim=[B // TM], inputs=[h2, ws[2], bs[2], ws[3], bs[3], wy], block_dim=BD, device=d)
+-            L()
+-            print("TM", TM, "NC", NC, "KC", KC, "BD", BD, "err", float(np.abs(wy.numpy() - h).max()), "us", round(time_warp_graph(L), 1), flush=True)
+-        except Exception as e:
+-            print("TM", TM, NC, KC, BD, "FAILED", str(e)[:200])
+diff --git a/tools/tensor_bench/probe_tile_mlp.py b/tools/tensor_bench/probe_tile_mlp.py
+deleted file mode 100644
+index 56c08c354..000000000
+--- a/tools/tensor_bench/probe_tile_mlp.py
++++ /dev/null
+@@ -1,48 +0,0 @@
+-import sys, numpy as np, torch, warp as wp
+-from common import time_warp_graph, time_torch_graph
+-wp.config.quiet = True
+-dev = "cuda:0"
+-
+-def make_fwd(sizes, TM, act):
+-    L = len(sizes) - 1
+-    @wp.func
+-    def activ(x: float):
+-        if wp.static(act == "elu"):
+-            return wp.where(x > 0.0, x, wp.exp(x) - 1.0)
+-        elif wp.static(act == "softsign"):
+-            return x / (1.0 + wp.abs(x))
+-        else:
+-            return wp.max(x, 0.0)
+-    S0, S1, S2, S3 = sizes
+-    @wp.kernel(module="unique")
+-    def k(x: wp.array2d[float], w0: wp.array2d[float], b0: wp.array2d[float],
+-          w1: wp.array2d[float], b1: wp.array2d[float],
+-          w2: wp.array2d[float], b2: wp.array2d[float], y: wp.array2d[float]):
+-        i = wp.tid()
+-        h = wp.tile_load(x, shape=(TM, S0), offset=(i * TM, 0))
+-        h = wp.tile_map(activ, wp.tile_matmul(h, wp.tile_load(w0, shape=(S0, S1))) + wp.tile_broadcast(wp.tile_load(b0, shape=(1, S1)), shape=(TM, S1)))
+-        h = wp.tile_map(activ, wp.tile_matmul(h, wp.tile_load(w1, shape=(S1, S2))) + wp.tile_broadcast(wp.tile_load(b1, shape=(1, S2)), shape=(TM, S2)))
+-        o = wp.tile_matmul(h, wp.tile_load(w2, shape=(S2, S3))) + wp.tile_broadcast(wp.tile_load(b2, shape=(1, S3)), shape=(TM, S3))
+-        wp.tile_store(y, o, offset=(i * TM, 0))
+-    return k
+-
+-if __name__ == "__main__":
+-    sizes = [6, 32, 32, 1]; B = 49152; act = "softsign"
+-    ps = []
+-    g = np.random.default_rng(0)
+-    x = g.standard_normal((B, sizes[0])).astype(np.float32)
+-    W = [(g.standard_normal((i, o)) / np.sqrt(i)).astype(np.float32) for i, o in zip(sizes[:-1], sizes[1:])]
+-    Bv = [np.zeros((1, o), np.float32) for o in sizes[1:]]
+-    wx = wp.array(x, device=dev); wW = [wp.array(w, device=dev) for w in W]; wB = [wp.array(b, device=dev) for b in Bv]
+-    wy = wp.zeros((B, sizes[-1]), dtype=float, device=dev)
+-    for TM in (32, 64, 128):
+-        k = make_fwd(sizes, TM, act)
+-        args = [wx, wW[0], wB[0], wW[1], wB[1], wW[2], wB[2], wy]
+-        wp.launch_tiled(k, dim=[B // TM], inputs=args, block_dim=128, device=dev)
+-        # ref
+-        h = x
+-        for l in range(3):
+-            h = h @ W[l] + Bv[l]
+-            if l < 2: h = h / (1 + np.abs(h))
+-        print("TM", TM, "err", np.abs(wy.numpy() - h).max(),
+-              "us", round(time_warp_graph(lambda: wp.launch_tiled(k, dim=[B // TM], inputs=args, block_dim=128, device=dev)), 1))
+diff --git a/tools/tensor_bench/results_torch.json b/tools/tensor_bench/results_torch.json
+deleted file mode 100644
+index 75bfc2262..000000000
+--- a/tools/tensor_bench/results_torch.json
++++ /dev/null
+@@ -1,49 +0,0 @@
+-{
+- "gemm_4096_fp32": {
+-  "eager": 7238.453369140625,
+-  "eager_graph": 7276.0833740234375,
+-  "compile_graph": 7222.091064453125
+- },
+- "gemm_4096_tf32": {
+-  "eager": 2846.9110107421875,
+-  "eager_graph": 2849.5303344726562,
+-  "compile_graph": 2852.1139526367188
+- },
+- "ew_chain_64M": {
+-  "eager": 9428.851318359375,
+-  "eager_graph": 9423.197021484375,
+-  "compile_graph": 3571.798095703125
+- },
+- "ln_softmax_16kx1k": {
+-  "eager": 733.2262420654297,
+-  "eager_graph": 733.3425903320312,
+-  "compile_graph": 365.88401794433594
+- },
+- "mlp_big_train": {
+-  "eager_graph": 10467.999267578125,
+-  "compile_graph": 9666.942138671875
+- },
+- "rl_policy_fwd": {
+-  "eager": 181.12384796142578,
+-  "eager_graph": 175.93151092529297,
+-  "compile_graph": 149.48464393615723
+- },
+- "rl_policy_train": {
+-  "eager_graph": 590.5497741699219,
+-  "compile_graph": 526.8569564819336
+- },
+- "rl_policy_small": {
+-  "eager": 42.42815971374512,
+-  "eager_graph": 24.581120014190674,
+-  "compile_graph": 20.48896074295044
+- },
+- "actuator_net_fwd": {
+-  "eager": 145.29248237609863,
+-  "eager_graph": 125.02479553222656,
+-  "compile_graph": 55.55391788482666
+- },
+- "actuator_net_train": {
+-  "eager_graph": 745.6092834472656,
+-  "compile_graph": 328.9388656616211
+- }
+-}
+\ No newline at end of file
+diff --git a/tools/tensor_bench/suite.py b/tools/tensor_bench/suite.py
+deleted file mode 100644
+index 34c5e229f..000000000
+--- a/tools/tensor_bench/suite.py
++++ /dev/null
+@@ -1,14 +0,0 @@
+-"""Workload definitions shared between backends (sizes only)."""
+-WORKLOADS = {
+-    # name: dict(kind, ...)
+-    "gemm_4096_fp32":    dict(kind="gemm", m=4096, n=4096, k=4096, tf32=False),
+-    "gemm_4096_tf32":    dict(kind="gemm", m=4096, n=4096, k=4096, tf32=True),
+-    "ew_chain_64M":      dict(kind="ew", n=64 * 1024 * 1024),
+-    "ln_softmax_16kx1k": dict(kind="lnsm", rows=16384, cols=1024),
+-    "mlp_big_train":     dict(kind="mlp_train", batch=8192, sizes=[1024, 1024, 1024, 1024], act="gelu"),
+-    "rl_policy_fwd":     dict(kind="mlp_fwd", batch=4096, sizes=[64, 512, 256, 128, 24], act="elu"),
+-    "rl_policy_train":   dict(kind="mlp_train", batch=4096, sizes=[64, 512, 256, 128, 24], act="elu"),
+-    "rl_policy_small":   dict(kind="mlp_fwd", batch=1024, sizes=[48, 128, 128, 12], act="elu"),
+-    "actuator_net_fwd":  dict(kind="mlp_fwd", batch=49152, sizes=[6, 32, 32, 1], act="softsign"),
+-    "actuator_net_train":dict(kind="mlp_train", batch=49152, sizes=[6, 32, 32, 1], act="softsign"),
+-}
+diff --git a/tools/tensor_bench/test_mlp_gemm.py b/tools/tensor_bench/test_mlp_gemm.py
+deleted file mode 100644
+index 45908c9db..000000000
+--- a/tools/tensor_bench/test_mlp_gemm.py
++++ /dev/null
+@@ -1,21 +0,0 @@
+-import numpy as np, torch, warp as wp, torch.nn.functional as F
+-from mlp_gemm import GemmMLP
+-import sys; FUSED = sys.argv[1]=="1"
+-wp.config.quiet = True
+-sizes=[256,256,256,16]; B=512
+-g=np.random.default_rng(1)
+-W=[(g.standard_normal((i,o))/np.sqrt(i)).astype(np.float32) for i,o in zip(sizes[:-1],sizes[1:])]
+-Bv=[(0.1*g.standard_normal(o)).astype(np.float32) for o in sizes[1:]]
+-x=g.standard_normal((B,sizes[0])).astype(np.float32); y=g.standard_normal((B,sizes[-1])).astype(np.float32)
+-m=GemmMLP(sizes,B,W,Bv,fused_epilogue=FUSED); m.prepare()
+-wx=wp.array(x,device="cuda:0"); wy=wp.array(y,device="cuda:0")
+-m.forward(wx); m.backward(wy)
+-tp=[torch.tensor(a,device="cuda",requires_grad=True) for pair in zip(W,Bv) for a in pair]
+-h=torch.tensor(x,device="cuda")
+-for l in range(3):
+-    h=h@tp[2*l]+tp[2*l+1]
+-    if l<2: h=F.gelu(h,approximate="tanh")
+-loss=F.mse_loss(h,torch.tensor(y,device="cuda")); loss.backward()
+-print("loss",float(loss),m.loss.numpy())
+-for l in range(3):
+-    print(l,"gW err",np.abs(m.gW[l].numpy()-tp[2*l].grad.cpu().numpy()).max(),"gb err",np.abs(m.gb[l].numpy()-tp[2*l+1].grad.cpu().numpy()).max())
+diff --git a/tools/tensor_bench/workloads_torch.py b/tools/tensor_bench/workloads_torch.py
+deleted file mode 100644
+index 23043a678..000000000
+--- a/tools/tensor_bench/workloads_torch.py
++++ /dev/null
+@@ -1,24 +0,0 @@
+-"""PyTorch reference implementations (eager and torch.compile) of the benchmark workloads."""
+-import torch, torch.nn.functional as F
+-dev = "cuda"
+-
+-def make_mlp_params(sizes, g):
+-    ps = []
+-    for i, o in zip(sizes[:-1], sizes[1:]):
+-        w = (torch.randn(i, o, device=dev, generator=g) / i**0.5).requires_grad_()
+-        b = torch.zeros(o, device=dev, requires_grad=True)
+-        ps += [w, b]
+-    return ps
+-
+-def mlp_fwd(x, ps, act):
+-    n = len(ps) // 2
+-    for k in range(n):
+-        x = x @ ps[2 * k] + ps[2 * k + 1]
+-        if k < n - 1:
+-            x = act(x)
+-    return x
+-
+-def gemm(a, b): return a @ b
+-def ew_chain(x, w, b, r): return F.gelu(x * w + b, approximate="tanh") * 0.5 + r
+-def layernorm_softmax(x, g, b):
+-    return torch.softmax(F.layer_norm(x, x.shape[-1:], g, b), dim=-1)
+-- 
+2.34.1
+

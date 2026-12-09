@@ -1,0 +1,15 @@
+Warp RL and neural-network benchmarks
+Copyright 2026 Eric Heiden
+
+Licensed under the Apache License, Version 2.0 (see LICENSE), except for the vendored third-party code below, which
+keeps its own license and copyright notices:
+
+* mujoco_playground/: MuJoCo Playground, Copyright Google DeepMind, Apache-2.0 (mujoco_playground/LICENSE).
+* warp-nn/: Warp NN, Copyright NVIDIA Corporation & Affiliates, Apache-2.0 (warp-nn/LICENSE.md), with changes
+  listed in warp-nn/VENDORED.md.
+* warp/patches/: changes to NVIDIA Warp, Copyright NVIDIA Corporation & Affiliates, Apache-2.0.
+* gemm-fusion/make_fused_gemm.py derives its output from an example of NVIDIA CUTLASS (BSD-3-Clause); the example
+  itself is not included.
+
+Not included, with their own licenses: XMimic (MIT), MuJoCo Menagerie assets, the LAFAN1 motion data
+(CC BY-NC-ND 4.0) and newton-neural (Apache-2.0), which warp-flashnerd/ depends on.

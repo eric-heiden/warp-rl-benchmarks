@@ -1,0 +1,36 @@
+{
+ "PLAIN": "<div class='tablewrap'><table><thead><tr><th class=''>FlashNeRD GEMM, BF16</th><th class=''>M \u00d7 N, K</th><th class='num'>cuBLASLt</th><th class='num'>CUTLASS</th><th class='num'>cuTile</th><th class='num'>CUTLASS vs cuBLASLt</th><th class='num'>cuTile vs cuBLASLt</th></tr></thead><tbody><tr><td class=''>Packed projection (q, k, v, gate, up), rolling step</td><td class=''>4,096 \u00d7 2,688, K = 512</td><td class='num'>80.5 \u00b5s</td><td class='num'><b>76.2 \u00b5s</b></td><td class='num'>106 \u00b5s</td><td class='num'>1.06\u00d7</td><td class='num'>0.76\u00d7</td></tr><tr><td class=''>Output projection, rolling step</td><td class=''>4,096 \u00d7 512, K = 1,536</td><td class='num'><b>41.9 \u00b5s</b></td><td class='num'>42.0 \u00b5s</td><td class='num'>60.9 \u00b5s</td><td class='num'>1.00\u00d7</td><td class='num'>0.69\u00d7</td></tr><tr><td class=''>Packed projection, training forward</td><td class=''>65,536 \u00d7 2,688, K = 512</td><td class='num'>1,107 \u00b5s</td><td class='num'><b>1,095 \u00b5s</b></td><td class='num'>1,791 \u00b5s</td><td class='num'>1.01\u00d7</td><td class='num'>0.62\u00d7</td></tr><tr><td class=''>Output projection, training forward</td><td class=''>65,536 \u00d7 512, K = 1,536</td><td class='num'>624 \u00b5s</td><td class='num'><b>616 \u00b5s</b></td><td class='num'>1,163 \u00b5s</td><td class='num'>1.01\u00d7</td><td class='num'>0.54\u00d7</td></tr><tr><td class=''>Readout hidden layer, training forward</td><td class=''>65,536 \u00d7 256, K = 600</td><td class='num'>146 \u00b5s</td><td class='num'><b>141 \u00b5s</b></td><td class='num'>\u2013</td><td class='num'>1.04\u00d7</td><td class='num'>\u2013</td></tr><tr><td class=''>Input gradient of the output projection</td><td class=''>65,536 \u00d7 1,536, K = 512</td><td class='num'><b>639 \u00b5s</b></td><td class='num'>661 \u00b5s</td><td class='num'>1,069 \u00b5s</td><td class='num'>0.97\u00d7</td><td class='num'>0.60\u00d7</td></tr><tr><td class=''>Input gradient of the packed projection</td><td class=''>65,536 \u00d7 512, K = 2,688</td><td class='num'><b>1,073 \u00b5s</b></td><td class='num'>1,090 \u00b5s</td><td class='num'>1,696 \u00b5s</td><td class='num'>0.98\u00d7</td><td class='num'>0.63\u00d7</td></tr><tr><td class=''>Weight gradient of the packed projection (FP32 out)</td><td class=''>512 \u00d7 2,688, K = 65,536</td><td class='num'><b>1,180 \u00b5s</b></td><td class='num'>1,574 \u00b5s</td><td class='num'>1,612 \u00b5s</td><td class='num'>0.75\u00d7</td><td class='num'>0.73\u00d7</td></tr><tr><td class=''>Weight gradient of the output projection (FP32 out)</td><td class=''>1,536 \u00d7 512, K = 65,536</td><td class='num'><b>643 \u00b5s</b></td><td class='num'>811 \u00b5s</td><td class='num'>1,057 \u00b5s</td><td class='num'>0.79\u00d7</td><td class='num'>0.61\u00d7</td></tr></tbody></table></div>",
+ "SWIGLU": "<div class='tablewrap'><table><thead><tr><th class=''>Rows</th><th class='num'>cuBLASLt: gate and up only</th><th class='num'>cuBLASLt + SwiGLU kernel</th><th class='num'>CUTLASS, fused</th><th class='num'>cuTile, fused</th><th class='num'>CUTLASS fused vs unfused</th></tr></thead><tbody><tr><td class=''>1,024</td><td class='num'>17.2 \u00b5s</td><td class='num'>22.3 \u00b5s</td><td class='num'>17.7 \u00b5s</td><td class='num'>24.2 \u00b5s</td><td class='num'>1.26\u00d7</td></tr><tr><td class=''>4,096</td><td class='num'>56.2 \u00b5s</td><td class='num'>73.4 \u00b5s</td><td class='num'>58.6 \u00b5s</td><td class='num'>83.2 \u00b5s</td><td class='num'>1.25\u00d7</td></tr><tr><td class=''>16,384</td><td class='num'>215 \u00b5s</td><td class='num'>320 \u00b5s</td><td class='num'>216 \u00b5s</td><td class='num'>328 \u00b5s</td><td class='num'>1.48\u00d7</td></tr><tr><td class=''>65,536</td><td class='num'>856 \u00b5s</td><td class='num'>1,281 \u00b5s</td><td class='num'>845 \u00b5s</td><td class='num'>1,440 \u00b5s</td><td class='num'>1.52\u00d7</td></tr></tbody></table></div>",
+ "STEP": "<div class='tablewrap'><table><thead><tr><th class=''>Worlds</th><th class='num'>Packed</th><th class='num'>Attn. + SwiGLU</th><th class='num'>Now</th><th class='num'>q, k, v</th><th class='num'>SwiGLU</th><th class='num'>Attn.</th><th class='num'>Fused</th><th class='num'>Step</th><th class='num'>Projected</th><th class='num'>Speedup</th></tr></thead><tbody><tr><td class=''>1,024</td><td class='num'>24.3 \u00b5s</td><td class='num'>7.5 \u00b5s</td><td class='num'>31.8 \u00b5s</td><td class='num'>10.1 \u00b5s</td><td class='num'>17.7 \u00b5s</td><td class='num'>4.8 \u00b5s</td><td class='num'>32.7 \u00b5s</td><td class='num'>0.210 ms</td><td class='num'>0.214 ms</td><td class='num'>0.98\u00d7</td></tr><tr><td class=''>4,096</td><td class='num'>79.6 \u00b5s</td><td class='num'>19.1 \u00b5s</td><td class='num'>98.7 \u00b5s</td><td class='num'>25.1 \u00b5s</td><td class='num'>58.6 \u00b5s</td><td class='num'>12.7 \u00b5s</td><td class='num'>96.5 \u00b5s</td><td class='num'>0.744 ms</td><td class='num'>0.735 ms</td><td class='num'>1.01\u00d7</td></tr><tr><td class=''>16,384</td><td class='num'>273 \u00b5s</td><td class='num'>175 \u00b5s</td><td class='num'>448 \u00b5s</td><td class='num'>69.2 \u00b5s</td><td class='num'>216 \u00b5s</td><td class='num'>45.4 \u00b5s</td><td class='num'>331 \u00b5s</td><td class='num'>2.789 ms</td><td class='num'>2.322 ms</td><td class='num'>1.20\u00d7</td></tr><tr><td class=''>65,536</td><td class='num'>1,073 \u00b5s</td><td class='num'>694 \u00b5s</td><td class='num'>1,767 \u00b5s</td><td class='num'>264 \u00b5s</td><td class='num'>845 \u00b5s</td><td class='num'>253 \u00b5s</td><td class='num'>1,362 \u00b5s</td><td class='num'>11.453 ms</td><td class='num'>9.835 ms</td><td class='num'>1.16\u00d7</td></tr></tbody></table></div>",
+ "TRAIN": {
+  "dM_full": 0.6473049994383473,
+  "dM_attn": 0.2170500003558118,
+  "q_full": 0.9432049999304581,
+  "q_attn": 0.3064299999095965,
+  "f_full": 0.8520149996911641,
+  "f_attn": 0.5356099994969554,
+  "step": 36.67197999893688,
+  "cutile_bwd": 1.6417799983173609,
+  "cublaslt_bwd_gemm": 0.42868999880738556,
+  "cublaslt_bwd_unfused": 1.2074049998773262,
+  "cutlass_all_delta": 2.3300473999825044
+ },
+ "SUMMARY": {
+  "1024": [
+   0.21012500001234002,
+   0.21388799793840008
+  ],
+  "4096": [
+   0.7438000000547618,
+   0.7349917990495669
+  ],
+  "16384": [
+   2.7885149997018743,
+   2.321873597884405
+  ],
+  "65536": [
+   11.453350000374485,
+   9.834808001937745
+  ]
+ }
+}

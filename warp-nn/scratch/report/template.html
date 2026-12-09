@@ -1,0 +1,160 @@
+<title>Warp NN Performance Study</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one reading column for prose, wider measurement tables in their own scroll containers; summary first, then per-group tables. */
+:root {
+  --bg: #f4f6f5;
+  --panel: #ffffff;
+  --fg: #18211f;
+  --muted: #5a6763;
+  --line: #d8dfdc;
+  --accent: #0c6b66;
+  --win: #11734b;
+  --win-bg: #dcf1e6;
+  --lose: #a23a1c;
+  --lose-bg: #f8e1d8;
+  --par-bg: #e7ebe9;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111615; --panel: #182020; --fg: #e2e9e6; --muted: #9aa8a3; --line: #2b3735; --accent: #5cc3b9;
+    --win: #7fd9a8; --win-bg: #173527; --lose: #f1a083; --lose-bg: #3e2219; --par-bg: #232d2b; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111615; --panel: #182020; --fg: #e2e9e6; --muted: #9aa8a3; --line: #2b3735; --accent: #5cc3b9;
+  --win: #7fd9a8; --win-bg: #173527; --lose: #f1a083; --lose-bg: #3e2219; --par-bg: #232d2b; color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 64px;
+}
+main { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px; }
+.prose { max-width: 68ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: 2.1rem; line-height: 1.15; }
+h2 { font-size: 1.45rem; }
+h3 { font-size: 1.1rem; }
+p { margin: 0; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.meta { color: var(--muted); font-size: 0.85rem; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; }
+.stat .label { font-family: var(--mono); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.stat .big { font-family: var(--display); font-size: 2.2rem; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; }
+.stat .sub { color: var(--muted); font-size: 0.85rem; }
+ul.changes { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; max-width: 80ch; }
+ul.changes b { font-weight: 600; }
+code { font-family: var(--mono); font-size: 0.88em; }
+.tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th, td { padding: 5px 10px; text-align: left; white-space: nowrap; }
+thead th { font-family: var(--mono); font-weight: 500; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); background: var(--panel); }
+tbody tr td { border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent); }
+td.mod { font-weight: 600; }
+td.num, th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+td.strong { font-weight: 500; color: var(--fg); }
+.chip { display: inline-block; min-width: 4.4em; text-align: center; padding: 1px 7px; border-radius: 4px; font-family: var(--mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.chip.win { background: var(--win-bg); color: var(--win); }
+.chip.lose { background: var(--lose-bg); color: var(--lose); }
+.chip.par, .chip.na { background: var(--par-bg); color: var(--muted); }
+.legend { display: flex; flex-wrap: wrap; gap: 10px 18px; color: var(--muted); font-size: 0.82rem; align-items: center; }
+.note { color: var(--muted); font-size: 0.85rem; max-width: 80ch; }
+</style>
+
+<main>
+  <header class="prose" style="display:flex;flex-direction:column;gap:10px">
+    <div class="eyebrow">warp-nn · eric/perf-study</div>
+    <h1>Warp NN Performance Study</h1>
+    <p>Every Warp NN module benchmark (Isaac Lab-sized inputs) and the Newton actuator networks, measured against PyTorch and the unmodified <code>develop</code> branch, before and after this round of kernel work. All timings are CUDA-graph replays (no host overhead), medians in microseconds.</p>
+    <p class="meta">{{GPU}}. Warp from the <code>eric/warp-tensor</code> fork branch (cuBLASLt <code>wp.gemm</code>). PyTorch uses TF32 matmuls and convolutions (its benchmark default); Warp NN runs full FP32 unless noted.</p>
+  </header>
+
+  <section>
+    <h2>Layers at a glance</h2>
+    <div class="stats">{{SUMMARY}}</div>
+    <p class="note">Geometric mean of the PyTorch time divided by the Warp NN time over all layer modules plus Softmax and LogSoftmax, batch sizes 1 to 32,768. Above 1× means Warp NN is faster.</p>
+  </section>
+
+  <section>
+    <h2>What changed in Warp NN</h2>
+    <ul class="changes">
+      <li><b>Row normalizations</b> (LayerNorm, RMSNorm, GroupNorm, InstanceNorm): one block per row with the row held in registers and block reductions, replacing five kernels that summed each row serially per thread. Backward is one hand-written kernel recorded on the tape, accumulating weight and bias gradients per block.</li>
+      <li><b>BatchNorm</b> on (batch, features): coalesced shifted-sum statistics, then a fused finalize (statistics, running estimates, scale and shift) and normalize. Backward mirrors it in three kernels.</li>
+      <li><b>Softmax, LogSoftmax, GlobalAvgPool</b>: one block per row instead of one thread per row.</li>
+      <li><b>LSTM, GRU, RNN and cells</b>: one cuBLASLt GEMM for the input projections of every time step, then one GEMM and one point-wise gate kernel per step. The backward pass is hand-written, like cuDNN's: per step, one gate-gradient kernel and one GEMM for the recurrent state gradient; the weight and bias gradients of all the time steps are single GEMMs and column sums. Tiny cells (Newton's 8-unit LSTM, 4-unit GRU) use per-sample kernels with weights in shared memory during inference.</li>
+      <li><b>Conv1D and Conv2D</b>: a channel-blocked direct convolution (each input value reused across up to 16 output channels), gathered input gradients, and implicit-GEMM weight gradients reduced per block. These replace an automatic adjoint that issued one atomic add per output element and weight.</li>
+      <li><b>Dropout</b> regenerates its mask from a per-pass seed (also in the adjoint) instead of storing it. <b>MaxPool</b> writes maxima and, only when recording, their indices in one pass.</li>
+      <li><b>Linear and small MLPs</b>: <code>wp.gemm</code> with fused bias. MLPs whose layers are all 64 wide or less run as one per-sample kernel during inference.</li>
+      <li><b>Adam</b>: all parameter tensors in one multi-tensor kernel, with global-norm clipping fused in.</li>
+    </ul>
+    <p class="note">Changes on the Warp branch this round: <code>wp.gemm</code> is now differentiable through <code>wp.Tape</code> (adjoint GEMMs and bias column sums are recorded on the tape), which the Linear layers rely on for training, and <code>wp.gemm(record_tape=False)</code> lets the recurrent layers record their own fused backward pass instead. Warp NN's layer, activation and optimizer tests pass (2,835), apart from two float16 GELU extreme-value cases that also fail on unmodified develop. Programmatic dependent launch made no measurable difference to the small Newton networks.</p>
+  </section>
+
+  <section>
+    <h2>Newton actuator networks</h2>
+    <p class="note">Forward (inference) passes as evaluated every simulation step, one row per joint and environment.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Network</th><th class="num">Batch</th><th class="num">PyTorch µs</th><th class="num">develop µs</th><th class="num">Now µs</th><th>vs PyTorch</th><th>vs develop</th></tr></thead>
+      <tbody>{{NEWTON}}</tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Training workloads</h2>
+    <h3>Optimizer step</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Adam, MLP 48-512-256-128-12 (190,860 parameters)</th><th class="num">PyTorch fused µs</th><th class="num">Per-tensor µs</th><th class="num">Fused µs</th><th>vs PyTorch</th></tr></thead>
+      <tbody>{{ADAM}}</tbody>
+    </table></div>
+    <h3>VAE example training step</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Batch</th><th class="num">PyTorch µs</th><th class="num">torch.compile µs</th><th class="num">Example losses µs</th><th class="num">Tile losses µs</th><th>vs torch.compile</th></tr></thead>
+      <tbody>{{VAE}}</tbody>
+    </table></div>
+    <p class="note">The VAE example (784-400-20 encoder and decoder, BCE and KL losses, Adam) as one captured training step on synthetic data, FP32 on both sides. The example's loss kernels added every element atomically to a single address; the example now sums each 16×64 tile in-block and adds once per tile. Its GEMMs run at exactly PyTorch's speed (the same cuBLAS kernels), so the remaining gap to torch.compile at large batch is element-wise fusion.</p>
+  </section>
+
+  <section>
+    <h2>Matched precision: TF32 GEMMs</h2>
+    <p class="note">The default comparison gives PyTorch TF32 tensor cores and Warp NN full FP32. With <code>warp_nn.utils.set_allow_tf32(True)</code> (off by default, like PyTorch's matmul setting), both use TF32.</p>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Module</th><th class="num">Batch</th><th>Pass</th><th class="num">PyTorch TF32 µs</th><th class="num">Warp NN FP32 µs</th><th class="num">Warp NN TF32 µs</th><th>vs PyTorch</th></tr></thead>
+      <tbody>{{TF32}}</tbody>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>All layer modules</h2>
+    <div class="legend"><span><span class="chip win">1.40×</span> Warp NN faster</span><span><span class="chip par">1.00×</span> within 5%</span><span><span class="chip lose">0.60×</span> PyTorch faster</span><span>develop: unmodified Warp NN on the same Warp build</span></div>
+    <h3>Normalization</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Module</th><th class="num">Batch</th><th>Pass</th><th class="num">PyTorch µs</th><th class="num">develop µs</th><th class="num">Now µs</th><th>vs PyTorch</th><th>vs develop</th></tr></thead>
+      <tbody>{{G:Normalization}}</tbody>
+    </table></div>
+    <h3>Recurrent</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Module</th><th class="num">Batch</th><th>Pass</th><th class="num">PyTorch µs</th><th class="num">develop µs</th><th class="num">Now µs</th><th>vs PyTorch</th><th>vs develop</th></tr></thead>
+      <tbody>{{G:Recurrent}}</tbody>
+    </table></div>
+    <p class="note">LSTM, GRU and RNN: 256 hidden units, 64 inputs, 2 layers, 16 time steps. The develop LSTM at batch 32,768 ran out of memory alongside PyTorch.</p>
+    <h3>Convolution and pooling</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Module</th><th class="num">Batch</th><th>Pass</th><th class="num">PyTorch µs</th><th class="num">develop µs</th><th class="num">Now µs</th><th>vs PyTorch</th><th>vs develop</th></tr></thead>
+      <tbody>{{G:Convolution and pooling}}</tbody>
+    </table></div>
+    <h3>Dense and other</h3>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Module</th><th class="num">Batch</th><th>Pass</th><th class="num">PyTorch µs</th><th class="num">develop µs</th><th class="num">Now µs</th><th>vs PyTorch</th><th>vs develop</th></tr></thead>
+      <tbody>{{G:Dense and other}}</tbody>
+    </table></div>
+    <p class="note">Backward timings include copying the incoming gradients into the outputs' gradient arrays, which <code>wp.Tape.backward</code> requires and PyTorch does not. For bandwidth-bound modules at large batch this alone keeps Warp NN near 0.85× on backward. Element-wise activations (not shown) are unchanged: their forward already matches PyTorch at bandwidth, and replacing the tile kernels with SIMT kernels made backward up to 3.7× slower.</p>
+  </section>
+</main>

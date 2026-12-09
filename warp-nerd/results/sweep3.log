@@ -1,0 +1,12 @@
+[1/26] warp_nerd.py --model gpt --task train --precision fp32
+    {'framework': 'warp', 'mode': 'graph', 'ms': 15.608262939453125, 'error': None}
+[6/26] warp_nerd.py --model gpt --task train --precision bf16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 9.6753076171875, 'error': None}
+[11/26] warp_nerd.py --model mlp --task train --precision fp32
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.43694847106933593, 'error': None}
+[15/26] warp_nerd.py --model mlp --task train --precision bf16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.27912895202636717, 'error': None}
+[19/26] warp_nerd.py --model lstm --task train --precision fp32
+    {'framework': 'warp', 'mode': 'graph', 'ms': 1.6825056457519532, 'error': None}
+[23/26] warp_nerd.py --model lstm --task train --precision bf16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 1.142542724609375, 'error': None}

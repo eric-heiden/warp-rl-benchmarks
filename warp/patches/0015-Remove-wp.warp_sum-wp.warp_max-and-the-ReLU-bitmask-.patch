@@ -1,0 +1,799 @@
+From a882523fb26c55b511400341eac9f8d8ac1ed4b5 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Wed, 11 Nov 2026 18:04:33 +0000
+Subject: [PATCH 15/18] Remove wp.warp_sum, wp.warp_max and the ReLU bitmask
+ GEMM epilogues
+
+Revert 2b45e3989, fab59fb9b and 56460596e. The warp-level reductions added a new SIMT
+concept (warp-synchronous calls whose CPU semantics differ from the GPU's) only to speed up
+short-window attention kernels; the slow part was the shared-memory broadcast in tile_extract,
+which a following change fixes for all tile kernels instead. The ReLU bitmask epilogues exposed
+cuBLASLt's bitmask layout (wp.gemm_relu_mask_shape) for a few percent on one workload and were
+slower than a masking kernel with TF32.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ changelog/+gemm-relu-mask.added.md   |   1 -
+ changelog/+warp-reduce.added.md      |   1 -
+ docs/api_reference/warp.rst          |   1 -
+ docs/language_reference/builtins.rst |  11 --
+ warp/__init__.py                     |   1 -
+ warp/__init__.pyi                    |  55 --------
+ warp/_src/builtins.py                |  67 ----------
+ warp/_src/gemm.py                    |  94 ++------------
+ warp/native/builtin.h                |   1 -
+ warp/native/warp_shuffle.h           |  72 -----------
+ warp/tests/test_gemm.py              |  75 +----------
+ warp/tests/test_warp_reduce.py       | 181 ---------------------------
+ warp/tests/unittest_suites.py        |   2 -
+ 13 files changed, 12 insertions(+), 550 deletions(-)
+ delete mode 100644 changelog/+gemm-relu-mask.added.md
+ delete mode 100644 changelog/+warp-reduce.added.md
+ delete mode 100644 warp/native/warp_shuffle.h
+ delete mode 100644 warp/tests/test_warp_reduce.py
+
+diff --git a/changelog/+gemm-relu-mask.added.md b/changelog/+gemm-relu-mask.added.md
+deleted file mode 100644
+index d99101e03..000000000
+--- a/changelog/+gemm-relu-mask.added.md
++++ /dev/null
+@@ -1 +0,0 @@
+-Add ReLU bitmask epilogues to `wp.gemm()`: `activation="relu"` with `aux` stores a bitmask of the positive pre-activations (a `uint8` array of shape `wp.gemm_relu_mask_shape(M, N)`) and `grad_aux` applies it in the backward GEMM (cuBLASLt `RELU_AUX`/`DRELU`, optionally with the bias gradient), so a ReLU layer's backward pass needs no separate masking kernel. The built-in kernel path supports the same layout.
+diff --git a/changelog/+warp-reduce.added.md b/changelog/+warp-reduce.added.md
+deleted file mode 100644
+index 13c1b7ef0..000000000
+--- a/changelog/+warp-reduce.added.md
++++ /dev/null
+@@ -1 +0,0 @@
+-Add `wp.warp_sum()` and `wp.warp_max()`, warp-level reductions for SIMT kernels: a butterfly of `__shfl_xor_sync` over the 32 lanes of a warp (or over independent segments of `width` lanes) that hands the result to every lane, without the shared memory and block synchronization of `wp.tile_sum()`, so a block can hold several independent groups of 32 threads (e.g. one warp per matrix row). Both are differentiable; on the CPU every thread is its own warp.
+diff --git a/docs/api_reference/warp.rst b/docs/api_reference/warp.rst
+index 5682b2561..189717b4d 100644
+--- a/docs/api_reference/warp.rst
++++ b/docs/api_reference/warp.rst
+@@ -197,7 +197,6 @@ Arrays
+    full
+    full_like
+    gemm
+-   gemm_relu_mask_shape
+    ones
+    ones_like
+    zeros
+diff --git a/docs/language_reference/builtins.rst b/docs/language_reference/builtins.rst
+index 7856e1b02..5e755127b 100644
+--- a/docs/language_reference/builtins.rst
++++ b/docs/language_reference/builtins.rst
+@@ -241,17 +241,6 @@ Tile Primitives
+    tile_zeros
+    untile
+ 
+-Warp-Level Primitives
+----------------------
+-
+-.. autosummary::
+-   :nosignatures:
+-   :toctree: _generated
+-   :template: warp_function.rst
+-
+-   warp_max
+-   warp_sum
+-
+ Geometry
+ --------
+ 
+diff --git a/warp/__init__.py b/warp/__init__.py
+index 27ba27ed8..4a3fda3fe 100644
+--- a/warp/__init__.py
++++ b/warp/__init__.py
+@@ -324,7 +324,6 @@ from warp._src.types import constant as constant
+ from warp._src.types import address_of as address_of
+ from warp._src.utils import map as map
+ from warp._src.gemm import gemm as gemm
+-from warp._src.gemm import gemm_relu_mask_shape as gemm_relu_mask_shape
+ from warp._src.gemm import is_cublaslt_available as is_cublaslt_available
+ from warp._src.builtins import static as static
+ 
+diff --git a/warp/__init__.pyi b/warp/__init__.pyi
+index a97c3ad6f..b736af93c 100644
+--- a/warp/__init__.pyi
++++ b/warp/__init__.pyi
+@@ -113,7 +113,6 @@ from warp._src.types import constant as constant
+ from warp._src.types import address_of as address_of
+ from warp._src.utils import map as map
+ from warp._src.gemm import gemm as gemm
+-from warp._src.gemm import gemm_relu_mask_shape as gemm_relu_mask_shape
+ from warp._src.gemm import is_cublaslt_available as is_cublaslt_available
+ from warp._src.builtins import static as static
+ from warp._src.context import Kernel as Kernel
+@@ -6073,60 +6072,6 @@ def tile_sum(a: Tile[Any, tuple[int, ...]]) -> Tile[Any, tuple[Literal[1]]]:
+             [21.]"""
+     ...
+ 
+-def warp_sum(x: Scalar, width: int32 | int = 32) -> Scalar:
+-    """Return the sum of ``x`` over the 32 threads of the warp (or over segments of ``width`` lanes).
+-
+-    With ``width`` (a power of two up to 32), the warp is split into ``32 / width`` independent segments of
+-    ``width`` consecutive lanes, each reduced on its own (like the ``width`` argument of CUDA's warp shuffles), e.g.
+-    two 16-lane groups per warp for rows of 16 elements.
+-
+-    This is a warp-synchronous operation for SIMT kernels: on CUDA devices, all 32 threads of a warp (consecutive
+-    thread indices ``32 * w ... 32 * w + 31`` of a launch whose ``block_dim`` is a multiple of 32) must reach the
+-    call together, without divergent control flow; the launch dimension should be a multiple of 32. Every thread
+-    receives the result. ``float16`` and ``bfloat16`` values are reduced in ``float32``, 8- and 16-bit integers in
+-    ``int32``. On the CPU, every thread
+-    is its own warp and the input is returned unchanged.
+-
+-    Warp reductions are cheaper than the equivalent block reductions with :func:`tile_sum` (no shared memory or
+-    block synchronization) and allow several independent groups of 32 threads per block, e.g. one warp per row of
+-    a matrix.
+-
+-    Example:
+-
+-        .. code-block:: python
+-
+-            @wp.kernel
+-            def row_dots(a: wp.array2d[float], b: wp.array2d[float], out: wp.array[float]):
+-                # one warp per row of 32 columns, launched with dim=rows * 32
+-                tid = wp.tid()
+-                row = tid // 32
+-                lane = tid % 32
+-                s = wp.warp_sum(a[row, lane] * b[row, lane])
+-                if lane == 0:
+-                    out[row] = s"""
+-    ...
+-
+-def warp_max(x: Scalar, width: int32 | int = 32) -> Scalar:
+-    """Return the maximum of ``x`` over the 32 threads of the warp (or over segments of ``width`` lanes).
+-
+-    The gradient flows to every thread holding the maximum.
+-
+-    With ``width`` (a power of two up to 32), the warp is split into ``32 / width`` independent segments of
+-    ``width`` consecutive lanes, each reduced on its own (like the ``width`` argument of CUDA's warp shuffles), e.g.
+-    two 16-lane groups per warp for rows of 16 elements.
+-
+-    This is a warp-synchronous operation for SIMT kernels: on CUDA devices, all 32 threads of a warp (consecutive
+-    thread indices ``32 * w ... 32 * w + 31`` of a launch whose ``block_dim`` is a multiple of 32) must reach the
+-    call together, without divergent control flow; the launch dimension should be a multiple of 32. Every thread
+-    receives the result. ``float16`` and ``bfloat16`` values are reduced in ``float32``, 8- and 16-bit integers in
+-    ``int32``. On the CPU, every thread
+-    is its own warp and the input is returned unchanged.
+-
+-    Warp reductions are cheaper than the equivalent block reductions with :func:`tile_sum` (no shared memory or
+-    block synchronization) and allow several independent groups of 32 threads per block, e.g. one warp per row of
+-    a matrix."""
+-    ...
+-
+ def tile_dot(a: Tile[Any, tuple[int, ...]], b: Tile[Any, tuple[int, ...]]) -> Tile[Any, tuple[Literal[1]]]:
+     """Compute the dot product of two tiles.
+ 
+diff --git a/warp/_src/builtins.py b/warp/_src/builtins.py
+index 6ae75c6a3..bf7f18e4c 100644
+--- a/warp/_src/builtins.py
++++ b/warp/_src/builtins.py
+@@ -7946,73 +7946,6 @@ add_builtin(
+ )
+ 
+ 
+-def warp_reduce_value_func(arg_types, arg_values):
+-    if arg_types is None:
+-        return Scalar
+-    width = arg_values.get("width") if arg_values else None
+-    if isinstance(width, int) and (width < 1 or width > 32 or width & (width - 1)):
+-        raise ValueError(f"warp reduction width must be a power of two between 1 and 32, got {width}")
+-    return arg_types["x"]
+-
+-
+-_WARP_REDUCE_NOTE = """
+-
+-    With ``width`` (a power of two up to 32), the warp is split into ``32 / width`` independent segments of
+-    ``width`` consecutive lanes, each reduced on its own (like the ``width`` argument of CUDA's warp shuffles), e.g.
+-    two 16-lane groups per warp for rows of 16 elements.
+-
+-    This is a warp-synchronous operation for SIMT kernels: on CUDA devices, all 32 threads of a warp (consecutive
+-    thread indices ``32 * w ... 32 * w + 31`` of a launch whose ``block_dim`` is a multiple of 32) must reach the
+-    call together, without divergent control flow; the launch dimension should be a multiple of 32. Every thread
+-    receives the result. ``float16`` and ``bfloat16`` values are reduced in ``float32``, 8- and 16-bit integers in
+-    ``int32``. On the CPU, every thread
+-    is its own warp and the input is returned unchanged.
+-
+-    Warp reductions are cheaper than the equivalent block reductions with :func:`tile_sum` (no shared memory or
+-    block synchronization) and allow several independent groups of 32 threads per block, e.g. one warp per row of
+-    a matrix."""
+-
+-add_builtin(
+-    "warp_sum",
+-    input_types={"x": Scalar, "width": int},
+-    defaults={"width": 32},
+-    value_func=warp_reduce_value_func,
+-    doc="""Return the sum of ``x`` over the 32 threads of the warp (or over segments of ``width`` lanes)."""
+-    + _WARP_REDUCE_NOTE
+-    + """
+-
+-    Example:
+-
+-        .. code-block:: python
+-
+-            @wp.kernel
+-            def row_dots(a: wp.array2d[float], b: wp.array2d[float], out: wp.array[float]):
+-                # one warp per row of 32 columns, launched with dim=rows * 32
+-                tid = wp.tid()
+-                row = tid // 32
+-                lane = tid % 32
+-                s = wp.warp_sum(a[row, lane] * b[row, lane])
+-                if lane == 0:
+-                    out[row] = s""",
+-    group="Warp-Level Primitives",
+-    export=False,
+-)
+-
+-add_builtin(
+-    "warp_max",
+-    input_types={"x": Scalar, "width": int},
+-    defaults={"width": 32},
+-    value_func=warp_reduce_value_func,
+-    doc="""Return the maximum of ``x`` over the 32 threads of the warp (or over segments of ``width`` lanes).
+-
+-    The gradient flows to every thread holding the maximum."""
+-    + _WARP_REDUCE_NOTE,
+-    group="Warp-Level Primitives",
+-    export=False,
+-    require_original_output_arg=True,
+-)
+-
+-
+ def tile_dot_value_func(arg_types, arg_values):
+     # return generic type (for doc builds)
+     if arg_types is None:
+diff --git a/warp/_src/gemm.py b/warp/_src/gemm.py
+index 3e0d0f688..18ad14916 100644
+--- a/warp/_src/gemm.py
++++ b/warp/_src/gemm.py
+@@ -266,15 +266,10 @@ def gemm(
+         trans_b: Use the transpose of ``b``.
+         bias: Optional 1D array of length ``N`` added to each output row (fused epilogue).
+         activation: Optional fused activation: ``"relu"`` or ``"gelu"`` (tanh approximation).
+-        aux: Optional output buffer storing what the backward epilogue (``grad_aux``) needs: with ``activation="gelu"``
+-            the pre-activation values, an ``(M, N)`` array with the dtype of ``out``; with ``activation="relu"`` a
+-            bitmask of the positive pre-activations, a ``uint8`` array of shape :func:`gemm_relu_mask_shape` ``(M, N)``
+-            (bit ``j % 8`` of byte ``j // 8`` in row ``i``; rows padded to a multiple of 128 bits). 2D only.
+-            cuBLASLt fuses the ReLU-mask epilogues into the GEMM kernel for 16-bit operands; for ``float32`` (and
+-            TF32) it may run them as separate epilogue kernels.
+-        grad_aux: If given, runs the backward epilogue ``out = (op(a) @ op(b)) * act'(grad_aux)`` where ``grad_aux`` is
+-            the buffer saved by a forward call with ``aux`` and the same ``activation`` (``"gelu"``: pre-activations;
+-            ``"relu"``: bitmask, i.e. the gradient of a ReLU layer).
++        aux: Optional output buffer ``(M, N)`` storing the pre-activation values needed by the backward epilogue
++            (``grad_aux``). Requires ``activation="gelu"``.
++        grad_aux: If given, runs the backward epilogue ``out = (op(a) @ op(b)) * gelu'(grad_aux)`` where ``grad_aux`` is
++            the pre-activation buffer saved by a forward call with ``aux``. Requires ``activation="gelu"``.
+         bias_grad: Optional 1D output array of length ``N``. With ``grad_aux`` it receives the column sums of the result.
+             Without ``grad_aux`` (weight-gradient GEMM ``a.T @ b`` with ``trans_a=True``) it receives the column sums
+             of ``b`` over the reduction dimension, i.e. the bias gradient of a linear layer.
+@@ -319,8 +314,6 @@ def gemm(
+                     f"gemm() array '{name}' is on device {x.device}, expected {a.device} (the device of 'a')"
+                 )
+             expected = a.dtype if name == "b" else out_dtype
+-            if name in ("aux", "grad_aux") and activation == "relu":
+-                expected = _types.uint8
+             if x.dtype != expected:
+                 raise TypeError(f"gemm() array '{name}' has dtype {x.dtype}, expected {expected}")
+     M, K, lda, batch, sa = _mat_info(a, trans_a)
+@@ -345,15 +338,10 @@ def gemm(
+         raise ValueError("gemm() does not support beta != 0 together with a fused activation")
+     if activation not in (None, "relu", "gelu"):
+         raise ValueError(f"gemm() unsupported activation {activation!r} (expected None, 'relu' or 'gelu')")
+-    if aux is not None and activation not in ("relu", "gelu"):
+-        raise ValueError("gemm() aux requires activation='relu' or 'gelu'")
+-    if grad_aux is not None and (activation not in ("relu", "gelu") or aux is not None):
+-        raise ValueError("gemm() grad_aux requires activation='relu' or 'gelu' and no aux output")
+-    relu_mask = activation == "relu" and (aux is not None or grad_aux is not None)
+-    if relu_mask and a.ndim != 2:
+-        raise ValueError("gemm() ReLU masks (aux / grad_aux with activation='relu') require 2D arrays")
+-    if relu_mask and grad_aux is not None and (bias is not None or beta != 0.0):
+-        raise ValueError("gemm() the ReLU backward epilogue does not take bias or beta")
++    if aux is not None and activation != "gelu":
++        raise ValueError("gemm() aux requires activation='gelu'")
++    if grad_aux is not None and (activation != "gelu" or aux is not None):
++        raise ValueError("gemm() grad_aux requires activation='gelu' and no aux output")
+     if (
+         grad_aux is None
+         and bias_grad is not None
+@@ -363,13 +351,8 @@ def gemm(
+             "gemm() bias_grad without grad_aux requires trans_a=True, trans_b=False and no bias/activation"
+         )
+     for name, x in (("aux", aux), ("grad_aux", grad_aux)):
+-        expected_shape = gemm_relu_mask_shape(M, N) if relu_mask else tuple(out.shape)
+-        if x is not None and tuple(x.shape) != tuple(expected_shape):
+-            raise ValueError(f"gemm() {name} shape {tuple(x.shape)} does not match the expected shape {expected_shape}")
+-    if relu_mask:
+-        x = aux if aux is not None else grad_aux
+-        if x.strides[1] != 1 or x.strides[0] != gemm_relu_mask_shape(M, N)[1]:
+-            raise ValueError("gemm() ReLU masks must be contiguous")
++        if x is not None and tuple(x.shape) != tuple(out.shape):
++            raise ValueError(f"gemm() {name} shape {tuple(x.shape)} does not match the output shape {tuple(out.shape)}")
+     for name, x in (("bias", bias), ("bias_grad", bias_grad)):
+         if x is not None and (x.ndim != 1 or x.shape[0] != N):
+             raise ValueError(f"gemm() {name} must be a 1D array of length {N}")
+@@ -460,18 +443,13 @@ def _cublaslt_gemm(
+             ("gelu", False): _EP_GELU_AUX,
+         }[(activation, bias is not None)]
+     if grad_aux is not None:
+-        if activation == "relu":
+-            ep = _EP_DRELU_BGRAD if bias_grad is not None else _EP_DRELU
+-        else:
+-            ep = _EP_DGELU_BGRAD if bias_grad is not None else _EP_DGELU
++        ep = _EP_DGELU_BGRAD if bias_grad is not None else _EP_DGELU
+         aux_ld = N
+     elif aux is not None:
+         aux_ld = N
+     elif bias_grad is not None:
+         # weight-gradient GEMM out = op(a) @ op(b): fuse the column sums of op(b) over K (the batch) into bias_grad
+         ep = _EP_BGRADA
+-    if activation == "relu" and (aux is not None or grad_aux is not None):
+-        aux_ld = gemm_relu_mask_shape(M, N)[1] * 8  # the ReLU bitmask's leading dimension is in bits
+     # pointer alignment is part of the plan: cuBLASLt algorithms are only valid for the alignment they were chosen for
+     min_align = 256
+     for arr in (a, b, out, bias, aux, grad_aux, bias_grad):
+@@ -729,20 +707,6 @@ def _fallback_gemm(a, b, out, alpha, beta, trans_a, trans_b, bias, activation, a
+     """Launch the GEMM with the built-in Warp kernels (arguments validated by :func:`gemm`)."""
+     gemm_kernel, colsum_kernel = _fallback_kernels(a.dtype, a.ndim)
+     device = a.device
+-    if activation == "relu" and (aux is not None or grad_aux is not None):
+-        # ReLU bitmask epilogues: the plain (or ReLU) GEMM, then a packing / masking kernel
+-        pack, apply = _relu_mask_kernels()
+-        if aux is not None:
+-            _fallback_gemm(a, b, out, alpha, beta, trans_a, trans_b, bias, "relu", None, None, None, K)
+-            _ctx.launch(pack, dim=aux.shape, inputs=[out, aux], device=device, record_tape=False)
+-        else:
+-            _fallback_gemm(a, b, out, alpha, 0.0, trans_a, trans_b, None, None, None, None, None, K)
+-            _ctx.launch(apply, dim=out.shape, inputs=[out, grad_aux], device=device, record_tape=False)
+-            if bias_grad is not None:
+-                _ctx.launch(
+-                    colsum_kernel, dim=bias_grad.shape[0], inputs=[out, bias_grad], device=device, record_tape=False
+-                )
+-        return
+     act = {None: 0, "relu": 1, "gelu": 2}[activation]
+     side = grad_aux if grad_aux is not None else aux
+     _ctx.launch(
+@@ -771,42 +735,6 @@ def _fallback_gemm(a, b, out, alpha, beta, trans_a, trans_b, bias, activation, a
+         _ctx.launch(colsum_kernel, dim=bias_grad.shape[0], inputs=[source, bias_grad], device=device, record_tape=False)
+ 
+ 
+-_relu_mask_cache: list = []
+-
+-
+-def _relu_mask_kernels():
+-    """Kernels packing ``out > 0`` into a ReLU bitmask and applying a bitmask to a GEMM result (built-in path)."""
+-    if _relu_mask_cache:
+-        return _relu_mask_cache[0]
+-    import warp as wp  # noqa: PLC0415
+-
+-    @wp.kernel(enable_backward=False, module="unique")
+-    def pack(out: wp.array2d[Any], mask: wp.array2d[wp.uint8]):
+-        i, byte = wp.tid()
+-        bits = int(0)
+-        for k in range(8):
+-            j = byte * 8 + k
+-            if j < out.shape[1]:
+-                if out[i, j] > out.dtype(0.0):
+-                    bits = bits | (1 << k)
+-        mask[i, byte] = wp.uint8(bits)
+-
+-    @wp.kernel(enable_backward=False, module="unique")
+-    def apply(out: wp.array2d[Any], mask: wp.array2d[wp.uint8]):
+-        i, j = wp.tid()
+-        if (int(mask[i, j // 8]) >> (j % 8)) & 1 == 0:
+-            out[i, j] = out.dtype(0.0)
+-
+-    _relu_mask_cache.append((pack, apply))
+-    return pack, apply
+-
+-
+-def gemm_relu_mask_shape(rows: int, cols: int) -> tuple[int, int]:
+-    """Shape of the ``uint8`` ReLU bitmask (``aux`` / ``grad_aux`` of :func:`gemm` with ``activation="relu"``) for an
+-    output of ``rows x cols``: one bit per element, rows padded to a multiple of 128 bits (cuBLASLt's layout)."""
+-    return (int(rows), (int(cols) + 127) // 128 * 16)
+-
+-
+ _colsum_kernel = None
+ 
+ 
+diff --git a/warp/native/builtin.h b/warp/native/builtin.h
+index 88fe8cb1c..c9f8eb911 100644
+--- a/warp/native/builtin.h
++++ b/warp/native/builtin.h
+@@ -2949,7 +2949,6 @@ inline CUDA_CALLABLE void expect_near(const vec3& actual, const vec3& expected,
+ #include "tile_cholesky.h"
+ #include "tile_lu.h"
+ #include "tile_reduce.h"
+-#include "warp_shuffle.h"
+ #include "tile_scan.h"
+ #include "tile_radix_sort.h"
+ // clang-format on
+diff --git a/warp/native/warp_shuffle.h b/warp/native/warp_shuffle.h
+deleted file mode 100644
+index 8ee68c56a..000000000
+--- a/warp/native/warp_shuffle.h
++++ /dev/null
+@@ -1,72 +0,0 @@
+-// SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+-// SPDX-License-Identifier: Apache-2.0
+-
+-#pragma once
+-
+-// Warp-level reductions (wp.warp_sum, wp.warp_max): butterfly reductions with __shfl_xor_sync over the 32 lanes
+-// of a warp, every lane receives the result. On the CPU each thread is its own warp.
+-
+-namespace wp {
+-
+-#if defined(__CUDA_ARCH__)
+-#define WP_WARP_FULL_MASK 0xffffffffu
+-
+-// segments of `width` lanes (a power of two <= 32): xor masks below `width` stay inside a segment
+-template <typename T> inline CUDA_CALLABLE_DEVICE T warp_butterfly_sum(T x, int width)
+-{
+-    for (int m = width >> 1; m > 0; m >>= 1)
+-        x += __shfl_xor_sync(WP_WARP_FULL_MASK, x, m);
+-    return x;
+-}
+-
+-template <typename T> inline CUDA_CALLABLE_DEVICE T warp_butterfly_max(T x, int width)
+-{
+-    for (int m = width >> 1; m > 0; m >>= 1) {
+-        T y = __shfl_xor_sync(WP_WARP_FULL_MASK, x, m);
+-        x = y > x ? y : x;
+-    }
+-    return x;
+-}
+-#endif
+-
+-template <typename T> inline CUDA_CALLABLE T warp_sum(T x, int width)
+-{
+-#if defined(__CUDA_ARCH__)
+-    return warp_butterfly_sum(x, width);
+-#else
+-    return x;
+-#endif
+-}
+-
+-template <typename T> inline CUDA_CALLABLE T warp_max(T x, int width)
+-{
+-#if defined(__CUDA_ARCH__)
+-    return warp_butterfly_max(x, width);
+-#else
+-    return x;
+-#endif
+-}
+-
+-// 16-bit floats are reduced in float32
+-inline CUDA_CALLABLE half warp_sum(half x, int width) { return half(warp_sum(float(x), width)); }
+-inline CUDA_CALLABLE half warp_max(half x, int width) { return half(warp_max(float(x), width)); }
+-#ifndef WP_NO_BFLOAT16
+-inline CUDA_CALLABLE bfloat16 warp_sum(bfloat16 x, int width) { return bfloat16(warp_sum(float(x), width)); }
+-inline CUDA_CALLABLE bfloat16 warp_max(bfloat16 x, int width) { return bfloat16(warp_max(float(x), width)); }
+-#endif
+-
+-// every lane's output depends on every lane's input: the adjoint of the sum is the sum of the output adjoints
+-template <typename T> inline CUDA_CALLABLE void adj_warp_sum(T x, int width, T& adj_x, int& adj_width, T adj_ret)
+-{
+-    adj_x += warp_sum(adj_ret, width);
+-}
+-
+-// the summed output adjoints flow to the lane(s) holding the maximum
+-template <typename T> inline CUDA_CALLABLE void adj_warp_max(T x, int width, T ret, T& adj_x, int& adj_width, T adj_ret)
+-{
+-    T s = warp_sum(adj_ret, width);
+-    if (x == ret)
+-        adj_x += s;
+-}
+-
+-}  // namespace wp
+diff --git a/warp/tests/test_gemm.py b/warp/tests/test_gemm.py
+index 7dbc0adc1..47bfb2648 100644
+--- a/warp/tests/test_gemm.py
++++ b/warp/tests/test_gemm.py
+@@ -195,9 +195,7 @@ def test_gemm_argument_checks(test, device):
+     b = wp.zeros((3, 2), dtype=float, device=device)
+     with test.assertRaisesRegex(TypeError, "dtype"):
+         wp.gemm(a, b, wp.zeros((4, 2), dtype=wp.float64, device=device))
+-    with test.assertRaisesRegex(ValueError, "aux requires activation='relu' or 'gelu'"):
+-        wp.gemm(a, b, aux=wp.zeros((4, 2), dtype=float, device=device))
+-    with test.assertRaisesRegex(TypeError, "expected .*uint8"):
++    with test.assertRaisesRegex(ValueError, "aux requires activation='gelu'"):
+         wp.gemm(a, b, activation="relu", aux=wp.zeros((4, 2), dtype=float, device=device))
+     with test.assertRaisesRegex(ValueError, "shape"):
+         wp.gemm(a, a)
+@@ -256,75 +254,6 @@ def _with_builtin_kernel(fn):
+     return wrapped
+ 
+ 
+-def _unpack_mask(mask, cols):
+-    bits = np.unpackbits(mask, axis=1, bitorder="little")
+-    return bits[:, :cols].astype(bool)
+-
+-
+-def test_gemm_relu_mask(test, device):
+-    rng = np.random.default_rng(7)
+-    for M, N, K in [(64, 48, 32), (33, 130, 20), (16, 64, 64)]:
+-        x = rng.standard_normal((M, K)).astype(np.float32)
+-        w = rng.standard_normal((K, N)).astype(np.float32)
+-        bias = rng.standard_normal(N).astype(np.float32)
+-        pre = x @ w + bias
+-        mask = wp.zeros(wp.gemm_relu_mask_shape(M, N), dtype=wp.uint8, device=device)
+-        y = wp.gemm(
+-            wp.array(x, device=device),
+-            wp.array(w, device=device),
+-            bias=wp.array(bias, device=device),
+-            activation="relu",
+-            aux=mask,
+-        )
+-        assert_np_equal(y.numpy(), np.maximum(pre, 0.0), tol=1e-4)
+-        bits = _unpack_mask(mask.numpy(), N)
+-        sure = np.abs(pre) > 1e-3  # elements far from zero have a definite sign
+-        test.assertTrue(np.array_equal(bits[sure], (pre > 0)[sure]))
+-        # backward: dx = (dy @ w2^T) * relu'(pre), bias_grad = column sums of dx
+-        P = 24
+-        w2 = rng.standard_normal((N, P)).astype(np.float32)
+-        dy = rng.standard_normal((M, P)).astype(np.float32)
+-        db = wp.zeros(N, dtype=float, device=device)
+-        dx = wp.gemm(
+-            wp.array(dy, device=device),
+-            wp.array(w2, device=device),
+-            trans_b=True,
+-            activation="relu",
+-            grad_aux=mask,
+-            bias_grad=db,
+-        )
+-        ref = (dy @ w2.T) * bits
+-        assert_np_equal(dx.numpy(), ref, tol=1e-4)
+-        assert_np_equal(db.numpy(), ref.sum(0), tol=1e-3)
+-
+-
+-def test_gemm_relu_mask_mixed(test, device):
+-    # bfloat16 operands, output, bias and bias gradient
+-    rng = np.random.default_rng(8)
+-    M, N, K = 64, 128, 32
+-    x = rng.standard_normal((M, K)).astype(np.float32)
+-    w = rng.standard_normal((K, N)).astype(np.float32)
+-    bias = rng.standard_normal(N).astype(np.float32)
+-    xb = wp.array(x, dtype=wp.bfloat16, device=device)
+-    wb = wp.array(w, dtype=wp.bfloat16, device=device)
+-    xf, wf = xb.numpy().astype(np.float32), wb.numpy().astype(np.float32)
+-    mask = wp.zeros(wp.gemm_relu_mask_shape(M, N), dtype=wp.uint8, device=device)
+-    y = wp.empty((M, N), dtype=wp.bfloat16, device=device)
+-    bias16 = wp.array(bias, dtype=wp.bfloat16, device=device)
+-    wp.gemm(xb, wb, y, bias=bias16, activation="relu", aux=mask)
+-    pre = xf @ wf + bias16.numpy().astype(np.float32)
+-    np.testing.assert_allclose(y.numpy().astype(np.float32), np.maximum(pre, 0.0), rtol=2e-2, atol=5e-2)
+-    db = wp.zeros(N, dtype=wp.bfloat16, device=device)
+-    dy = wp.array(rng.standard_normal((M, 16)).astype(np.float32), dtype=wp.bfloat16, device=device)
+-    w2 = wp.array(rng.standard_normal((N, 16)).astype(np.float32), dtype=wp.bfloat16, device=device)
+-    dx = wp.empty((M, N), dtype=wp.bfloat16, device=device)
+-    wp.gemm(dy, w2, dx, trans_b=True, activation="relu", grad_aux=mask, bias_grad=db)
+-    bits = _unpack_mask(mask.numpy(), N)
+-    ref = (dy.numpy().astype(np.float32) @ w2.numpy().astype(np.float32).T) * bits
+-    np.testing.assert_allclose(dx.numpy().astype(np.float32), ref, rtol=2e-2, atol=5e-2)
+-    np.testing.assert_allclose(db.numpy().astype(np.float32), ref.sum(0), rtol=3e-2, atol=0.5)
+-
+-
+ class TestGemm(unittest.TestCase):
+     pass
+ 
+@@ -342,8 +271,6 @@ _tests = [
+     ("test_gemm_record_tape_false", test_gemm_record_tape_false),
+     ("test_gemm_float64_batched", test_gemm_float64_batched),
+     ("test_gemm_mixed_precision", test_gemm_mixed_precision),
+-    ("test_gemm_relu_mask", test_gemm_relu_mask),
+-    ("test_gemm_relu_mask_mixed", test_gemm_relu_mask_mixed),
+ ]
+ for _name, _fn in _tests:
+     add_function_test(TestGemm, _name, _fn, devices=devices, check_output=False)
+diff --git a/warp/tests/test_warp_reduce.py b/warp/tests/test_warp_reduce.py
+deleted file mode 100644
+index 80341ef18..000000000
+--- a/warp/tests/test_warp_reduce.py
++++ /dev/null
+@@ -1,181 +0,0 @@
+-# SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+-# SPDX-License-Identifier: Apache-2.0
+-
+-"""Tests for the warp-level reductions :func:`warp.warp_sum` and :func:`warp.warp_max`."""
+-
+-import unittest
+-from typing import Any
+-
+-import numpy as np
+-
+-import warp as wp
+-from warp.tests.unittest_utils import *
+-
+-
+-@wp.kernel
+-def warp_reduce_kernel(x: wp.array[Any], s: wp.array[Any], m: wp.array[Any]):
+-    i = wp.tid()
+-    s[i] = wp.warp_sum(x[i])
+-    m[i] = wp.warp_max(x[i])
+-
+-
+-def _expected(x, device, op):
+-    if not wp.get_device(device).is_cuda:
+-        return x  # every CPU thread is its own warp
+-    g = x.reshape(-1, 32)
+-    r = op(g.astype(np.float64), axis=1)
+-    return np.repeat(r, 32)
+-
+-
+-def test_warp_reduce_types(test, device):
+-    rng = np.random.default_rng(0)
+-    n = 32 * 37
+-    for dtype, np_dtype, tol in [
+-        (wp.float32, np.float32, 1e-5),
+-        (wp.float64, np.float64, 1e-12),
+-        (wp.float16, np.float16, 2e-2),
+-        (wp.int32, np.int32, 0),
+-        (wp.int64, np.int64, 0),
+-        (wp.uint32, np.uint32, 0),
+-        (wp.int8, np.int8, 0),
+-    ]:
+-        if np.issubdtype(np_dtype, np.integer):
+-            hi = 3 if np_dtype == np.int8 else 1000
+-            x = rng.integers(0, hi, n).astype(np_dtype)
+-        else:
+-            x = rng.standard_normal(n).astype(np_dtype)
+-        xa = wp.array(x, dtype=dtype, device=device)
+-        s = wp.zeros(n, dtype=dtype, device=device)
+-        m = wp.zeros(n, dtype=dtype, device=device)
+-        for block_dim in (32, 128, 256):
+-            wp.launch(warp_reduce_kernel, dim=n, inputs=[xa], outputs=[s, m], block_dim=block_dim, device=device)
+-            np.testing.assert_allclose(
+-                s.numpy().astype(np.float64), _expected(x, device, np.sum), rtol=tol, atol=tol * 32
+-            )
+-            np.testing.assert_allclose(m.numpy().astype(np.float64), _expected(x, device, np.max), rtol=0, atol=0)
+-
+-
+-def test_warp_reduce_bfloat16(test, device):
+-    x = np.linspace(-2.0, 2.0, 64).astype(np.float32)
+-    xa = wp.array(x, dtype=wp.bfloat16, device=device)
+-    s = wp.zeros(64, dtype=wp.bfloat16, device=device)
+-    m = wp.zeros(64, dtype=wp.bfloat16, device=device)
+-    wp.launch(warp_reduce_kernel, dim=64, inputs=[xa], outputs=[s, m], device=device)
+-    xb = xa.numpy().astype(np.float32)
+-    np.testing.assert_allclose(s.numpy().astype(np.float32), _expected(xb, device, np.sum), atol=0.05)
+-    np.testing.assert_allclose(m.numpy().astype(np.float32), _expected(xb, device, np.max), atol=1e-6)
+-
+-
+-@wp.kernel(module="unique")
+-def warp_rows_kernel(a: wp.array2d[float], out: wp.array[float]):
+-    # one warp per row, columns strided over the lanes (own module: compiled without the bfloat16 type)
+-    tid = wp.tid()
+-    row = tid // 32
+-    lane = tid % 32
+-    s = float(0.0)
+-    for j in range(lane, a.shape[1], 32):
+-        s += a[row, j] * a[row, j]
+-    s = wp.warp_sum(s)
+-    if lane == 0:
+-        out[row] = s
+-
+-
+-def test_warp_reduce_rows(test, device):
+-    if not wp.get_device(device).is_cuda:
+-        return
+-    rng = np.random.default_rng(1)
+-    a = rng.standard_normal((50, 70)).astype(np.float32)
+-    out = wp.zeros(50, dtype=float, device=device)
+-    wp.launch(
+-        warp_rows_kernel, dim=50 * 32, inputs=[wp.array(a, device=device)], outputs=[out], block_dim=128, device=device
+-    )
+-    np.testing.assert_allclose(out.numpy(), (a * a).sum(1), rtol=1e-5)
+-
+-
+-@wp.kernel(module="unique")
+-def warp_segment_kernel(x: wp.array[float], s16: wp.array[float], m8: wp.array[float], s1: wp.array[float]):
+-    i = wp.tid()
+-    s16[i] = wp.warp_sum(x[i], 16)
+-    m8[i] = wp.warp_max(x[i], width=8)
+-    s1[i] = wp.warp_sum(x[i], 1)
+-
+-
+-def test_warp_reduce_width(test, device):
+-    rng = np.random.default_rng(3)
+-    n = 32 * 5
+-    x = rng.standard_normal(n).astype(np.float32)
+-    s16, m8, s1 = (wp.zeros(n, dtype=float, device=device) for _ in range(3))
+-    wp.launch(
+-        warp_segment_kernel,
+-        dim=n,
+-        inputs=[wp.array(x, device=device)],
+-        outputs=[s16, m8, s1],
+-        block_dim=64,
+-        device=device,
+-    )
+-    if wp.get_device(device).is_cuda:
+-        e16 = np.repeat(x.reshape(-1, 16).sum(1), 16)
+-        e8 = np.repeat(x.reshape(-1, 8).max(1), 8)
+-    else:
+-        e16, e8 = x, x
+-    np.testing.assert_allclose(s16.numpy(), e16, rtol=1e-5, atol=1e-5)
+-    np.testing.assert_allclose(m8.numpy(), e8, rtol=0, atol=0)
+-    np.testing.assert_allclose(s1.numpy(), x, rtol=0, atol=0)
+-
+-
+-def test_warp_reduce_width_check(test, device):
+-    with test.assertRaisesRegex(ValueError, "power of two"):
+-
+-        @wp.kernel(module="unique")
+-        def bad(x: wp.array[float]):
+-            i = wp.tid()
+-            x[i] = wp.warp_sum(x[i], 12)
+-
+-        wp.launch(bad, dim=32, inputs=[wp.zeros(32, dtype=float, device=device)], device=device)
+-
+-
+-@wp.kernel
+-def warp_grad_kernel(x: wp.array[float], w: wp.array[float], loss: wp.array[float]):
+-    i = wp.tid()
+-    s = wp.warp_sum(x[i])
+-    m = wp.warp_max(x[i])
+-    wp.atomic_add(loss, 0, w[i] * s + 2.0 * w[i] * m)
+-
+-
+-def test_warp_reduce_grad(test, device):
+-    rng = np.random.default_rng(2)
+-    n = 64
+-    x0 = rng.standard_normal(n).astype(np.float32)
+-    w0 = rng.standard_normal(n).astype(np.float32)
+-    x = wp.array(x0, dtype=float, device=device, requires_grad=True)
+-    w = wp.array(w0, dtype=float, device=device)
+-    loss = wp.zeros(1, dtype=float, device=device, requires_grad=True)
+-    tape = wp.Tape()
+-    with tape:
+-        wp.launch(warp_grad_kernel, dim=n, inputs=[x, w], outputs=[loss], block_dim=64, device=device)
+-    tape.backward(loss)
+-    if wp.get_device(device).is_cuda:
+-        g = x0.reshape(-1, 32)
+-        wg = w0.reshape(-1, 32)
+-        expected = np.repeat(wg.sum(1), 32) + 2.0 * (g == g.max(1, keepdims=True)).ravel() * np.repeat(wg.sum(1), 32)
+-    else:
+-        expected = w0 + 2.0 * w0
+-    np.testing.assert_allclose(x.grad.numpy(), expected, rtol=1e-5, atol=1e-5)
+-
+-
+-class TestWarpReduce(unittest.TestCase):
+-    pass
+-
+-
+-devices = get_test_devices(mode="basic")
+-
+-add_function_test(TestWarpReduce, "test_warp_reduce_types", test_warp_reduce_types, devices=devices)
+-add_function_test(TestWarpReduce, "test_warp_reduce_bfloat16", test_warp_reduce_bfloat16, devices=devices)
+-add_function_test(TestWarpReduce, "test_warp_reduce_rows", test_warp_reduce_rows, devices=devices)
+-add_function_test(TestWarpReduce, "test_warp_reduce_grad", test_warp_reduce_grad, devices=devices)
+-add_function_test(TestWarpReduce, "test_warp_reduce_width", test_warp_reduce_width, devices=devices)
+-add_function_test(TestWarpReduce, "test_warp_reduce_width_check", test_warp_reduce_width_check, devices=devices)
+-
+-
+-if __name__ == "__main__":
+-    unittest.main(verbosity=2)
+diff --git a/warp/tests/unittest_suites.py b/warp/tests/unittest_suites.py
+index 23e99d37a..ee0971d01 100644
+--- a/warp/tests/unittest_suites.py
++++ b/warp/tests/unittest_suites.py
+@@ -284,7 +284,6 @@ def default_suite(test_loader: unittest.TestLoader = unittest.defaultTestLoader)
+     from warp.tests.test_vec_scalar_ops import TestVecScalarOps
+     from warp.tests.test_verify_fp import TestVerifyFP
+     from warp.tests.test_version import TestVersion
+-    from warp.tests.test_warp_reduce import TestWarpReduce
+     from warp.tests.tile.test_tile import TestTile
+     from warp.tests.tile.test_tile_atomic_bitwise import TestTileAtomicBitwise
+     from warp.tests.tile.test_tile_block_dim_mismatch import TestTileBlockDimMismatch
+@@ -543,7 +542,6 @@ def default_suite(test_loader: unittest.TestLoader = unittest.defaultTestLoader)
+         TestVolume,
+         TestVolumeValidation,
+         TestVolumeWrite,
+-        TestWarpReduce,
+     ]
+ 
+     return _create_suite_from_test_classes(test_loader, test_classes)
+-- 
+2.34.1
+

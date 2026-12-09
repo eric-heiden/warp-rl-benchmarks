@@ -1,0 +1,66 @@
+From a5fb882a3fde7be957f9b50aa8f97be32ad5ea73 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Tue, 17 Nov 2026 12:03:33 -0800
+Subject: [PATCH 23/23] Launch PDL kernels with PDL only on sm_90 and newer
+
+Below compute capability 9.0 the griddepcontrol.wait prologue
+compiles to nothing, but launches still set the programmatic stream
+serialization attribute. On an RTX 4090 (sm_89) that made each
+captured launch about 5x slower (7.4 vs 1.5 us) and a Cartpole PPO
+iteration 1.8x slower, with unchanged results. The PDL test now runs
+on every CUDA device.
+
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ warp/_src/context.py        | 5 +++--
+ warp/config.py              | 3 ++-
+ warp/tests/cuda/test_pdl.py | 3 ++-
+ 3 files changed, 7 insertions(+), 4 deletions(-)
+
+diff --git a/warp/_src/context.py b/warp/_src/context.py
+index f07d42320..4c963b168 100644
+--- a/warp/_src/context.py
++++ b/warp/_src/context.py
+@@ -4045,8 +4045,9 @@ class ModuleExec:
+             else:
+                 backward_kernel = None
+ 
+-            # kernels of modules compiled with a PDL prologue are launched with programmatic dependent launch
+-            if self.meta.get("enable_pdl"):
++            # kernels of modules compiled with a PDL prologue are launched with programmatic dependent launch, on
++            # devices that support it: below sm_90 the prologue is empty, and the launch attribute only slows launches
++            if self.meta.get("enable_pdl") and self.device.arch >= 90:
+                 runtime.core.wp_cuda_set_kernel_pdl(forward_kernel, 1)
+                 if backward_kernel:
+                     runtime.core.wp_cuda_set_kernel_pdl(backward_kernel, 1)
+diff --git a/warp/config.py b/warp/config.py
+index 20bc15a69..f22928bad 100644
+--- a/warp/config.py
++++ b/warp/config.py
+@@ -272,7 +272,8 @@ Each kernel begins with ``griddepcontrol.wait``, which waits for the preceding k
+ captured graph) to complete before executing, so results are unchanged. Launches set the programmatic stream
+ serialization attribute, which lets the GPU overlap a kernel's launch processing with the tail of its predecessor.
+ This reduces the per-kernel cost of graphs made of many small, dependent kernels (for example a MuJoCo Warp step).
+-Requires compute capability 9.0+ (the prologue is a no-op elsewhere). The ``"enable_pdl"`` module option overrides it.
++Takes effect on devices of compute capability 9.0+; elsewhere kernels launch as usual, since the attribute alone
++made each captured launch about 5x slower on an sm_89 GPU. The ``"enable_pdl"`` module option overrides it.
+ """
+ 
+ enable_mathdx_gemm: bool = True
+diff --git a/warp/tests/cuda/test_pdl.py b/warp/tests/cuda/test_pdl.py
+index 38171da1e..c243c93c6 100644
+--- a/warp/tests/cuda/test_pdl.py
++++ b/warp/tests/cuda/test_pdl.py
+@@ -43,7 +43,8 @@ def test_pdl_chain_matches(test, device):
+     np.testing.assert_array_equal(results[0], results[1])
+ 
+ 
+-devices = [d for d in get_selected_cuda_test_devices(mode="basic") if wp.get_device(d).arch >= 90]
++# PDL launches only on sm_90+; elsewhere the option must leave results unchanged too
++devices = get_selected_cuda_test_devices(mode="basic")
+ 
+ 
+ class TestPDL(unittest.TestCase):
+-- 
+2.30.0.windows.2
+

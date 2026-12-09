@@ -1,0 +1,174 @@
+From 295b9f4d11e84f3f75580396c04ec9bfa7792925 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eric-heiden@outlook.com>
+Date: Tue, 10 Nov 2026 18:15:11 +0000
+Subject: [PATCH 07/18] Make wp.gemm differentiable through wp.Tape
+
+Record the adjoint GEMMs (and the bias column sums) of epilogue-free GEMMs on the
+active tape, so that layers built on wp.gemm can be trained with Warp's autodiff.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Signed-off-by: Eric Heiden <eric-heiden@outlook.com>
+---
+ changelog/+cublaslt-gemm.added.md |  2 +-
+ warp/_src/gemm.py                 | 75 ++++++++++++++++++++++++++++++-
+ warp/tests/cuda/test_gemm.py      | 25 +++++++++++
+ 3 files changed, 100 insertions(+), 2 deletions(-)
+
+diff --git a/changelog/+cublaslt-gemm.added.md b/changelog/+cublaslt-gemm.added.md
+index 5975a1787..1806e8b3e 100644
+--- a/changelog/+cublaslt-gemm.added.md
++++ b/changelog/+cublaslt-gemm.added.md
+@@ -1 +1 @@
+-Add `wp.gemm()`, a CUDA-graph-capturable GEMM backed by a runtime-loaded cuBLASLt (no link-time dependency) with per-shape plan caching, autotuning, pointer-alignment-aware algorithm selection, and fused bias/ReLU/GELU epilogues including backward (dGELU and bias-gradient) epilogues.
++Add `wp.gemm()`, a CUDA-graph-capturable GEMM backed by a runtime-loaded cuBLASLt (no link-time dependency) with per-shape plan caching, autotuning, pointer-alignment-aware algorithm selection, and fused bias/ReLU/GELU epilogues including backward (dGELU and bias-gradient) epilogues. Calls without an activation epilogue are differentiable through `wp.Tape` (the adjoint GEMMs and bias reduction are recorded on the tape).
+diff --git a/warp/_src/gemm.py b/warp/_src/gemm.py
+index a079faacd..88a4a0bbd 100644
+--- a/warp/_src/gemm.py
++++ b/warp/_src/gemm.py
+@@ -16,6 +16,7 @@ import ctypes
+ import glob
+ import os
+ import sys
++from typing import Any
+ 
+ import warp._src.context as _ctx
+ import warp._src.types as _types
+@@ -210,6 +211,10 @@ def gemm(
+             the fastest is kept. Use 0 or 1 to disable.
+         stream: CUDA stream to launch on, defaults to the current stream of the device.
+ 
++    When a :class:`warp.Tape` is recording and ``a``, ``b`` or ``bias`` require gradients, the adjoint GEMMs (and
++    the bias column sums) are recorded on the tape, so ``tape.backward()`` accumulates into their ``grad`` arrays.
++    This requires ``beta=0`` and no fused activation or backward epilogue.
++
+     Returns:
+         The output array.
+     """
+@@ -223,7 +228,10 @@ def gemm(
+     if K != K2 or batch != batch_b:
+         raise ValueError(f"gemm() shape mismatch: op(a) is ({M},{K}), op(b) is ({K2},{N})")
+     if out is None:
+-        out = _ctx.empty(((batch, M, N) if a.ndim == 3 else (M, N)), dtype=a.dtype, device=a.device)
++        recording = _ctx.runtime.tape is not None and any(x is not None and x.requires_grad for x in (a, b, bias))
++        out = _ctx.empty(
++            ((batch, M, N) if a.ndim == 3 else (M, N)), dtype=a.dtype, device=a.device, requires_grad=recording
++        )
+     M_c, N_c, ldc, batch_c, sc = _mat_info(out, False)
+     if (M_c, N_c, batch_c) != (M, N, batch):
+         raise ValueError(
+@@ -338,4 +346,69 @@ def gemm(
+     )
+     if not ok:
+         raise RuntimeError(f"gemm() launch failed: {_ctx.runtime.core.wp_get_error_string().decode()}")
++
++    tape = _ctx.runtime.tape
++    if tape is not None and any(x is not None and x.requires_grad for x in (a, b, bias)):
++        if activation is not None or aux is not None or grad_aux is not None or bias_grad is not None or beta != 0.0:
++            raise RuntimeError(
++                "gemm() can only be recorded on a wp.Tape without fused activations or backward epilogues and with beta=0"
++            )
++        _record_backward(tape, a, b, out, bias, alpha, trans_a, trans_b, tf32, stream)
+     return out
++
++
++_colsum_kernel = None
++
++
++def _colsum(dout, grad):
++    """grad[j] += sum over all rows (and batches) of dout[..., j]."""
++    global _colsum_kernel
++    import warp as wp  # noqa: PLC0415
++
++    if _colsum_kernel is None:
++        rows_per_thread = 64
++
++        @wp.kernel(enable_backward=False, module="unique")
++        def colsum(d: wp.array2d[Any], g: wp.array1d[Any]):
++            r, j = wp.tid()
++            s = d.dtype(0.0)
++            r0 = r * rows_per_thread
++            for k in range(rows_per_thread):
++                i = r0 + k
++                if i < d.shape[0]:
++                    s += d[i, j]
++            wp.atomic_add(g, j, s)
++
++        _colsum_kernel = (colsum, rows_per_thread)
++    kernel, rows_per_thread = _colsum_kernel
++    d2 = dout if dout.ndim == 2 else dout.reshape((-1, dout.shape[-1]))
++    nrb = (d2.shape[0] + rows_per_thread - 1) // rows_per_thread
++    wp.launch(kernel, dim=(nrb, d2.shape[1]), inputs=[d2, grad.flatten()], device=d2.device)
++
++
++def _record_backward(tape, a, b, out, bias, alpha, trans_a, trans_b, tf32, stream):
++    """Record the adjoint of ``out = alpha * op(a) @ op(b) + bias`` on ``tape``.
++
++    With ``G = d(loss)/d(out)``: ``d op(a) = alpha * G @ op(b)^T``, ``d op(b) = alpha * op(a)^T @ G`` and
++    ``d bias = column sums of G``; gradients are accumulated into the ``grad`` arrays.
++    """
++
++    def backward():
++        g = out.grad
++        if g is None:
++            return
++        kw = {"tf32": tf32, "stream": stream, "alpha": alpha, "beta": 1.0}
++        if a.requires_grad and a.grad is not None:
++            if not trans_a:
++                gemm(g, b, a.grad, trans_b=not trans_b, **kw)  # (M,N) @ op(b)^T
++            else:
++                gemm(b, g, a.grad, trans_a=trans_b, trans_b=True, **kw)  # a.grad (K,M) += op(b) @ G^T
++        if b.requires_grad and b.grad is not None:
++            if not trans_b:
++                gemm(a, g, b.grad, trans_a=not trans_a, **kw)  # (K,N) = op(a)^T @ G
++            else:
++                gemm(g, a, b.grad, trans_a=True, trans_b=trans_a, **kw)  # b.grad (N,K) += G^T @ op(a)
++        if bias is not None and bias.requires_grad and bias.grad is not None:
++            _colsum(g, bias.grad)
++
++    tape.record_func(backward, [x for x in (a, b, out, bias) if x is not None and x.requires_grad])
+diff --git a/warp/tests/cuda/test_gemm.py b/warp/tests/cuda/test_gemm.py
+index 33b563e02..5638ee16b 100644
+--- a/warp/tests/cuda/test_gemm.py
++++ b/warp/tests/cuda/test_gemm.py
+@@ -123,6 +123,30 @@ def test_gemm_graph_capture(test, device):
+     assert_np_equal(out.numpy(), 3.0 * (a @ b), tol=1e-3)
+ 
+ 
++def test_gemm_tape_backward(test, device):
++    rng = np.random.default_rng(5)
++    M, N, K = 33, 20, 17
++    for ta, tb in [(False, False), (True, False), (False, True), (True, True)]:
++        an = rng.standard_normal((K, M) if ta else (M, K)).astype(np.float32)
++        bn = rng.standard_normal((N, K) if tb else (K, N)).astype(np.float32)
++        biasn = rng.standard_normal(N).astype(np.float32)
++        gn = rng.standard_normal((M, N)).astype(np.float32)
++        a = wp.array(an, device=device, requires_grad=True)
++        b = wp.array(bn, device=device, requires_grad=True)
++        bias = wp.array(biasn, device=device, requires_grad=True)
++        tape = wp.Tape()
++        with tape:
++            out = wp.gemm(a, b, bias=bias, trans_a=ta, trans_b=tb, alpha=0.5)
++        out.grad = wp.array(gn, device=device)
++        tape.backward()
++        opa, opb = (an.T if ta else an), (bn.T if tb else bn)
++        assert_np_equal(out.numpy(), 0.5 * opa @ opb + biasn, tol=1e-4)
++        ga, gb = 0.5 * gn @ opb.T, 0.5 * opa.T @ gn
++        assert_np_equal(a.grad.numpy(), ga.T if ta else ga, tol=1e-4)
++        assert_np_equal(b.grad.numpy(), gb.T if tb else gb, tol=1e-4)
++        assert_np_equal(bias.grad.numpy(), gn.sum(axis=0), tol=1e-4)
++
++
+ devices = get_selected_cuda_test_devices(mode="basic") if _cublaslt_available() else []
+ 
+ 
+@@ -136,6 +160,7 @@ for _name, _fn in [
+     ("test_gemm_backward_epilogues", test_gemm_backward_epilogues),
+     ("test_gemm_batched_and_misaligned", test_gemm_batched_and_misaligned),
+     ("test_gemm_graph_capture", test_gemm_graph_capture),
++    ("test_gemm_tape_backward", test_gemm_tape_backward),
+ ]:
+     add_function_test(TestGemm, _name, _fn, devices=devices, check_output=False)
+ 
+-- 
+2.34.1
+

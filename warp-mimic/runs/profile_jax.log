@@ -1,0 +1,65 @@
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+Warp 1.19.0 initialized:
+   CUDA Toolkit 13.4, Driver 13.2
+   Devices:
+     "cpu"      : "x86_64"
+     "cuda:0"   : "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb" (24 GiB, sm_120, mempool enabled)
+   Kernel cache:
+     ~/.cache/warp/1.19.0
+Module mujoco.mjx.warp.ffi bc5cef1 load on device 'cuda:0' took 0.60 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.smooth 1490cf8 load on device 'cuda:0' took 4.22 ms  (cached)
+Module _nxn_broadphase__locals__kernel_46db41cf 46db41c load on device 'cuda:0' took 0.43 ms  (cached)
+Module _nxn_broadphase__locals__kernel_46db41cf bc37f1f load on device 'cuda:0' took 0.34 ms  (cached)
+Module _primitive_narrowphase__locals__primitive_narrowphase_252a5667 252a566 load on device 'cuda:0' took 0.65 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.constraint 9feb269 load on device 'cuda:0' took 0.41 ms  (cached)
+Module _friction_dof__locals__kernel_877808d3 877808d load on device 'cuda:0' took 0.40 ms  (cached)
+Module _limit_slide_hinge__locals__kernel_71ef3326 71ef332 load on device 'cuda:0' took 0.42 ms  (cached)
+Module _efc_contact_init__locals__kernel_31a89aa1 31a89aa load on device 'cuda:0' took 0.36 ms  (cached)
+Module _efc_contact_jac_sparse__locals__kernel_e30905e0 e30905e load on device 'cuda:0' took 0.36 ms  (cached)
+Module _efc_contact_update__locals__kernel_a67f25cf a67f25c load on device 'cuda:0' took 0.37 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.forward 56f57c3 load on device 'cuda:0' took 0.50 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.passive d02089b load on device 'cuda:0' took 0.54 ms  (cached)
+Module _qfrc_passive_kernel__locals__kernel_887f05a4 887f05a load on device 'cuda:0' took 0.36 ms  (cached)
+Module _qfrc_smooth__locals__kernel_5d93552d 5d93552 load on device 'cuda:0' took 0.36 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.support d4bd46c load on device 'cuda:0' took 0.35 ms  (cached)
+Module _tile_cholesky_factorize_solve_block__locals__kernel_afa2fe10 16bafba load on device 'cuda:0' took 22.45 ms  (cached)
+Module _solve_init_dof__locals__kernel_a80c928f a80c928 load on device 'cuda:0' took 0.37 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.solver 634c6e0 load on device 'cuda:0' took 0.46 ms  (cached)
+Module _solve_init_jaref_kernel__locals__kernel_afee9a05 afee9a0 load on device 'cuda:0' took 0.36 ms  (cached)
+Module mul_m_kernel__locals___mul_m_2eb0ef19 2eb0ef1 load on device 'cuda:0' took 0.45 ms  (cached)
+Module _update_constraint_efc__locals__kernel_01e3395a 01e3395 load on device 'cuda:0' took 0.37 ms  (cached)
+Module _update_constraint_init_qfrc_constraint_sparse__locals__kernel_00ec98ca 00ec98c load on device 'cuda:0' took 0.38 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_eeeb13da eeeb13d load on device 'cuda:0' took 0.34 ms  (cached)
+Module _update_gradient_grad__locals__kernel_9654ebd0 9654ebd load on device 'cuda:0' took 0.34 ms  (cached)
+Module _update_gradient_init_h_sparse__locals__kernel_f37eaf9c f37eaf9 load on device 'cuda:0' took 0.35 ms  (cached)
+Module _JTDACJ_sparse__locals__kernel_2cbabc03 2cbabc0 load on device 'cuda:0' took 0.38 ms  (cached)
+Module _update_gradient_cholesky_blocked__locals__kernel_13a143ef bb53d53 load on device 'cuda:0' took 55.43 ms  (cached)
+Module _linesearch_jv_fused_kernel__locals__kernel_0b69f52d 0b69f52 load on device 'cuda:0' took 0.49 ms  (cached)
+Module _linesearch_iterative_kernel__locals__kernel_129ed0d4 252ad98 load on device 'cuda:0' took 0.49 ms  (cached)
+Module _update_constraint_efc__locals__kernel_81674199 8167419 load on device 'cuda:0' took 0.38 ms  (cached)
+Module _update_gradient_zero_grad_dot__locals__kernel_ba7e8e2f ba7e8e2 load on device 'cuda:0' took 0.35 ms  (cached)
+Module _update_gradient_grad__locals__kernel_4f2bb7a9 4f2bb7a load on device 'cuda:0' took 0.33 ms  (cached)
+Module _update_gradient_h_incremental_sparse__locals__kernel_96d0ac2d 96d0ac2 load on device 'cuda:0' took 0.36 ms  (cached)
+Module _update_gradient_cholesky_blocked_skip_unchanged__locals__kernel_c48335e7 9a9fb7e load on device 'cuda:0' took 62.31 ms  (cached)
+Module _solve_done__locals__kernel_e0425382 e042538 load on device 'cuda:0' took 0.52 ms  (cached)
+Module mujoco.mjx.third_party.mujoco_warp._src.derivative c38e6c8 load on device 'cuda:0' took 0.75 ms  (cached)
+Module _next_time_builder__locals___next_time_1cb22d2e 1cb22d2 load on device 'cuda:0' took 0.45 ms  (cached)
+collection, 10 steps                 193.69 ms
+world model, 5 updates                58.53 ms
+policy update + critic fit           128.17 ms
+policy update (no critic)            108.38 ms
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+nefc overflow - please increase njmax beyond 256
+To disable the print warning: m.opt.warn_overflow &= ~mjw.OverflowType.NEFC (or = 0 for all)
+full iteration (10-iteration program)   216.62 ms -> 4.62 it/s
+{'collect x10': 193.69, 'wm': 58.53, 'policy+critic': 128.17, 'policy': 108.38, 'iteration': 216.62}

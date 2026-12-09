@@ -1,0 +1,68 @@
+[1/110] warp_flash.py --robot cartpole --batch 16 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.09290752410888672, 'error': None}
+[4/110] warp_nerd.py --model gpt --task infer --robot cartpole --batch 16 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.177576961517334, 'error': None}
+[6/110] warp_flash.py --robot cartpole --batch 1024 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.21328704833984374, 'error': None}
+[8/110] warp_nerd.py --model gpt --task infer --robot cartpole --batch 1024 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 2.326185607910156, 'error': None}
+[10/110] warp_flash.py --robot cartpole --batch 16384 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 3.1769439697265627, 'error': None}
+[13/110] warp_nerd.py --model gpt --task infer --robot cartpole --batch 16384 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 44.4055908203125, 'error': None}
+[15/110] warp_flash.py --robot cartpole --batch 131072 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 26.6004345703125, 'error': None}
+[17/110] warp_nerd.py --model gpt --task infer --robot cartpole --batch 131072 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 351.0544140625, 'error': None}
+[19/110] warp_flash.py --robot g1 --batch 16 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.1443231964111328, 'error': None}
+[22/110] warp_nerd.py --model gpt --task infer --robot g1 --batch 16 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.23760320663452147, 'error': None}
+[24/110] warp_flash.py --robot g1 --batch 1024 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.5111078262329102, 'error': None}
+[26/110] warp_nerd.py --model gpt --task infer --robot g1 --batch 1024 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 5.274392700195312, 'error': None}
+[28/110] warp_flash.py --robot g1 --batch 16384 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 8.476819458007812, 'error': None}
+[31/110] warp_nerd.py --model gpt --task infer --robot g1 --batch 16384 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 90.870830078125, 'error': None}
+[33/110] warp_flash.py --robot g1 --batch 131072 --precision fp16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 65.870751953125, 'error': None}
+[35/110] warp_nerd.py --model gpt --task infer --robot g1 --batch 131072 --precision fp16 --opt
+    {'framework': 'warp', 'mode': 'graph', 'ms': 724.526640625, 'error': None}
+[37/110] warp_nerd.py --model gpt --task train --precision fp32
+    {'framework': 'warp', 'mode': 'graph', 'ms': 15.428856201171875, 'error': None}
+[42/110] warp_nerd.py --model gpt --task train --precision bf16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 9.500144653320312, 'error': None}
+[47/110] warp_nerd.py --model mlp --task train --precision fp32
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.4190662384033203, 'error': None}
+[51/110] warp_nerd.py --model mlp --task train --precision bf16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.27847679138183595, 'error': None}
+[55/110] warp_nerd.py --model lstm --task train --precision fp32
+    {'framework': 'warp', 'mode': 'graph', 'ms': 1.6635462951660156, 'error': None}
+[59/110] warp_nerd.py --model lstm --task train --precision bf16
+    {'framework': 'warp', 'mode': 'graph', 'ms': 1.1274432373046874, 'error': None}
+[63/110] warp_nerd.py --opt --model gpt --task infer --precision fp32 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 4.389209594726562, 'error': None}
+[67/110] warp_nerd.py --opt --model gpt --task infer --precision fp32 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 39.48263671875, 'error': None}
+[71/110] warp_nerd.py --opt --model gpt --task infer --precision bf16 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 2.439832305908203, 'error': None}
+[75/110] warp_nerd.py --opt --model gpt --task infer --precision bf16 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 23.11001708984375, 'error': None}
+[79/110] warp_nerd.py --opt --model mlp --task infer --precision fp32 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.030721280574798584, 'error': None}
+[83/110] warp_nerd.py --opt --model mlp --task infer --precision fp32 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.10441408157348633, 'error': None}
+[87/110] warp_nerd.py --opt --model mlp --task infer --precision bf16 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.024571518898010253, 'error': None}
+[91/110] warp_nerd.py --opt --model mlp --task infer --precision bf16 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.0717139196395874, 'error': None}
+[95/110] warp_nerd.py --opt --model lstm --task infer --precision fp32 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.06313663959503174, 'error': None}
+[99/110] warp_nerd.py --opt --model lstm --task infer --precision fp32 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.39424766540527345, 'error': None}
+[103/110] warp_nerd.py --opt --model lstm --task infer --precision bf16 --batch 512
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.04511807918548584, 'error': None}
+[107/110] warp_nerd.py --opt --model lstm --task infer --precision bf16 --batch 4096
+    {'framework': 'warp', 'mode': 'graph', 'ms': 0.3024742317199707, 'error': None}

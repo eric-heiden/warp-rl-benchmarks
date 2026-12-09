@@ -1,0 +1,21 @@
+{
+ "breakdown": {
+  "FP32 / TF32": {
+   "GEMMs (cuBLASLt)": 10080.23782242991,
+   "GELU": 2386.5421214953267,
+   "Attention": 1490.3721962616823,
+   "LayerNorm + residual": 1467.801028037383,
+   "Adam + clipping": 936.6675327102803,
+   "Other": 52.59048598130841
+  },
+  "BF16 mixed": {
+   "GEMMs (cuBLASLt)": 5930.191439252337,
+   "LayerNorm + residual": 1561.7596074766354,
+   "Adam + clipping": 999.7252803738318,
+   "GELU": 1168.9945887850467,
+   "Attention": 944.6981214953271,
+   "Other": 54.35707476635514
+  }
+ },
+ "note": "Kernel time summed per category over one training step (forward, backward, clipping and Adam), from nsys with CUDA-graph node tracing. Attention is forward + backward of all six blocks; LayerNorm includes the fused residual adds, the position-embedding gradient and the head kernels are in Other."
+}

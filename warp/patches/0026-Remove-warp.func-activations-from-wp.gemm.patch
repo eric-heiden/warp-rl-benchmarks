@@ -1,0 +1,469 @@
+From 4eeddb15bcabe53f019c16ef48fe7163c1badae1 Mon Sep 17 00:00:00 2001
+From: Eric Heiden <eheiden@nvidia.com>
+Date: Thu, 19 Nov 2026 21:09:10 +0000
+Subject: [PATCH] Remove warp.func activations from wp.gemm
+
+The warp.func activation ran as a separate elementwise kernel after the
+GEMM, so it was no faster than calling wp.gemm and wp.launch: it cost an
+extra pass over the output (1.3-2.1x the GEMM time on small dense layers),
+while kernels that fuse the activation into the GEMM epilogue (CUTLASS,
+cuTile) were 1.3-1.6x faster. Keep activation= to "relu", which cuBLASLt
+fuses, until wp.gemm can fuse a warp.func into the GEMM itself.
+
+GEMMs with the fused ReLU can still be recorded on a wp.Tape; the gradient
+mask now runs on the GEMM's stream. The ASV benchmarks compare no
+activation with the fused ReLU.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ asv/benchmarks/gemm.py            |  17 +---
+ changelog/+cublaslt-gemm.added.md |   2 +-
+ warp/_src/gemm.py                 | 158 ++----------------------------
+ warp/tests/test_gemm.py           | 102 +------------------
+ 4 files changed, 17 insertions(+), 262 deletions(-)
+
+diff --git a/asv/benchmarks/gemm.py b/asv/benchmarks/gemm.py
+index f2869974a..a00213ccb 100644
+--- a/asv/benchmarks/gemm.py
++++ b/asv/benchmarks/gemm.py
+@@ -1,12 +1,10 @@
+ # SPDX-FileCopyrightText: Copyright (c) 2026 NVIDIA CORPORATION & AFFILIATES. All rights reserved.
+ # SPDX-License-Identifier: Apache-2.0
+ 
+-"""Benchmarks for :func:`warp.gemm` on dense-layer shapes and its activation epilogues.
++"""Benchmarks for :func:`warp.gemm` on dense-layer shapes, with and without its fused ReLU epilogue.
+ 
+ Each timed call replays a CUDA graph of ``LAUNCHES_PER_SAMPLE`` GEMMs and the timer reads the GPU timeline.
+-``activation`` compares no activation, cuBLASLt's fused ReLU and a :func:`warp.func` SiLU, which runs as a
+-generated Warp kernel after the GEMM. ``LayerTrainStep`` times a dense layer's forward and backward pass recorded
+-on a :class:`warp.Tape`.
++``GemmLayerTrainStep`` times a dense layer's forward and backward pass recorded on a :class:`warp.Tape`.
+ """
+ 
+ import numpy as np
+@@ -19,13 +17,8 @@ from .benchmarks_utils import LAUNCHES_PER_SAMPLE, CudaEventTimer, capture_launc
+ LAYER_SHAPES = ("4096x64x512", "4096x512x256", "4096x256x128")
+ 
+ 
+-@wp.func
+-def silu(x: float):
+-    return x / (1.0 + wp.exp(-x))
+-
+-
+ def _activation(name):
+-    return {"none": None, "relu": "relu", "silu": silu}[name]
++    return {"none": None, "relu": "relu"}[name]
+ 
+ 
+ def _layer(shape, dtype, device, requires_grad=False):
+@@ -41,7 +34,7 @@ def _layer(shape, dtype, device, requires_grad=False):
+ class GemmLayerForward:
+     """``y = activation(x @ w + b)`` for dense-layer shapes."""
+ 
+-    params = (LAYER_SHAPES, ("float32", "float16"), ("none", "relu", "silu"))
++    params = (LAYER_SHAPES, ("float32", "float16"), ("none", "relu"))
+     param_names = ("shape", "dtype", "activation")
+ 
+     timer = CudaEventTimer()
+@@ -72,7 +65,7 @@ class GemmLayerForward:
+ class GemmLayerTrainStep:
+     """Forward and backward pass of ``y = activation(x @ w + b)`` recorded on a tape (float32)."""
+ 
+-    params = (LAYER_SHAPES, ("none", "relu", "silu"))
++    params = (LAYER_SHAPES, ("none", "relu"))
+     param_names = ("shape", "activation")
+ 
+     timer = CudaEventTimer()
+diff --git a/changelog/+cublaslt-gemm.added.md b/changelog/+cublaslt-gemm.added.md
+index 7579ec63a..aa804aeee 100644
+--- a/changelog/+cublaslt-gemm.added.md
++++ b/changelog/+cublaslt-gemm.added.md
+@@ -1 +1 @@
+-Add `wp.gemm()`, a CUDA-graph-capturable GEMM backed by a runtime-loaded cuBLASLt (no link-time dependency) with per-shape plan caching, autotuning, pointer-alignment-aware algorithm selection, fused bias and ReLU epilogues, and a fused bias gradient for weight-gradient GEMMs. `activation` also takes a `wp.func` (`f(x)` or `f(x, i, j)`), applied by a Warp kernel generated for it right after the GEMM. Calls are differentiable through `wp.Tape`: the adjoint GEMMs and bias reduction are recorded on the tape, along with the ReLU mask or the `wp.func` activation kernel, whose adjoint Warp generates. `record_tape=False` skips the recording, for callers that record their own backward pass. CPU arrays, CUDA devices without cuBLASLt and API captures (`apic=True`) use a built-in Warp kernel (recorded in CPU graphs and saved graphs); `wp.is_cublaslt_available()` reports whether cuBLASLt can be loaded, and the `cublas-cu12`/`cublas-cu13` extras install it. When several cuBLASLt libraries are installed (pip wheels, CUDA toolkits, system libraries), the newest one that the CUDA driver and GPUs support is loaded; `WARP_CUBLASLT_PATH` selects one explicitly. float16 and bfloat16 operands can write float32 outputs (mixed precision).
++Add `wp.gemm()`, a CUDA-graph-capturable GEMM backed by a runtime-loaded cuBLASLt (no link-time dependency) with per-shape plan caching, autotuning, pointer-alignment-aware algorithm selection, fused bias and ReLU epilogues, and a fused bias gradient for weight-gradient GEMMs. Calls are differentiable through `wp.Tape`: the adjoint GEMMs and bias reduction are recorded on the tape, along with the gradient mask of the fused ReLU. `record_tape=False` skips the recording, for callers that record their own backward pass. CPU arrays, CUDA devices without cuBLASLt and API captures (`apic=True`) use a built-in Warp kernel (recorded in CPU graphs and saved graphs); `wp.is_cublaslt_available()` reports whether cuBLASLt can be loaded, and the `cublas-cu12`/`cublas-cu13` extras install it. When several cuBLASLt libraries are installed (pip wheels, CUDA toolkits, system libraries), the newest one that the CUDA driver and GPUs support is loaded; `WARP_CUBLASLT_PATH` selects one explicitly. float16 and bfloat16 operands can write float32 outputs (mixed precision).
+diff --git a/warp/_src/gemm.py b/warp/_src/gemm.py
+index 830cccab8..373045ae2 100644
+--- a/warp/_src/gemm.py
++++ b/warp/_src/gemm.py
+@@ -20,7 +20,6 @@ import ctypes
+ import glob
+ import os
+ import sys
+-from collections.abc import Callable
+ from typing import Any
+ 
+ import warp._src.context as _ctx
+@@ -430,7 +429,7 @@ def gemm(
+     trans_a: bool = False,
+     trans_b: bool = False,
+     bias=None,
+-    activation: str | Callable | None = None,
++    activation: str | None = None,
+     bias_grad=None,
+     tf32: bool = False,
+     autotune: int = 8,
+@@ -459,12 +458,7 @@ def gemm(
+         trans_a: Use the transpose of ``a``.
+         trans_b: Use the transpose of ``b``.
+         bias: Optional 1D array of length ``N`` added to each output row (fused epilogue).
+-        activation: Optional activation applied to ``alpha * op(a) @ op(b) + bias``: ``"relu"``, fused into the
+-            cuBLASLt epilogue, or a :func:`warp.func` applied elementwise by a Warp kernel generated for it and
+-            launched right after the GEMM. The function takes the value as its first argument and may take the row
+-            and column of the element as two more ``int`` arguments (``f(x)`` or ``f(x, i, j)``); values are
+-            ``float32`` (``float64`` for ``float64`` outputs), so annotate them with that type or ``Any``. Its
+-            backward pass is Warp's generated adjoint of the function.
++        activation: Optional fused activation: ``"relu"``. Its backward pass needs only the output (``out > 0``).
+         bias_grad: Optional 1D output array of length ``N`` receiving, for a weight-gradient GEMM ``a.T @ b``
+             (``trans_a=True``, ``trans_b=False``, no bias or activation), the column sums of ``b`` over the reduction
+             dimension, i.e. the bias gradient of a linear layer. With 3D (batched) arrays the sums also run over the
+@@ -479,8 +473,8 @@ def gemm(
+ 
+     When a :class:`warp.Tape` is recording and ``a``, ``b`` or ``bias`` require gradients, the adjoint GEMMs (and
+     the bias column sums) are recorded on the tape, so ``tape.backward()`` accumulates into their ``grad`` arrays.
+-    This requires ``beta=0`` and no ``bias_grad``. With a :func:`warp.func` activation the tape also records the
+-    activation kernel, and the pre-activation values it needs are kept in a temporary array.
++    This requires ``beta=0`` and no ``bias_grad``; a fused ReLU is differentiated by masking the output gradient
++    with ``out > 0``.
+ 
+     Returns:
+         The output array.
+@@ -531,9 +525,8 @@ def gemm(
+         )
+     if beta != 0.0 and activation is not None:
+         raise ValueError("gemm() does not support beta != 0 together with a fused activation")
+-    func_activation = isinstance(activation, _ctx.Function)
+-    if not func_activation and activation not in (None, "relu"):
+-        raise ValueError(f"gemm() unsupported activation {activation!r} (expected None, 'relu' or a warp.func)")
++    if activation not in (None, "relu"):
++        raise ValueError(f"gemm() unsupported activation {activation!r} (expected None or 'relu')")
+     if bias_grad is not None and (activation is not None or bias is not None or not trans_a or trans_b):
+         raise ValueError("gemm() bias_grad requires trans_a=True, trans_b=False and no bias or activation")
+     for name, x in (("bias", bias), ("bias_grad", bias_grad)):
+@@ -545,9 +538,6 @@ def gemm(
+         raise RuntimeError("gemm() can only be recorded on a wp.Tape without bias_grad and with beta=0")
+     if recorded and out.dtype != a.dtype:
+         raise RuntimeError("gemm() with mixed operand and output dtypes cannot be recorded on a wp.Tape")
+-    if func_activation:
+-        _gemm_func_activation(a, b, out, activation, recorded, alpha, trans_a, trans_b, bias, tf32, autotune, stream)
+-        return out
+     backend = _select_backend(a.device)
+     if backend == "builtin" and _builtin_impl == "warp":
+         _fallback_gemm(a, b, out, alpha, beta, trans_a, trans_b, bias, activation, bias_grad, K)
+@@ -582,136 +572,6 @@ def gemm(
+     return out
+ 
+ 
+-# ---------------------------------------------------------------------------------------------------------------------
+-# warp.func activations
+-
+-_activation_cache: dict = {}
+-
+-
+-# Elements per thread of the flat activation kernel (contiguous outputs); 2.2x faster than one thread per element
+-_ACT_PER_THREAD = 8
+-
+-
+-def _activation_kernel(func, dtype, ndim: int):
+-    """Kernel applying ``func`` elementwise (``out = func(pre)``) for ``dtype`` arrays.
+-
+-    ``ndim`` 1 is the flat kernel for contiguous arrays: ``pre`` and ``out`` are flattened, each thread handles
+-    ``_ACT_PER_THREAD`` elements ``stride`` apart (coalesced), and ``rows``/``cols`` recover the element's row and
+-    column. ``ndim`` 2 and 3 index the arrays directly, for strided outputs.
+-    """
+-    import inspect  # noqa: PLC0415
+-
+-    import warp as wp  # noqa: PLC0415
+-
+-    key = (func, dtype, ndim)
+-    kernel = _activation_cache.get(key)
+-    if kernel is not None:
+-        return kernel
+-    nargs = len(inspect.signature(func.func).parameters)
+-    if nargs not in (1, 3):
+-        raise TypeError(
+-            f"gemm() activation {func.key!r} must take (x) or (x, i, j) as arguments, it takes {nargs} arguments"
+-        )
+-    ACC = wp.float64 if dtype == _types.float64 else wp.float32
+-    with_index = nargs == 3
+-    V = _ACT_PER_THREAD
+-
+-    @wp.func
+-    def apply(x: Any, i: int, j: int):
+-        if wp.static(with_index):
+-            return func(ACC(x), i, j)
+-        else:
+-            return func(ACC(x))
+-
+-    if ndim == 1:
+-
+-        @wp.kernel(module="unique")
+-        def kernel(pre: wp.array1d[dtype], out: wp.array1d[dtype], n: int, stride: int, rows: int, cols: int):
+-            t = wp.tid()
+-            for v in range(V):
+-                idx = t + v * stride
+-                if idx < n:
+-                    out[idx] = dtype(apply(pre[idx], (idx // cols) % rows, idx % cols))
+-
+-    elif ndim == 2:
+-
+-        @wp.kernel(module="unique")
+-        def kernel(pre: wp.array2d[dtype], out: wp.array2d[dtype]):
+-            i, j = wp.tid()
+-            out[i, j] = dtype(apply(pre[i, j], i, j))
+-
+-    else:
+-
+-        @wp.kernel(module="unique")
+-        def kernel(pre: wp.array3d[dtype], out: wp.array3d[dtype]):
+-            n, i, j = wp.tid()
+-            out[n, i, j] = dtype(apply(pre[n, i, j], i, j))
+-
+-    _activation_cache[key] = kernel
+-    return kernel
+-
+-
+-def _launch_activation(func, pre, out, stream, adj_pre=None, adj_out=None):
+-    """Launch ``out = func(pre)``, or its adjoint when ``adj_pre`` and ``adj_out`` are given."""
+-    adjoint = adj_out is not None
+-    arrays = [pre, out, adj_pre, adj_out] if adjoint else [pre, out]
+-    flat = all(x.is_contiguous for x in arrays)
+-    kernel = _activation_kernel(func, out.dtype, 1 if flat else out.ndim)
+-    dim, scalars = out.shape, []
+-    if flat:
+-        n = out.size
+-        stride = (n + _ACT_PER_THREAD - 1) // _ACT_PER_THREAD
+-        arrays = [x.flatten() for x in arrays]
+-        dim, scalars = stride, [n, stride, out.shape[-2], out.shape[-1]]
+-    kw = {"adj_inputs": [arrays[2], arrays[3]] + [0] * len(scalars), "adjoint": True} if adjoint else {}
+-    _ctx.launch(
+-        kernel,
+-        dim=dim,
+-        inputs=[arrays[0], arrays[1], *scalars],
+-        device=out.device,
+-        stream=stream,
+-        record_tape=False,
+-        **kw,
+-    )
+-
+-
+-def _gemm_func_activation(a, b, out, func, recorded, alpha, trans_a, trans_b, bias, tf32, autotune, stream):
+-    """``out = func(alpha * op(a) @ op(b) + bias)``: the GEMM (with its fused bias), then one activation kernel.
+-
+-    Without a tape the activation runs in place on ``out``. When recording, the pre-activation values go to a
+-    temporary array; the backward pass runs Warp's adjoint of the activation kernel, which accumulates into the
+-    temporary's gradient, and the GEMM's own backward pass consumes that gradient. Like the GEMM's backward pass,
+-    the adjoint reads ``out.grad`` without zeroing it: it is launched on a view of ``out`` without a gradient
+-    array, which also avoids a slow store-then-atomic pattern in the generated adjoint (5.7x slower for large
+-    outputs).
+-    """
+-    _activation_kernel(func, out.dtype, out.ndim)  # validate the signature before launching the GEMM
+-    pre = _ctx.empty(out.shape, dtype=out.dtype, device=out.device, requires_grad=True) if recorded else out
+-    gemm(
+-        a,
+-        b,
+-        pre,
+-        alpha=alpha,
+-        trans_a=trans_a,
+-        trans_b=trans_b,
+-        bias=bias,
+-        tf32=tf32,
+-        autotune=autotune,
+-        stream=stream,
+-        record_tape=recorded,
+-    )
+-    _launch_activation(func, pre, out, stream)
+-    if not recorded:
+-        return
+-    out_view = _types.array(ptr=out.ptr, shape=out.shape, strides=out.strides, dtype=out.dtype, device=out.device)
+-
+-    def backward():
+-        if out.grad is not None:
+-            _launch_activation(func, pre, out_view, stream, adj_pre=pre.grad, adj_out=out.grad)
+-
+-    _ctx.runtime.tape.record_func(backward, [pre, out])
+-
+-
+ def _native_gemm(
+     a,
+     b,
+@@ -976,7 +836,7 @@ def _colsum(dout, grad):
+ _relu_grad_kernels: dict = {}
+ 
+ 
+-def _relu_grad(out, g):
++def _relu_grad(out, g, stream):
+     """``g * (out > 0)``, the gradient of a fused ReLU with respect to its input, in a new array."""
+     import warp as wp  # noqa: PLC0415
+ 
+@@ -1000,7 +860,7 @@ def _relu_grad(out, g):
+ 
+         _relu_grad_kernels[key] = kernel
+     gx = _ctx.empty(out.shape, dtype=out.dtype, device=out.device)
+-    _ctx.launch(kernel, dim=out.shape, inputs=[out, g, gx], device=out.device, record_tape=False)
++    _ctx.launch(kernel, dim=out.shape, inputs=[out, g, gx], device=out.device, stream=stream, record_tape=False)
+     return gx
+ 
+ 
+@@ -1017,7 +877,7 @@ def _record_backward(tape, a, b, out, bias, alpha, trans_a, trans_b, tf32, strea
+         if g is None:
+             return
+         if relu:
+-            g = _relu_grad(out, g)
++            g = _relu_grad(out, g, stream)
+         kw = {"tf32": tf32, "stream": stream, "alpha": alpha, "beta": 1.0}
+         if a.requires_grad and a.grad is not None:
+             if not trans_a:
+diff --git a/warp/tests/test_gemm.py b/warp/tests/test_gemm.py
+index 4041fbd67..4326eade6 100644
+--- a/warp/tests/test_gemm.py
++++ b/warp/tests/test_gemm.py
+@@ -6,7 +6,6 @@
+ import os
+ import tempfile
+ import unittest
+-from typing import Any
+ 
+ import numpy as np
+ 
+@@ -256,72 +255,8 @@ def test_gemm_api_capture_transposed_and_bias_grad(test, device):
+         del loaded
+ 
+ 
+-@wp.func
+-def _silu(x: Any):
+-    return x / (x.dtype(1.0) + wp.exp(-x))
+-
+-
+-@wp.func
+-def _odd_columns_tanh(x: float, i: int, j: int):
+-    if j % 2 == 1:
+-        return wp.tanh(x)
+-    return x + float(i)
+-
+-
+-def _silu_np(x):
+-    return x / (1.0 + np.exp(-x))
+-
+-
+-def test_gemm_func_activation(test, device):
+-    """A warp.func activation is applied elementwise after the GEMM and its bias."""
+-    rng = np.random.default_rng(10)
+-    M, N, K = 37, 20, 13
+-    an, bn = rng.standard_normal((M, K)), rng.standard_normal((K, N))
+-    biasn = rng.standard_normal(N)
+-    for dtype, tol in ((wp.float32, 1e-4), (wp.float64, 1e-10)):
+-        np_t = np.float32 if dtype == wp.float32 else np.float64
+-        a, b = wp.array(an.astype(np_t), device=device), wp.array(bn.astype(np_t), device=device)
+-        bias = wp.array(biasn.astype(np_t), device=device)
+-        out = wp.gemm(a, b, bias=bias, alpha=0.5, activation=_silu)
+-        assert_np_equal(out.numpy(), _silu_np(0.5 * an @ bn + biasn), tol=tol)
+-    a32, b32 = wp.array(an.astype(np.float32), device=device), wp.array(bn.astype(np.float32), device=device)
+-    # f(x, i, j) sees the row and column of the element
+-    pre = an @ bn
+-    expected = np.where(np.arange(N) % 2 == 1, np.tanh(pre), pre + np.arange(M)[:, None])
+-    out = wp.gemm(a32, b32, activation=_odd_columns_tanh)
+-    assert_np_equal(out.numpy(), expected, tol=1e-4)
+-    # batched, transposed operand
+-    ab, bb = rng.standard_normal((3, K, M)).astype(np.float32), rng.standard_normal((3, K, N)).astype(np.float32)
+-    out = wp.gemm(wp.array(ab, device=device), wp.array(bb, device=device), trans_a=True, activation=_silu)
+-    assert_np_equal(out.numpy(), _silu_np(np.swapaxes(ab, 1, 2) @ bb), tol=1e-4)
+-    # batched with f(x, i, j): i and j index the rows and columns of each matrix
+-    out = wp.gemm(wp.array(ab, device=device), wp.array(bb, device=device), trans_a=True, activation=_odd_columns_tanh)
+-    pre_b = np.swapaxes(ab, 1, 2) @ bb
+-    expected_b = np.where(np.arange(N) % 2 == 1, np.tanh(pre_b), pre_b + np.arange(M)[None, :, None])
+-    assert_np_equal(out.numpy(), expected_b, tol=1e-4)
+-    # strided output (a column block of a wider array) takes the indexed kernel instead of the flat one
+-    wide = wp.zeros((M, 2 * N), dtype=float, device=device)
+-    view = wide[:, N:]
+-    test.assertFalse(view.is_contiguous)
+-    wp.gemm(a32, b32, view, activation=_odd_columns_tanh)
+-    assert_np_equal(wide.numpy()[:, N:], expected, tol=1e-4)
+-    assert_np_equal(wide.numpy()[:, :N], np.zeros((M, N)), tol=0.0)
+-    # half-precision operands and output
+-    a16, b16 = wp.array(an.astype(np.float16), device=device), wp.array(bn.astype(np.float16), device=device)
+-    out = wp.gemm(a16, b16, activation=_silu)
+-    ref = _silu_np(an.astype(np.float16).astype(np.float32) @ bn.astype(np.float16).astype(np.float32))
+-    assert_np_equal(out.numpy().astype(np.float32), ref, tol=2e-2)
+-    with test.assertRaisesRegex(TypeError, "must take"):
+-
+-        @wp.func
+-        def two_args(x: float, i: int):
+-            return x
+-
+-        wp.gemm(a32, b32, activation=two_args)
+-
+-
+ def test_gemm_activation_tape_backward(test, device):
+-    """Fused ReLU and warp.func activations are recorded on a tape; the activation adjoint is Warp's."""
++    """A GEMM with a fused ReLU is recorded on a tape; its backward pass masks the gradient by out > 0."""
+     rng = np.random.default_rng(11)
+     M, N, K = 29, 18, 11
+     for ta, tb in [(False, False), (True, False), (False, True)]:
+@@ -331,10 +266,9 @@ def test_gemm_activation_tape_backward(test, device):
+         gn = rng.standard_normal((M, N)).astype(np.float32)
+         opa, opb = (an.T if ta else an), (bn.T if tb else bn)
+         pre = 0.5 * opa @ opb + biasn
+-        sig = 1.0 / (1.0 + np.exp(-pre))
+         for activation, y, dpre in (
++            (None, pre, gn),
+             ("relu", np.maximum(pre, 0.0), gn * (pre > 0.0)),
+-            (_silu, pre * sig, gn * sig * (1.0 + pre * (1.0 - sig))),
+         ):
+             a = wp.array(an, device=device, requires_grad=True)
+             b = wp.array(bn, device=device, requires_grad=True)
+@@ -351,30 +285,6 @@ def test_gemm_activation_tape_backward(test, device):
+             assert_np_equal(bias.grad.numpy(), dpre.sum(axis=0), tol=1e-3)
+ 
+ 
+-def test_gemm_func_activation_api_capture(test, device):
+-    """A GEMM with a warp.func activation is saved as a GEMM operation followed by the activation kernel."""
+-    rng = np.random.default_rng(12)
+-    an, bn = rng.standard_normal((24, 16)).astype(np.float32), rng.standard_normal((16, 8)).astype(np.float32)
+-    biasn = rng.standard_normal(8).astype(np.float32)
+-    a, b, bias = wp.array(an, device=device), wp.array(bn, device=device), wp.array(biasn, device=device)
+-    out = wp.zeros((24, 8), dtype=float, device=device)
+-    wp.gemm(a, b, out, bias=bias, activation=_silu)  # load the modules outside of the capture
+-    out.zero_()
+-    with wp.ScopedCapture(device=device, apic=True) as capture:
+-        wp.gemm(a, b, out, bias=bias, activation=_silu)
+-    expected = _silu_np(an @ bn + biasn)
+-    with tempfile.TemporaryDirectory() as tmpdir:
+-        path = os.path.join(tmpdir, "gemm_graph")
+-        wp.capture_save(capture.graph, path, inputs={"a": a, "b": b, "bias": bias}, outputs={"out": out})
+-        loaded = wp.capture_load(path, device=device)
+-        test.assertTrue(wp._src.context.runtime.core.wp_apic_graph_has_op(loaded._native_graph, 21))  # APIC_OP_GEMM
+-        wp.capture_launch(loaded)
+-        result = wp.zeros((24, 8), dtype=float, device=device)
+-        loaded.get_param("out", result)
+-        assert_np_equal(result.numpy(), expected, tol=1e-4)
+-        del loaded
+-
+-
+ def test_gemm_is_cublaslt_available(test, device):
+     available = wp.is_cublaslt_available()
+     test.assertIsInstance(available, bool)
+@@ -458,7 +368,6 @@ _tests = [
+     ("test_gemm_record_tape_false", test_gemm_record_tape_false),
+     ("test_gemm_float64_batched", test_gemm_float64_batched),
+     ("test_gemm_mixed_precision", test_gemm_mixed_precision),
+-    ("test_gemm_func_activation", test_gemm_func_activation),
+     ("test_gemm_activation_tape_backward", test_gemm_activation_tape_backward),
+ ]
+ for _name, _fn in _tests:
+@@ -478,13 +387,6 @@ add_function_test(
+     devices=devices,
+     check_output=False,
+ )
+-add_function_test(
+-    TestGemm,
+-    "test_gemm_func_activation_api_capture",
+-    test_gemm_func_activation_api_capture,
+-    devices=devices,
+-    check_output=False,
+-)
+ add_function_test(
+     TestGemm, "test_gemm_is_cublaslt_available", test_gemm_is_cublaslt_available, devices=devices, check_output=False
+ )
+-- 
+2.34.1
+

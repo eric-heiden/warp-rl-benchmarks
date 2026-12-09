@@ -1,0 +1,206 @@
+<title>NeRD on Warp</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=JetBrains+Mono:wght@400;500&family=Source+Sans+3:wght@400;600&display=swap">
+<style>
+/* Layout: a single reading column of report sections; every chart sits in its own bordered panel, tables scroll. */
+:root {
+  --bg: #f3f5f8;
+  --panel: #fcfcfd;
+  --fg: #141922;
+  --muted: #586273;
+  --line: #d6dce5;
+  --accent: #1f5fbf;
+  --win: #136c43; --win-bg: #dbf0e4;
+  --lose: #9b3416; --lose-bg: #f7e0d6;
+  --par-bg: #e5e9ef;
+  --c-warp: #2a78d6; --c-torch: #eb6834; --c-jax: #1baf7a; --c-eager: #eda100;
+  --k1: #1baf7a; --k2: #6250d6; --k3: #eda100; --k4: #e87ba4; --k5: #008300; --k6: #9aa3b0;
+  --display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "Source Sans 3", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #10141a; --panel: #171c24; --fg: #e3e8ef; --muted: #9aa5b5; --line: #2a323e; --accent: #6ea4ee;
+    --win: #82d9a8; --win-bg: #173327; --lose: #f0a182; --lose-bg: #3d2219; --par-bg: #222a35;
+    --c-warp: #3987e5; --c-torch: #d95926; --c-jax: #199e70; --c-eager: #c98500;
+    --k1: #199e70; --k2: #9085e9; --k3: #c98500; --k4: #d55181; --k5: #008300; --k6: #5d6776;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #10141a; --panel: #171c24; --fg: #e3e8ef; --muted: #9aa5b5; --line: #2a323e; --accent: #6ea4ee;
+  --win: #82d9a8; --win-bg: #173327; --lose: #f0a182; --lose-bg: #3d2219; --par-bg: #222a35;
+  --c-warp: #3987e5; --c-torch: #d95926; --c-jax: #199e70; --c-eager: #c98500;
+  --k1: #199e70; --k2: #9085e9; --k3: #c98500; --k4: #d55181; --k5: #008300; --k6: #5d6776;
+  color-scheme: dark;
+}
+body {
+  background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 16px; line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 72px;
+}
+main { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 44px; }
+header { display: flex; flex-direction: column; gap: 12px; }
+.prose { max-width: 72ch; }
+h1, h2, h3 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; letter-spacing: 0.005em; }
+h1 { font-size: 2.6rem; line-height: 1.05; }
+h2 { font-size: 1.6rem; line-height: 1.15; }
+h3 { font-size: 1.15rem; }
+p { margin: 0; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.eyebrow { font-family: var(--mono); font-size: 0.74rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.12rem; max-width: 66ch; }
+.meta, .note { color: var(--muted); font-size: 0.9rem; max-width: 82ch; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.stat { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 2px; }
+.stat .big { font-family: var(--display); font-size: 2.3rem; font-weight: 600; color: var(--accent); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat .lbl { font-weight: 600; }
+.stat .sub { color: var(--muted); font-size: 0.86rem; }
+.tablewrap { overflow-x: auto; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+table { border-collapse: collapse; width: 100%; font-size: 0.88rem; }
+th, td { padding: 6px 10px; text-align: left; white-space: nowrap; }
+thead th { font-family: var(--mono); font-weight: 500; font-size: 0.7rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line); vertical-align: bottom; white-space: normal; min-width: 6em; }
+tbody td { border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
+tbody tr:last-child td { border-bottom: none; }
+td.cfg { font-weight: 600; }
+.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+td.strong { font-weight: 600; color: var(--fg); }
+.chip { display: inline-block; min-width: 4.2em; text-align: center; padding: 1px 7px; border-radius: 4px; font-family: var(--mono); font-size: 0.8rem; font-variant-numeric: tabular-nums; }
+.chip.win { background: var(--win-bg); color: var(--win); }
+.chip.lose { background: var(--lose-bg); color: var(--lose); }
+.chip.par { background: var(--par-bg); color: var(--muted); }
+ul, ol { margin: 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; max-width: 84ch; }
+code { font-family: var(--mono); font-size: 0.86em; }
+a { color: var(--accent); }
+.twocol { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+.panel { margin: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.panel figcaption { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.panel svg { width: 100%; height: auto; display: block; overflow: visible; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.84rem; color: var(--muted); }
+.lg { display: inline-flex; align-items: center; gap: 6px; }
+.lg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.parity { stroke: var(--fg); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.tick { fill: var(--muted); font-family: var(--mono); font-size: 10px; }
+.axlabel { fill: var(--muted); font-family: var(--body); font-size: 11px; }
+.rowlabel { fill: var(--fg); font-family: var(--body); font-size: 12px; font-weight: 600; }
+.rowsub { fill: var(--muted); font-family: var(--body); font-size: 11px; }
+.val { fill: var(--fg); font-family: var(--mono); font-size: 10px; }
+.endlabel { fill: var(--fg); font-family: var(--body); font-size: 11px; font-weight: 600; }
+.line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dot { stroke: var(--panel); stroke-width: 2; }
+.bar, .seg, .dot { cursor: default; }
+.bar:hover, .seg:hover, .dot:hover { filter: brightness(1.12); }
+#tip { position: fixed; z-index: 20; pointer-events: none; background: var(--fg); color: var(--bg); font-size: 0.8rem; padding: 6px 9px; border-radius: 5px; max-width: 340px; line-height: 1.35; }
+.callout { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; max-width: 84ch; }
+@media (max-width: 560px) { h1 { font-size: 2.1rem; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<main>
+<header>
+  <div class="eyebrow">Neural robot dynamics · Warp vs PyTorch vs JAX · 2026-11-11</div>
+  <h1>NeRD on Warp</h1>
+  <p class="lede">Do transformers and LSTMs speed up in Warp the way the RL MLPs did? We implemented the NeRD dynamics models (transformer, MLP and LSTM baselines) in Warp, PyTorch and JAX, plus FlashNeRD's streaming transformer in Warp and in an optimized PyTorch version, and timed training and rollout steps on one GPU slice.</p>
+  <p class="meta">GPU: one MIG 1g.24gb slice of an RTX PRO 6000 Blackwell (46 SMs, about 380 GB/s). Every step of every framework runs as one CUDA graph (PyTorch: <code>torch.compile</code> + <code>torch.cuda.graph</code>; JAX: one <code>jit</code>). Times are medians of 5 groups of 50 steps after warm-up; JAX after its 90 s slow phase.</p>
+</header>
+
+<section>
+  <div class="stats">{{STATS}}</div>
+</section>
+
+<section>
+  <h2>Answer in short</h2>
+  <ul>
+    <li><b>Transformer: yes.</b> A training step is 1.36–1.40× faster in Warp than the best of <code>torch.compile</code> + CUDA graph and JAX (1.7–2.5× faster than the reference PyTorch code), and a rollout step 1.09–1.22× faster. Most of the gain is attention: for a 10-step window, PyTorch's SDPA kernels and XLA's batched GEMMs are inefficient, while a fused kernel with one warp per head keeps the whole window in registers.</li>
+    <li><b>LSTM: yes, by less.</b> Training is 1.19–1.20× faster than the best other framework (cuDNN through PyTorch, or JAX's <code>scan</code>), rollout 1.05–1.22× (one case, 512 environments in FP32, goes to PyTorch). Warp's version runs one GEMM and one fused cell kernel per time step, with the input projections and weight gradients of all steps batched into single GEMMs.</li>
+    <li><b>MLP: a draw.</b> Five small GEMMs leave little to fuse: Warp is 1.06× faster than JAX in FP32 training and 4% slower in BF16, where XLA fuses the ReLU gradient into its GEMMs; both beat PyTorch.</li>
+    <li><b>FlashNeRD streaming: Warp ahead of well-tuned PyTorch</b> from 1,024 to 131,072 environments, by 1.05–1.20× for the CartPole geometry and 1.22–1.51× for G1. At 16 CartPole environments, where a step is a chain of 24 tiny launches, PyTorch is 5% faster (G1: Warp 1.48×). FlashNeRD itself is the big win: one new frame per step instead of re-encoding a 10-frame window, 10–13× more transitions per second than NeRD at matched size.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Training step</h2>
+  <p class="prose">NeRD's Ant geometry (215 inputs, 29 outputs): 512 windows of 10 steps per update, MSE over all steps, Adam with the gradient norm clipped to 1, including the optimizer step. The transformer has 6 blocks of width 384 with 12 heads (10.7M parameters); the LSTM has 2 layers of 256 units; the MLP is <code>[512, 256, 128, 64]</code> on single steps (5,120 transitions per update to match). BF16 runs keep FP32 parameters, optimizer state, residual stream, norms and loss in every framework (PyTorch autocast semantics).</p>
+  {{TRAIN_CHART}}
+  {{TRAIN_TABLE}}
+  <p class="note">"PyTorch compile + graph" for the transformer uses explicit softmax attention, which inductor fuses; with <code>scaled_dot_product_attention</code> (as in the NeRD code) the same mode is slower, shown in its own column. PyTorch eager uses SDPA and cuDNN's LSTM, as in the reference implementation.</p>
+</section>
+
+<section>
+  <h2>Rollout step</h2>
+  <p class="prose">One simulation step for a batch of environments: the transformer re-encodes the full 10-step history window per step (as NeRD does), the LSTM advances its carried state by one step, the MLP maps the current step. Warp, compiled PyTorch and JAX run only the last window position through the last block, <code>ln_f</code> and the heads (the earlier positions only provide keys and values) and fuse the LSTM cell into one GEMM on <code>[x, h]</code>; PyTorch eager runs the reference code unchanged.</p>
+  {{INFER_CHART}}
+  {{INFER_TABLE}}
+  <p class="note">The MLP and LSTM steps take tens of microseconds, so dispatch dominates there: JAX pays its per-call Python dispatch, while the Warp and PyTorch steps replay a CUDA graph.</p>
+</section>
+
+<section>
+  <h2>FlashNeRD streaming</h2>
+  <p class="prose">FlashNeRD's ParallelNeRD runs PaLM-style parallel blocks: RMSNorm, then one packed projection to <code>[q, k, v, gate, r]</code>, multi-query attention with a single 64-wide key/value head and a learned per-lag bias, SwiGLU, then one merged output projection. Each block keeps a ring buffer of the last <i>S</i> key/value pairs per environment (spans 4, 3, 3, 3 for CartPole; 4, 4, 4, 4 for G1), so a rollout step encodes only the new frame. Both versions run the paper's precision policy: FP16 projections, FP32 parameters, residual stream, norms and attention scores. The parameter-matched NeRD baselines (CartPole width 192; width 384 for G1) re-encode 10 frames per step.</p>
+  <div class="twocol">{{FLASH_CHARTS}}</div>
+  <div class="legend"><span class="lg"><i style="background:var(--c-warp)"></i>Warp</span><span class="lg"><i style="background:var(--c-torch)"></i>PyTorch compile + graph</span><span class="lg">solid: FlashNeRD · dashed: NeRD (full window)</span></div>
+  {{FLASH_TABLE}}
+  <p class="note">The paper reports 1.22 vs 48.1 M transitions/s (CartPole, 16,384 envs) and 0.999 vs 20.9 (G1) for optimized NeRD vs FlashNeRD on a GB200, a 21–39× gap; this GPU slice is far smaller, and our NeRD rollout is itself optimized (last position only through the last block, fused attention), which narrows the gap to 10–13×. The Warp step is 24 kernels (a fused attention + SwiGLU + cache-update kernel per block between the two cuBLASLt GEMMs, with the readout concatenations written in place). FlashNeRD's code is not public; the model here is rebuilt from the paper's equations and parameter counts (2,692,948 and 10,739,936 parameters, matching its 2.69M and 10.7M).</p>
+</section>
+
+<section>
+  <h2>Where the transformer's time goes</h2>
+  {{BREAKDOWN}}
+  <p class="note">{{PROFILE_NOTE}}</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th>Attention kernel, NeRD-Ant training size (512 windows × 10 steps, 12 heads of 32)</th><th class="num">FP32 forward</th><th class="num">FP32 backward</th><th class="num">BF16 forward</th><th class="num">BF16 backward</th></tr></thead>
+    <tbody>
+      <tr><td class="cfg">PyTorch SDPA (incl. layout copies; backward column is forward + backward)</td><td class="num">411 µs</td><td class="num">2,214 µs</td><td class="num">220 µs</td><td class="num">1,951 µs</td></tr>
+      <tr><td class="cfg">Warp, one thread per query (first version)</td><td class="num">249 µs</td><td class="num">773 µs</td><td class="num">191 µs</td><td class="num">649 µs</td></tr>
+      <tr><td class="cfg">Warp, one warp per head, <code>wp.tile_sum</code> through shared memory (upstream Warp)</td><td class="num">121 µs</td><td class="num">274 µs</td><td class="num">100 µs</td><td class="num">131 µs</td></tr>
+      <tr><td class="cfg">Warp, one warp per head, <code>wp.tile_sum</code> with the branch's one-warp shuffle path</td><td class="num strong">62 µs</td><td class="num strong">194 µs</td><td class="num strong">55 µs</td><td class="num strong">79 µs</td></tr>
+      <tr><td class="cfg">For reference: hand-written warp shuffles (the removed <code>wp.warp_sum</code>)</td><td class="num">58 µs</td><td class="num">190 µs</td><td class="num">49 µs</td><td class="num">74 µs</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>What changed in Warp</h2>
+  <div class="callout">
+    <p><b>Faster tile reductions in one-warp blocks</b> (no new API): in CUDA tile blocks of at most 32 threads, <code>wp.tile_extract</code> reads register tiles with warp shuffles instead of copying them through shared memory (each lane may ask for a different element; the adjoint hands every lane's gradient to the owning lane), and full-warp <code>wp.tile_sum</code> / <code>tile_max</code> / <code>tile_min</code> / <code>tile_reduce</code> use an xor butterfly without a ballot. The usual <code>wp.tile_extract(wp.tile_sum(wp.tile(x)), 0)</code> reduction of per-thread values runs 1.9× faster (86.7 → 46.9 µs in the attention micro-benchmark; hand-written shuffles: 40.7 µs). Thread-block size turned out not to matter here (one warp per block was as fast as four), so the attention, FlashNeRD and MSE kernels use plain 32-thread tile blocks; 16-wide heads share a warp with one masked reduction per head.</p>
+    <p><b>Trimmed on purpose.</b> Earlier versions added <code>wp.warp_sum</code> / <code>wp.warp_max</code> built-ins and ReLU-bitmask GEMM epilogues (<code>wp.gemm_relu_mask_shape</code>), and <code>wp.gemm</code> had GELU forward / backward epilogues with <code>aux</code> / <code>grad_aux</code> buffers. All are removed: they were narrow (warp-synchronous semantics that differ on the CPU, cuBLASLt's bitmask layout, tanh-only GELU) and no longer pay for themselves. Cost of the trimmed set against the previous one: 1–3% on most configurations, 6–12% on attention with 16-wide heads (the CartPole NeRD rollout, now 0.94× of PyTorch at 1,024 environments), and BF16 MLP training from a tie with JAX to 0.96×. Transformer training got slightly faster.</p>
+    <p>The models use the branch's <code>wp.gemm</code>: cuBLASLt with a fused bias, ReLU and the bias gradient of weight-gradient GEMMs, strided row views, mixed precision with FP16/BF16 operands and FP32 outputs, and <code>beta = 1</code> accumulation for in-place residual adds.</p>
+  </div>
+  <p class="prose">Measured gaps that remain: cuBLASLt has no exact (erf) GELU epilogue, so the transformer runs GELU forward and backward as separate bandwidth-bound kernels (11–15% of a training step, more than attention takes). For FlashNeRD, a GEMM with a fused SwiGLU epilogue would avoid writing and re-reading the gate and value halves of the packed projection, about 60 MB per block at 16,384 environments.</p>
+</section>
+
+<section>
+  <h2>Implementation and checks</h2>
+  <ul>
+    <li><b>Warp</b> (<code>wnerd/</code>): <code>wp.gemm</code> for every linear layer, hand-written backward passes, a fused residual-add + LayerNorm/RMSNorm kernel pair, exact-GELU kernels, the fused attention kernels, and one flat FP32 parameter buffer (with a BF16/FP16 shadow copy) updated by a single Adam kernel after a single gradient-norm reduction. A training step is about 160 kernels in one CUDA graph; inputs and outputs are padded to multiples of 8 for aligned GEMM operands.</li>
+    <li><b>PyTorch</b> (<code>baselines/torch_nerd.py</code>, <code>torch_flashnerd.py</code>): the NeRD modules as released (nanoGPT blocks without bias, exact GELU, <code>MLPDeterministic</code> head, <code>nn.LSTM</code>), fused Adam with <code>capturable=True</code>, foreach clipping; optimized paths add explicit attention, last-position-only rollout and a fused LSTM cell.</li>
+    <li><b>JAX</b> (<code>baselines/jax_nerd.py</code>): the same models with Optax <code>clip_by_global_norm</code> + Adam in one donated <code>jit</code>, LSTM input projections hoisted out of <code>lax.scan</code>, TF32 matmul precision for FP32.</li>
+    <li><b>Parity</b>: with identical weights, Warp and JAX match PyTorch within about 1e-6 relative error (FP32, TF32 off) in outputs, loss and every parameter gradient for all three models, after Adam steps, and for 4-step LSTM rollouts with carried state. FlashNeRD streaming matches its own window forward (1e-7), and Warp matches PyTorch through asynchronous per-environment resets (2e-7 FP32, 5e-4 FP16). BF16 runs show the same error against FP32 as PyTorch autocast.</li>
+  </ul>
+  <p class="note">Not covered: FlashNeRD training (its window forward exists in PyTorch for the parity check only), contact encoders, and multi-GPU runs. Geometries for the LSTM baseline and the G1-sized inputs are our choices; NeRD does not ship an LSTM configuration.</p>
+</section>
+</main>
+<div id="tip" hidden></div>
+<script>
+(() => {
+  const tip = document.getElementById("tip");
+  document.addEventListener("pointerover", (e) => {
+    const t = e.target.closest("[data-tip]");
+    if (!t) return;
+    tip.textContent = t.getAttribute("data-tip");
+    tip.hidden = false;
+  });
+  document.addEventListener("pointermove", (e) => {
+    if (tip.hidden) return;
+    const x = Math.min(e.clientX + 14, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = x + "px";
+    tip.style.top = (e.clientY + 16) + "px";
+  });
+  document.addEventListener("pointerout", (e) => {
+    if (e.target.closest("[data-tip]")) tip.hidden = true;
+  });
+})();
+</script>
