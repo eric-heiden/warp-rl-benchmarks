@@ -83,7 +83,10 @@ def panel(title: str, series: list[dict], xlabel: str, ylabel: str, *, xlog=True
             if s.get("labels") and tip:
                 pass
         for x, y, text in s.get("labels", []):
-            out.append(f'<text class="dlabel" x="{X(x) + 7:.1f}" y="{Y(y) + 3.5:.1f}">{html.escape(text)}</text>')
+            if X(x) + 7 + 6.2 * len(text) > W - PAD_R:  # near the right edge: label on the left of the point
+                out.append(f'<text class="dlabel" x="{X(x) - 7:.1f}" y="{Y(y) + 3.5:.1f}" text-anchor="end">{html.escape(text)}</text>')
+            else:
+                out.append(f'<text class="dlabel" x="{X(x) + 7:.1f}" y="{Y(y) + 3.5:.1f}">{html.escape(text)}</text>')
     out.append("</svg>")
     return "".join(out)
 

@@ -48,6 +48,20 @@ def problem(role, M, K, N, gen):
     return X, dY, True, False, (K, N)
 
 
+def other_gpu_processes() -> int:
+    """Compute processes of other programs on this GPU (-1 if nvidia-smi cannot tell, e.g. on a MIG slice)."""
+    import os  # noqa: PLC0415
+    import subprocess  # noqa: PLC0415
+
+    try:
+        out = subprocess.run(["nvidia-smi", "--query-compute-apps=pid", "--format=csv,noheader"], capture_output=True,
+                             text=True, timeout=10).stdout
+        pids = [int(x) for x in out.split() if x.strip().isdigit()]
+        return len([q for q in pids if q != os.getpid()])
+    except Exception:  # noqa: BLE001
+        return -1
+
+
 def error(c, exact, scale):
     """Max error relative to (|A| |B|), and the Frobenius-norm error relative to the exact product: the first is the
     usual GEMM error measure, the second catches empty or partial results (an all-zero C scores 1)."""
@@ -116,6 +130,7 @@ def main() -> None:
                                 recs.append({"impl": f"cutlass-{backend}", "variant": str(cfg), "error": repr(exc)[:200]})
                                 continue
                             methods.append((f"cutlass-{backend}", str(cfg), cg.run))
+                    others_before = other_gpu_processes()
                     warm(methods[0][2], 0.3)
                     for impl, variant, fn in methods:
                         C.zero_()
@@ -124,8 +139,9 @@ def main() -> None:
                         e, e_fro = error(C, exact, scale)
                         t = graph_us(fn, per=20, reps=5, warm_s=0.05)
                         recs.append({"impl": impl, "variant": variant, **t, "err": e, "err_fro": e_fro})
+                    others = max(others_before, other_gpu_processes())
                     for r in recs:
-                        out.write(json.dumps({**base, **r}) + "\n")
+                        out.write(json.dumps({**base, **r, "other_gpu_processes": others}) + "\n")
                     out.flush()
                     best = {}
                     for r in recs:

@@ -181,7 +181,7 @@ def machines(paths):
 
 def main() -> None:
     raw, dst = sys.argv[1], sys.argv[2]
-    rl = rl_summary(load(os.path.join(raw, "*_rl.jsonl")) + load(os.path.join(raw, "*_rl_sm120.jsonl")))
+    rl = rl_summary(load(os.path.join(raw, "*_rl*.jsonl")))
     summary = {
         "machines": machines(sorted(glob.glob(os.path.join(raw, "*_check.json")))),
         "rl_problems": rl,

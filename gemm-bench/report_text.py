@@ -37,9 +37,10 @@ GPUs. A <code>precision=</code> argument (fp32, tf32, bf16, fp16, fp64-auto) map
     "MACHINE_NOTE": (
         "All Linux machines ran Ubuntu with driver 595 and the same Python environment (warp-lang 1.20.0, cuBLAS 13.11 "
         "from the <code>nvidia-cublas</code> wheel, CUTLASS CuTe DSL 4.9.0, PyTorch for references and graph capture); the "
-        "RTX 4090 ran natively on Windows 11. The RTX 4090 drives a desktop, the RTX PRO 6000 is a quarter-GPU MIG slice "
-        "(1g.24gb) on a shared server, and the L4 shared its GPU with another process at about 18% utilization during "
-        "parts of the RL sweep; medians of repeated graph replays reduce that noise but do not remove it."
+        "RTX 4090 ran natively on Windows 11. The RTX 4090 drives a desktop and the RTX PRO 6000 is a quarter-GPU MIG slice "
+        "(1g.24gb) on a shared server. The L4 is shared with other users: its RL results come from runs in which no other "
+        "process used the GPU (checked before and after every problem), and two earlier passes that overlapped with other "
+        "jobs were discarded."
     ),
     "RL_TEXT": """
 <p>RL networks are small: a policy or critic layer multiplies a few thousand to 65,536 rows by matrices of 64 to 1,024
@@ -126,6 +127,8 @@ build could close the weight-gradient gap, at the cost of maintaining it. Tiles 
 the tensor-core example and were left out.</li>
 <li>The Ozaki-II implementation is a first version: residue and reconstruction kernels are plain Warp kernels, and
 the INT8 GEMMs are cuBLASLt's. GEMMul8's tuned kernels or FP8/FP4 variants would be faster.</li>
+<li>On the L4, the cuBLASLt and CUTLASS halves of the RL sweep come from two separate runs on the idle GPU (the
+first run's CUTLASS calls failed on a stale file); both recorded no other process on the GPU.</li>
 <li>n = 16,384 FP64 problems ran only where A, B, C and the work buffers fit (the L40). The RTX PRO 6000 numbers are
 for one quarter of the GPU.</li>
 <li>Code, raw results and this report's generator: <code>gemm-bench/</code> in the warp-rl-benchmarks repository.</li>
