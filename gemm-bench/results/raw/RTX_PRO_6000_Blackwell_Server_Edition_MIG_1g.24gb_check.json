@@ -1,0 +1,547 @@
+{
+ "machine": {
+  "gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition MIG 1g.24gb",
+  "sm": "120",
+  "sms": 46,
+  "gpu_mem_gb": 23.6,
+  "cpu": "AMD EPYC 9B45",
+  "cpus": 192,
+  "os": "Linux",
+  "torch": "2.10.0+cu128"
+ },
+ "cutlass": {
+  "tensorop/bfloat16/((32, 32, 32), (1, 1, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.0012144991720275354
+   ],
+   [
+    "NT",
+    true,
+    0.0012669869463267694
+   ],
+   [
+    "TN",
+    true,
+    0.0012845108505665165
+   ]
+  ],
+  "tensorop/bfloat16/((32, 64, 32), (1, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.0013833205534320608
+   ],
+   [
+    "NT",
+    true,
+    0.0013635754096780748
+   ],
+   [
+    "TN",
+    true,
+    0.0013098061546392404
+   ]
+  ],
+  "tensorop/bfloat16/((64, 64, 32), (2, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.0012806381471482699
+   ],
+   [
+    "NT",
+    true,
+    0.0010904552701930018
+   ],
+   [
+    "TN",
+    true,
+    0.0013112686430469928
+   ]
+  ],
+  "tensorop/bfloat16/((64, 64, 64), (2, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.0015027443884719366
+   ],
+   [
+    "NT",
+    true,
+    0.001429291885126226
+   ],
+   [
+    "TN",
+    true,
+    0.0014736913021405884
+   ]
+  ],
+  "tensorop/bfloat16/((64, 128, 32), (2, 2, 1), 4)": [
+   [
+    "NN",
+    true,
+    0.0009990020877290538
+   ],
+   [
+    "NT",
+    true,
+    0.0012625600182247067
+   ],
+   [
+    "TN",
+    true,
+    0.0012266614438235066
+   ]
+  ],
+  "tensorop/bfloat16/((128, 128, 32), (2, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.0012680961314779323
+   ],
+   [
+    "NT",
+    true,
+    0.0009810952370319715
+   ],
+   [
+    "TN",
+    true,
+    0.0012816565578570717
+   ]
+  ],
+  "tensorop/bfloat16/((128, 128, 32), (2, 2, 1), 4)": [
+   [
+    "NN",
+    true,
+    0.0010993915125775827
+   ],
+   [
+    "NT",
+    true,
+    0.0015182936905170856
+   ],
+   [
+    "TN",
+    true,
+    0.0013509957064927784
+   ]
+  ],
+  "tensorop/bfloat16/((128, 128, 64), (2, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.0012704853162574608
+   ],
+   [
+    "NT",
+    true,
+    0.0012726186011473314
+   ],
+   [
+    "TN",
+    true,
+    0.0014016362434232676
+   ]
+  ],
+  "tensorop/bfloat16/((128, 256, 32), (2, 4, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.0013511259159098275
+   ],
+   [
+    "NT",
+    true,
+    0.0011870428241304858
+   ],
+   [
+    "TN",
+    true,
+    0.0014331553850329502
+   ]
+  ],
+  "tensorop/float16/((32, 32, 32), (1, 1, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.0001678193951351232
+   ],
+   [
+    "NT",
+    true,
+    0.00015739094543172242
+   ],
+   [
+    "TN",
+    true,
+    0.00016424664202376412
+   ]
+  ],
+  "tensorop/float16/((32, 64, 32), (1, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.00015864825622382908
+   ],
+   [
+    "NT",
+    true,
+    0.00015290161195352737
+   ],
+   [
+    "TN",
+    true,
+    0.00017045226413089944
+   ]
+  ],
+  "tensorop/float16/((64, 64, 32), (2, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.00019845285145862442
+   ],
+   [
+    "NT",
+    true,
+    0.00017308078812660574
+   ],
+   [
+    "TN",
+    true,
+    0.00013850738987778265
+   ]
+  ],
+  "tensorop/float16/((64, 64, 64), (2, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.00013975655389491444
+   ],
+   [
+    "NT",
+    true,
+    0.00016308213820982729
+   ],
+   [
+    "TN",
+    true,
+    0.00018261024955990674
+   ]
+  ],
+  "tensorop/float16/((64, 128, 32), (2, 2, 1), 4)": [
+   [
+    "NN",
+    true,
+    0.00018158440833621666
+   ],
+   [
+    "NT",
+    true,
+    0.00015357362333303748
+   ],
+   [
+    "TN",
+    true,
+    0.00017690857001455973
+   ]
+  ],
+  "tensorop/float16/((128, 128, 32), (2, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.00020018260583069903
+   ],
+   [
+    "NT",
+    true,
+    0.0001397874085391807
+   ],
+   [
+    "TN",
+    true,
+    0.00014406234055395776
+   ]
+  ],
+  "tensorop/float16/((128, 128, 32), (2, 2, 1), 4)": [
+   [
+    "NN",
+    true,
+    0.00017601962642914206
+   ],
+   [
+    "NT",
+    true,
+    0.00017527492707924684
+   ],
+   [
+    "TN",
+    true,
+    0.00016900536053492221
+   ]
+  ],
+  "tensorop/float16/((128, 128, 64), (2, 2, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.00016011839973020648
+   ],
+   [
+    "NT",
+    true,
+    0.00015063423551297042
+   ],
+   [
+    "TN",
+    true,
+    0.00019224194351864408
+   ]
+  ],
+  "tensorop/float16/((128, 256, 32), (2, 4, 1), 3)": [
+   [
+    "NN",
+    true,
+    0.00017061997326487093
+   ],
+   [
+    "NT",
+    true,
+    0.00019486796685919006
+   ],
+   [
+    "TN",
+    true,
+    0.00015821567418425675
+   ]
+  ],
+  "sgemm/float32/((64, 64, 8), 64, 3)": [
+   [
+    "NN",
+    true,
+    2.869235267652099e-07
+   ],
+   [
+    "NT",
+    true,
+    2.442084259984451e-07
+   ],
+   [
+    "TN",
+    true,
+    2.695762643151053e-07
+   ]
+  ],
+  "sgemm/float32/((64, 64, 8), 128, 3)": [
+   [
+    "NN",
+    true,
+    2.612366379839303e-07
+   ],
+   [
+    "NT",
+    true,
+    2.843116936560287e-07
+   ],
+   [
+    "TN",
+    true,
+    2.5122388125013417e-07
+   ]
+  ],
+  "sgemm/float32/((128, 64, 8), 128, 3)": [
+   [
+    "NN",
+    true,
+    2.7634004106611763e-07
+   ],
+   [
+    "NT",
+    true,
+    2.718439471135684e-07
+   ],
+   [
+    "TN",
+    true,
+    2.946994416991024e-07
+   ]
+  ],
+  "sgemm/float32/((128, 128, 8), 256, 3)": [
+   [
+    "NN",
+    true,
+    2.9248882944294374e-07
+   ],
+   [
+    "NT",
+    true,
+    3.6927514091141146e-07
+   ],
+   [
+    "TN",
+    true,
+    2.820572347945256e-07
+   ]
+  ],
+  "sm120/bfloat16/(64, 64, 64)": [
+   [
+    "NN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "NT",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "TN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ]
+  ],
+  "sm120/bfloat16/(64, 128, 64)": [
+   [
+    "NN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "NT",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "TN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ]
+  ],
+  "sm120/bfloat16/(128, 64, 64)": [
+   [
+    "NN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "NT",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "TN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ]
+  ],
+  "sm120/bfloat16/(128, 128, 64)": [
+   [
+    "NN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "NT",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "TN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ]
+  ],
+  "sm120/bfloat16/(128, 256, 64)": [
+   [
+    "NN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "NT",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ],
+   [
+    "TN",
+    false,
+    "RuntimeError('The layout could not be deduced, please specify the stride_order explicitly.')"
+   ]
+  ]
+ },
+ "lt": {
+  "bf16": {
+   "ok": true,
+   "candidates": 8,
+   "err": 0.0012278141569208062
+  },
+  "fp16": {
+   "ok": true,
+   "candidates": 8,
+   "err": 0.0001714390846502152
+  },
+  "fp32": {
+   "ok": true,
+   "candidates": 7,
+   "err": 1.1156299495176333e-07
+  },
+  "tf32": {
+   "ok": true,
+   "candidates": 7,
+   "err": 0.00013183500107819367
+  },
+  "bf16x9": {
+   "ok": true,
+   "candidates": 7,
+   "err": 1.245269701256211e-07
+  },
+  "fp64": {
+   "ok": true,
+   "candidates": 8,
+   "err": 0.0
+  }
+ },
+ "emulation": {
+  "dynamic": {
+   "ok": true,
+   "bits": -2,
+   "err": 0.0
+  },
+  "23": {
+   "ok": true,
+   "bits": -2,
+   "err": 0.0
+  },
+  "31": {
+   "ok": true,
+   "bits": 31,
+   "err": 2.726672475480202e-10
+  },
+  "39": {
+   "ok": true,
+   "bits": 39,
+   "err": 1.2280092909573045e-12
+  },
+  "47": {
+   "ok": true,
+   "bits": 47,
+   "err": 4.420269412107008e-15
+  },
+  "55": {
+   "ok": true,
+   "bits": 55,
+   "err": 5.864587003694055e-16
+  },
+  "63": {
+   "ok": true,
+   "bits": 63,
+   "err": 5.864587003694055e-16
+  }
+ },
+ "ozaki": {
+  "8": 2.8948173671014132e-08,
+  "12": 5.536358082131599e-13,
+  "16": 2.6745280509802423e-16
+ }
+}

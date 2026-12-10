@@ -1,0 +1,4 @@
+gemmbench/_cutlass/
+results/raw_v1/
+results/raw/*.log
+results/raw/*_done*

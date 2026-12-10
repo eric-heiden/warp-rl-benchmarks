@@ -1,0 +1,1150 @@
+<title>Warp-NN GEMM Backends</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column with full-width chart grids; a technical report, quiet chrome, data first. */
+:root {
+  --bg: #f7f8fa; --surface: #ffffff; --fg: #17191d; --muted: #5d6470; --rule: #dde1e7; --grid: #e8ebf0;
+  --accent: #2f5fb3; --note-bg: #eef3fb;
+  --s1: #257de0; --s2: #f47230; --s3: #00a07f; --s4: #c48a00;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121417; --surface: #1a1d22; --fg: #e9ecf1; --muted: #a0a8b4; --rule: #2e333b; --grid: #262a31;
+  --accent: #7aa7f0; --note-bg: #1b2433;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121417; --surface: #1a1d22; --fg: #e9ecf1; --muted: #a0a8b4; --rule: #2e333b; --grid: #262a31;
+  --accent: #7aa7f0; --note-bg: #1b2433;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 1120px; margin: 0 auto; padding-block: 40px 64px; display: flex; flex-direction: column; gap: 36px; }
+.col { max-width: 72ch; display: flex; flex-direction: column; gap: 12px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 2.1rem; line-height: 1.15; }
+h2 { font-size: 1.4rem; padding-top: 8px; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.05rem; }
+p { margin: 0; }
+.eyebrow { font: 500 0.75rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.lede { font-size: 1.08rem; color: var(--fg); }
+.dim { color: var(--muted); }
+code { font: 0.88em var(--font-mono); }
+.recs { background: var(--note-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 22px; max-width: 80ch; }
+.recs ol { margin: 8px 0 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+figure.panel { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 6px 2px; min-width: 0; }
+svg.chart { width: 100%; height: auto; display: block; }
+.ctitle { font: 600 12px var(--font-body); fill: var(--fg); }
+.tick { font: 10px var(--font-mono); fill: var(--muted); }
+.alabel { font: 11px var(--font-body); fill: var(--muted); }
+.dlabel { font: 10px var(--font-mono); fill: var(--fg); }
+.grid line, line.grid { stroke: var(--grid); stroke-width: 1; }
+line.axis { stroke: var(--muted); stroke-width: 1; }
+line.ref { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.55; }
+.mark { stroke: var(--surface); stroke-width: 1.5; }
+.mark.s1 { fill: var(--s1); } .mark.s2 { fill: var(--s2); } .mark.s3 { fill: var(--s3); } .mark.s4 { fill: var(--s4); }
+polyline.line { fill: none; stroke-width: 2; }
+polyline.line.s1, line.line.s1 { stroke: var(--s1); } polyline.line.s2, line.line.s2 { stroke: var(--s2); }
+polyline.line.s3, line.line.s3 { stroke: var(--s3); } polyline.line.s4, line.line.s4 { stroke: var(--s4); }
+line.line { stroke-width: 2; }
+polyline.front { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: 0.6; }
+.mark[data-tip]:hover { stroke: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); }
+.lg { display: inline-flex; align-items: center; gap: 6px; }
+.lg svg { overflow: visible; }
+.fignote { font-size: 0.85rem; color: var(--muted); max-width: 90ch; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: 0.78rem; background: var(--bg); position: sticky; top: 0; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tbody tr:last-child td { border-bottom: none; }
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--surface); color: var(--fg); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 7px 9px; font: 12px/1.45 var(--font-mono); white-space: pre; box-shadow: 0 4px 14px rgba(0,0,0,0.14); }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+section { display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 480px) { h1 { font-size: 1.6rem; } .recs { padding: 14px 16px; } }
+</style>
+
+<main>
+  <header class="col">
+    <span class="eyebrow">Warp-NN · linalg.gemm · four GPUs</span>
+    <h1>Warp-NN GEMM Backends</h1>
+    <p class="lede">Should <code>warp_nn.linalg.gemm</code> switch between cuBLASLt and CUTLASS, and should it emulate FP64 on integer tensor cores? Both were measured on four GPUs: every GEMM of RL-sized linear layers in BF16, FP16 and FP32 with each library's best kernel, and large FP64 products with native DGEMM, cuBLAS's fixed-point emulation and the Ozaki scheme II of arXiv:2609.37693, each checked against exact results.</p>
+  </header>
+
+  <div class="recs">
+    <h3>Recommendations</h3>
+    <ol>
+<li><b>Keep cuBLASLt with autotuning as the default for every precision.</b> Autotuning over cuBLASLt's own
+candidates already saves 3%–20% of total GEMM time against its top heuristic, and <code>autotune=8</code>
+covers every candidate cuBLASLt offered. CUTLASS is not faster on small networks: on problems under 2·10⁸ FLOP it took
+1.25×–2.63× the time of autotuned cuBLASLt on every GPU.</li>
+<li><b>Do not add CUTLASS by default.</b> It wins only on large forward and input-gradient GEMMs on some GPUs
+(the Blackwell partition in BF16/FP16, the L40 in FP16), where it would save 2%–9% of total GEMM time, and
+it loses everywhere on weight gradients (1.59×–4.63× slower, no split-K in the CuTe DSL example kernels). If those
+GPUs matter, add CUTLASS as an extra autotuning candidate behind the rule M·N·K ≥ 2³¹ and not a weight gradient,
+which recovers almost all of the attainable gain, as an optional dependency (<code>nvidia-cutlass-dsl</code>, about
+0.6 s of JIT compile per tile configuration on first use).</li>
+<li><b>Route FP64 GEMMs through cuBLASLt's fixed-point emulation with the automatic strategy.</b>
+<code>CUBLAS_COMPUTE_64F_EMULATED_FIXEDPOINT</code> with <code>CUBLAS_EMULATION_STRATEGY_PERFORMANT</code> and dynamic
+mantissa control reached native-FP64 accuracy in every case and was never slower than native DGEMM: 5.5×–16.2× faster
+for n ≥ 1,024 on normal inputs and 6.5×–11.6× on wide-range inputs for n ≥ 4,096. It needs a workspace sized to the
+problem (hundreds of MB): with 64 MB it silently runs native DGEMM.</li>
+<li><b>Do not ship the Ozaki-II implementation now.</b> It is correct and fast (8.8×–19.7× over native at FP64
+accuracy for n ≥ 4,096) but cuBLAS's emulation is on or near the Pareto front almost everywhere and costs one
+compute-type flag. Ozaki-II's case is the FP8/FP4 variants of the paper on Blackwell tensor cores, which these GPUs
+were not used to test.</li>
+<li><b>Expose precision as a choice, not a backend.</b> FP16 has 10× lower error than BF16 at the same speed for
+normalized data, TF32 halves FP32 time at about 10⁻⁴ relative error, and BF16×9 emulation brings nothing on these
+GPUs. A <code>precision=</code> argument (fp32, tf32, bf16, fp16, fp64-auto) maps directly onto cuBLASLt compute types.</li>
+</ol>
+  </div>
+
+  <section>
+    <h2>Machines</h2>
+    <div class="tablewrap"><table><thead><tr><th class="">GPU</th><th class="">CPU</th><th class="">OS</th><th class="num">Arch</th><th class="num">SMs</th><th class="num">GPU memory</th><th class="num">CPU threads</th></tr></thead><tbody><tr><td class="">RTX 4090</td><td class="">Intel Core i9-12900K</td><td class="">Windows</td><td class="num">sm_89</td><td class="num">128</td><td class="num">24 GB</td><td class="num">24</td></tr><tr><td class="">L40</td><td class="">AMD EPYC-Milan Processor</td><td class="">Linux</td><td class="num">sm_89</td><td class="num">142</td><td class="num">47 GB</td><td class="num">16</td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">AMD EPYC 9B45</td><td class="">Linux</td><td class="num">sm_120</td><td class="num">46</td><td class="num">24 GB</td><td class="num">192</td></tr></tbody></table></div>
+    <p class="fignote">All Linux machines ran Ubuntu with driver 595 and the same Python environment (warp-lang 1.20.0, cuBLAS 13.11 from the <code>nvidia-cublas</code> wheel, CUTLASS CuTe DSL 4.9.0, PyTorch for references and graph capture); the RTX 4090 ran natively on Windows 11. The RTX 4090 drives a desktop, the RTX PRO 6000 is a quarter-GPU MIG slice (1g.24gb) on a shared server, and the L4 shared its GPU with another process at about 18% utilization during parts of the RL sweep; medians of repeated graph replays reduce that noise but do not remove it.</p>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>CUTLASS against cuBLASLt for RL-sized layers</h2>
+      
+<p>RL networks are small: a policy or critic layer multiplies a few thousand to 65,536 rows by matrices of 64 to 1,024
+columns, in the forward pass, the input gradient and the weight gradient. The hypothesis was that CUTLASS's simpler
+kernels would beat cuBLASLt's dispatch on such small problems. The comparison uses cuBLASLt's top heuristic algorithm
+and the best of all its candidates (what <code>linalg.gemm</code> runs after autotuning) against the best of nine
+tile configurations of CUTLASS's tensor-core GEMM (CuTe DSL, from 32×32 to 128×256 tiles, compiled once per tile and
+reused for every shape), and for FP32 against four tile configurations of CUTLASS's SIMT SGEMM. On the RTX PRO 6000
+the sm_120 TMA kernel was tried as well.</p>
+
+    </div>
+    <div class="legend"><span class="lg"><svg width="12" height="12"><circle class="mark s1" cx="6" cy="6" r="4"/></svg>forward Y = X W</span><span class="lg"><svg width="12" height="12"><circle class="mark s2" cx="6" cy="6" r="4"/></svg>input gradient dX = dY Wᵀ</span><span class="lg"><svg width="12" height="12"><circle class="mark s3" cx="6" cy="6" r="4"/></svg>weight gradient dW = Xᵀ dY</span></div>
+    <div class="grid"><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="RTX 4090"><text class="ctitle" x="52" y="15">RTX 4090</text><line class="grid" x1="97.6" x2="97.6" y1="26" y2="210"/><text class="tick" x="97.6" y="223" text-anchor="middle">1e7</text><line class="grid" x1="151.0" x2="151.0" y1="26" y2="210"/><text class="tick" x="151.0" y="223" text-anchor="middle">1e8</text><line class="grid" x1="204.4" x2="204.4" y1="26" y2="210"/><text class="tick" x="204.4" y="223" text-anchor="middle">1e9</text><line class="grid" x1="257.8" x2="257.8" y1="26" y2="210"/><text class="tick" x="257.8" y="223" text-anchor="middle">1e10</text><line class="grid" x1="311.2" x2="311.2" y1="26" y2="210"/><text class="tick" x="311.2" y="223" text-anchor="middle">1e11</text><line class="grid" x1="52" x2="328" y1="198.9" y2="198.9"/><text class="tick" x="47" y="202.4" text-anchor="end">0.5×</text><line class="grid" x1="52" x2="328" y1="164.3" y2="164.3"/><text class="tick" x="47" y="167.8" text-anchor="end">1×</text><line class="grid" x1="52" x2="328" y1="129.7" y2="129.7"/><text class="tick" x="47" y="133.2" text-anchor="end">2×</text><line class="grid" x1="52" x2="328" y1="95.1" y2="95.1"/><text class="tick" x="47" y="98.6" text-anchor="end">4×</text><line class="grid" x1="52" x2="328" y1="60.6" y2="60.6"/><text class="tick" x="47" y="64.1" text-anchor="end">8×</text><line class="grid" x1="52" x2="328" y1="26.0" y2="26.0"/><text class="tick" x="47" y="29.5" text-anchor="end">16×</text><line class="ref" x1="52" x2="328" y1="164.3" y2="164.3"/><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">GEMM work (FLOP)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">CUTLASS ÷ cuBLASLt time</text><circle class="mark s1" cx="93.6" cy="154.6" r="4" data-tip="RTX 4090 · BF16 fwd · M=256 K=64 N=256
+CUTLASS 9.9 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 8.1 µs · default 8.1 µs
+ratio 1.21×"/><circle class="mark s1" cx="125.7" cy="146.7" r="4" data-tip="RTX 4090 · BF16 fwd · M=256 K=256 N=256
+CUTLASS 17.9 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 12.6 µs · default 13.9 µs
+ratio 1.42×"/><circle class="mark s1" cx="157.9" cy="154.5" r="4" data-tip="RTX 4090 · BF16 fwd · M=256 K=512 N=512
+CUTLASS 12.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 10.2 µs · default 10.7 µs
+ratio 1.22×"/><circle class="mark s1" cx="190.0" cy="149.9" r="4" data-tip="RTX 4090 · BF16 fwd · M=256 K=1024 N=1024
+CUTLASS 20.8 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 15.6 µs · default 15.6 µs
+ratio 1.34×"/><circle class="mark s1" cx="61.4" cy="140.3" r="4" data-tip="RTX 4090 · BF16 fwd · M=256 K=256 N=16
+CUTLASS 8.6 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 5.3 µs · default 6.1 µs
+ratio 1.62×"/><circle class="mark s1" cx="125.7" cy="161.0" r="4" data-tip="RTX 4090 · BF16 fwd · M=1,024 K=64 N=256
+CUTLASS 8.8 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 8.3 µs · default 8.3 µs
+ratio 1.07×"/><circle class="mark s1" cx="157.9" cy="163.8" r="4" data-tip="RTX 4090 · BF16 fwd · M=1,024 K=256 N=256
+CUTLASS 9.3 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 9.2 µs · default 9.6 µs
+ratio 1.01×"/><circle class="mark s1" cx="190.0" cy="163.8" r="4" data-tip="RTX 4090 · BF16 fwd · M=1,024 K=512 N=512
+CUTLASS 12.9 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 12.8 µs · default 13.2 µs
+ratio 1.01×"/><circle class="mark s1" cx="222.1" cy="171.7" r="4" data-tip="RTX 4090 · BF16 fwd · M=1,024 K=1024 N=1024
+CUTLASS 21.4 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 24.8 µs · default 24.8 µs
+ratio 0.86×"/><circle class="mark s1" cx="93.6" cy="138.6" r="4" data-tip="RTX 4090 · BF16 fwd · M=1,024 K=256 N=16
+CUTLASS 6.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 3.9 µs · default 3.9 µs
+ratio 1.67×"/><circle class="mark s1" cx="157.9" cy="164.6" r="4" data-tip="RTX 4090 · BF16 fwd · M=4,096 K=64 N=256
+CUTLASS 6.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 6.4 µs · default 7.2 µs
+ratio 0.99×"/><circle class="mark s1" cx="190.0" cy="169.7" r="4" data-tip="RTX 4090 · BF16 fwd · M=4,096 K=256 N=256
+CUTLASS 7.2 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 8.0 µs · default 8.4 µs
+ratio 0.90×"/><circle class="mark s1" cx="222.1" cy="164.0" r="4" data-tip="RTX 4090 · BF16 fwd · M=4,096 K=512 N=512
+CUTLASS 17.2 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 17.1 µs · default 17.1 µs
+ratio 1.01×"/><circle class="mark s1" cx="254.3" cy="164.3" r="4" data-tip="RTX 4090 · BF16 fwd · M=4,096 K=1024 N=1024
+CUTLASS 56.0 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 56.0 µs · default 56.0 µs
+ratio 1.00×"/><circle class="mark s1" cx="125.7" cy="153.1" r="4" data-tip="RTX 4090 · BF16 fwd · M=4,096 K=256 N=16
+CUTLASS 5.3 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 4.2 µs · default 4.2 µs
+ratio 1.25×"/><circle class="mark s1" cx="190.0" cy="162.1" r="4" data-tip="RTX 4090 · BF16 fwd · M=16,384 K=64 N=256
+CUTLASS 9.1 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 8.8 µs · default 8.8 µs
+ratio 1.05×"/><circle class="mark s1" cx="222.1" cy="161.9" r="4" data-tip="RTX 4090 · BF16 fwd · M=16,384 K=256 N=256
+CUTLASS 18.8 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 17.9 µs · default 17.9 µs
+ratio 1.05×"/><circle class="mark s1" cx="254.3" cy="163.1" r="4" data-tip="RTX 4090 · BF16 fwd · M=16,384 K=512 N=512
+CUTLASS 57.9 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 56.6 µs · default 56.6 µs
+ratio 1.02×"/><circle class="mark s1" cx="286.4" cy="162.9" r="4" data-tip="RTX 4090 · BF16 fwd · M=16,384 K=1024 N=1024
+CUTLASS 212.1 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 206.1 µs · default 215.0 µs
+ratio 1.03×"/><circle class="mark s1" cx="157.9" cy="146.4" r="4" data-tip="RTX 4090 · BF16 fwd · M=16,384 K=256 N=16
+CUTLASS 8.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 6.0 µs · default 6.0 µs
+ratio 1.43×"/><circle class="mark s1" cx="222.1" cy="165.9" r="4" data-tip="RTX 4090 · BF16 fwd · M=65,536 K=64 N=256
+CUTLASS 23.0 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 23.7 µs · default 23.7 µs
+ratio 0.97×"/><circle class="mark s1" cx="254.3" cy="165.0" r="4" data-tip="RTX 4090 · BF16 fwd · M=65,536 K=256 N=256
+CUTLASS 59.5 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 60.4 µs · default 61.5 µs
+ratio 0.99×"/><circle class="mark s1" cx="286.4" cy="164.8" r="4" data-tip="RTX 4090 · BF16 fwd · M=65,536 K=512 N=512
+CUTLASS 215.3 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 217.6 µs · default 259.0 µs
+ratio 0.99×"/><circle class="mark s1" cx="318.6" cy="163.4" r="4" data-tip="RTX 4090 · BF16 fwd · M=65,536 K=1024 N=1024
+CUTLASS 878.4 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 862.6 µs · default 879.2 µs
+ratio 1.02×"/><circle class="mark s1" cx="190.0" cy="157.3" r="4" data-tip="RTX 4090 · BF16 fwd · M=65,536 K=256 N=16
+CUTLASS 24.0 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 20.8 µs · default 20.8 µs
+ratio 1.15×"/><circle class="mark s2" cx="93.6" cy="140.2" r="4" data-tip="RTX 4090 · BF16 dX · M=256 K=64 N=256
+CUTLASS 15.4 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 9.5 µs · default 17.1 µs
+ratio 1.62×"/><circle class="mark s2" cx="125.7" cy="159.3" r="4" data-tip="RTX 4090 · BF16 dX · M=256 K=256 N=256
+CUTLASS 10.4 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 9.4 µs · default 12.9 µs
+ratio 1.10×"/><circle class="mark s2" cx="157.9" cy="152.5" r="4" data-tip="RTX 4090 · BF16 dX · M=256 K=512 N=512
+CUTLASS 12.5 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 9.9 µs · default 10.3 µs
+ratio 1.27×"/><circle class="mark s2" cx="190.0" cy="151.5" r="4" data-tip="RTX 4090 · BF16 dX · M=256 K=1024 N=1024
+CUTLASS 15.6 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 12.1 µs · default 13.1 µs
+ratio 1.29×"/><circle class="mark s2" cx="61.4" cy="161.6" r="4" data-tip="RTX 4090 · BF16 dX · M=256 K=256 N=16
+CUTLASS 5.5 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 5.2 µs · default 10.1 µs
+ratio 1.06×"/><circle class="mark s2" cx="125.7" cy="130.2" r="4" data-tip="RTX 4090 · BF16 dX · M=1,024 K=64 N=256
+CUTLASS 18.5 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 9.3 µs · default 10.2 µs
+ratio 1.98×"/><circle class="mark s2" cx="157.9" cy="152.1" r="4" data-tip="RTX 4090 · BF16 dX · M=1,024 K=256 N=256
+CUTLASS 11.7 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 9.1 µs · default 9.8 µs
+ratio 1.28×"/><circle class="mark s2" cx="190.0" cy="154.6" r="4" data-tip="RTX 4090 · BF16 dX · M=1,024 K=512 N=512
+CUTLASS 15.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 12.6 µs · default 13.1 µs
+ratio 1.21×"/><circle class="mark s2" cx="222.1" cy="166.6" r="4" data-tip="RTX 4090 · BF16 dX · M=1,024 K=1024 N=1024
+CUTLASS 20.2 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 21.2 µs · default 21.5 µs
+ratio 0.95×"/><circle class="mark s2" cx="93.6" cy="156.2" r="4" data-tip="RTX 4090 · BF16 dX · M=1,024 K=256 N=16
+CUTLASS 4.9 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 4.2 µs · default 8.6 µs
+ratio 1.18×"/><circle class="mark s2" cx="157.9" cy="133.7" r="4" data-tip="RTX 4090 · BF16 dX · M=4,096 K=64 N=256
+CUTLASS 11.9 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 6.5 µs · default 6.9 µs
+ratio 1.85×"/><circle class="mark s2" cx="190.0" cy="147.9" r="4" data-tip="RTX 4090 · BF16 dX · M=4,096 K=256 N=256
+CUTLASS 11.2 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 8.0 µs · default 8.3 µs
+ratio 1.39×"/><circle class="mark s2" cx="222.1" cy="157.0" r="4" data-tip="RTX 4090 · BF16 dX · M=4,096 K=512 N=512
+CUTLASS 20.3 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 17.5 µs · default 17.7 µs
+ratio 1.16×"/><circle class="mark s2" cx="254.3" cy="163.0" r="4" data-tip="RTX 4090 · BF16 dX · M=4,096 K=1024 N=1024
+CUTLASS 57.6 µs (tensorop ((128, 256, 32), (2, 4, 1), 3))
+cuBLASLt autotuned 56.1 µs · default 56.1 µs
+ratio 1.03×"/><circle class="mark s2" cx="125.7" cy="140.5" r="4" data-tip="RTX 4090 · BF16 dX · M=4,096 K=256 N=16
+CUTLASS 6.4 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 4.0 µs · default 4.0 µs
+ratio 1.61×"/><circle class="mark s2" cx="190.0" cy="144.3" r="4" data-tip="RTX 4090 · BF16 dX · M=16,384 K=64 N=256
+CUTLASS 12.4 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 8.3 µs · default 9.3 µs
+ratio 1.49×"/><circle class="mark s2" cx="222.1" cy="166.9" r="4" data-tip="RTX 4090 · BF16 dX · M=16,384 K=256 N=256
+CUTLASS 18.7 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 19.8 µs · default 19.8 µs
+ratio 0.95×"/><circle class="mark s2" cx="254.3" cy="163.2" r="4" data-tip="RTX 4090 · BF16 dX · M=16,384 K=512 N=512
+CUTLASS 58.6 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 57.3 µs · default 57.3 µs
+ratio 1.02×"/><circle class="mark s2" cx="286.4" cy="162.2" r="4" data-tip="RTX 4090 · BF16 dX · M=16,384 K=1024 N=1024
+CUTLASS 216.3 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 207.2 µs · default 216.8 µs
+ratio 1.04×"/><circle class="mark s2" cx="157.9" cy="147.4" r="4" data-tip="RTX 4090 · BF16 dX · M=16,384 K=256 N=16
+CUTLASS 10.9 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 7.8 µs · default 7.8 µs
+ratio 1.40×"/><circle class="mark s2" cx="222.1" cy="162.7" r="4" data-tip="RTX 4090 · BF16 dX · M=65,536 K=64 N=256
+CUTLASS 24.7 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 23.9 µs · default 23.9 µs
+ratio 1.03×"/><circle class="mark s2" cx="254.3" cy="163.4" r="4" data-tip="RTX 4090 · BF16 dX · M=65,536 K=256 N=256
+CUTLASS 62.1 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 61.0 µs · default 61.0 µs
+ratio 1.02×"/><circle class="mark s2" cx="286.4" cy="163.4" r="4" data-tip="RTX 4090 · BF16 dX · M=65,536 K=512 N=512
+CUTLASS 219.0 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 214.9 µs · default 220.9 µs
+ratio 1.02×"/><circle class="mark s2" cx="318.6" cy="163.0" r="4" data-tip="RTX 4090 · BF16 dX · M=65,536 K=1024 N=1024
+CUTLASS 895.5 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 873.3 µs · default 897.2 µs
+ratio 1.03×"/><circle class="mark s2" cx="190.0" cy="162.4" r="4" data-tip="RTX 4090 · BF16 dX · M=65,536 K=256 N=16
+CUTLASS 21.2 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 20.4 µs · default 20.5 µs
+ratio 1.04×"/><circle class="mark s3" cx="93.6" cy="147.7" r="4" data-tip="RTX 4090 · BF16 dW · M=256 K=64 N=256
+CUTLASS 34.0 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 24.4 µs · default 25.3 µs
+ratio 1.39×"/><circle class="mark s3" cx="125.7" cy="157.7" r="4" data-tip="RTX 4090 · BF16 dW · M=256 K=256 N=256
+CUTLASS 8.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 7.4 µs · default 10.3 µs
+ratio 1.14×"/><circle class="mark s3" cx="157.9" cy="163.2" r="4" data-tip="RTX 4090 · BF16 dW · M=256 K=512 N=512
+CUTLASS 8.2 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 8.0 µs · default 8.1 µs
+ratio 1.02×"/><circle class="mark s3" cx="190.0" cy="166.9" r="4" data-tip="RTX 4090 · BF16 dW · M=256 K=1024 N=1024
+CUTLASS 9.8 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 10.3 µs · default 11.0 µs
+ratio 0.95×"/><circle class="mark s3" cx="61.4" cy="142.3" r="4" data-tip="RTX 4090 · BF16 dW · M=256 K=256 N=16
+CUTLASS 12.7 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 8.2 µs · default 12.5 µs
+ratio 1.55×"/><circle class="mark s3" cx="125.7" cy="112.7" r="4" data-tip="RTX 4090 · BF16 dW · M=1,024 K=64 N=256
+CUTLASS 35.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 12.6 µs · default 15.7 µs
+ratio 2.81×"/><circle class="mark s3" cx="157.9" cy="131.5" r="4" data-tip="RTX 4090 · BF16 dW · M=1,024 K=256 N=256
+CUTLASS 28.6 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 14.8 µs · default 15.2 µs
+ratio 1.93×"/><circle class="mark s3" cx="190.0" cy="160.4" r="4" data-tip="RTX 4090 · BF16 dW · M=1,024 K=512 N=512
+CUTLASS 19.9 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 18.4 µs · default 18.4 µs
+ratio 1.08×"/><circle class="mark s3" cx="222.1" cy="168.0" r="4" data-tip="RTX 4090 · BF16 dW · M=1,024 K=1024 N=1024
+CUTLASS 17.8 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 19.2 µs · default 19.2 µs
+ratio 0.93×"/><circle class="mark s3" cx="93.6" cy="109.4" r="4" data-tip="RTX 4090 · BF16 dW · M=1,024 K=256 N=16
+CUTLASS 23.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 7.8 µs · default 7.8 µs
+ratio 3.01×"/><circle class="mark s3" cx="157.9" cy="95.7" r="4" data-tip="RTX 4090 · BF16 dW · M=4,096 K=64 N=256
+CUTLASS 55.8 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 14.1 µs · default 14.6 µs
+ratio 3.95×"/><circle class="mark s3" cx="190.0" cy="107.7" r="4" data-tip="RTX 4090 · BF16 dW · M=4,096 K=256 N=256
+CUTLASS 43.8 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 14.1 µs · default 14.1 µs
+ratio 3.11×"/><circle class="mark s3" cx="222.1" cy="144.8" r="4" data-tip="RTX 4090 · BF16 dW · M=4,096 K=512 N=512
+CUTLASS 33.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 22.6 µs · default 22.7 µs
+ratio 1.48×"/><circle class="mark s3" cx="254.3" cy="163.4" r="4" data-tip="RTX 4090 · BF16 dW · M=4,096 K=1024 N=1024
+CUTLASS 55.4 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 54.4 µs · default 54.4 µs
+ratio 1.02×"/><circle class="mark s3" cx="125.7" cy="85.1" r="4" data-tip="RTX 4090 · BF16 dW · M=4,096 K=256 N=16
+CUTLASS 47.8 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 9.8 µs · default 9.8 µs
+ratio 4.89×"/><circle class="mark s3" cx="190.0" cy="65.4" r="4" data-tip="RTX 4090 · BF16 dW · M=16,384 K=64 N=256
+CUTLASS 105.9 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 14.6 µs · default 15.2 µs
+ratio 7.27×"/><circle class="mark s3" cx="222.1" cy="84.3" r="4" data-tip="RTX 4090 · BF16 dW · M=16,384 K=256 N=256
+CUTLASS 103.7 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 20.8 µs · default 21.0 µs
+ratio 4.98×"/><circle class="mark s3" cx="254.3" cy="135.4" r="4" data-tip="RTX 4090 · BF16 dW · M=16,384 K=512 N=512
+CUTLASS 103.6 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 58.1 µs · default 58.1 µs
+ratio 1.78×"/><circle class="mark s3" cx="286.4" cy="165.8" r="4" data-tip="RTX 4090 · BF16 dW · M=16,384 K=1024 N=1024
+CUTLASS 205.7 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 211.9 µs · default 230.5 µs
+ratio 0.97×"/><circle class="mark s3" cx="157.9" cy="41.8" r="4" data-tip="RTX 4090 · BF16 dW · M=16,384 K=256 N=16
+CUTLASS 160.1 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 13.7 µs · default 14.5 µs
+ratio 11.66×"/><circle class="mark s3" cx="222.1" cy="26.0" r="4" data-tip="RTX 4090 · BF16 dW · M=65,536 K=64 N=256
+CUTLASS 414.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 18.8 µs · default 19.4 µs
+ratio 22.06×"/><circle class="mark s3" cx="254.3" cy="66.1" r="4" data-tip="RTX 4090 · BF16 dW · M=65,536 K=256 N=256
+CUTLASS 406.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 56.8 µs · default 57.0 µs
+ratio 7.16×"/><circle class="mark s3" cx="286.4" cy="124.8" r="4" data-tip="RTX 4090 · BF16 dW · M=65,536 K=512 N=512
+CUTLASS 455.8 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 206.3 µs · default 206.3 µs
+ratio 2.21×"/><circle class="mark s3" cx="318.6" cy="163.9" r="4" data-tip="RTX 4090 · BF16 dW · M=65,536 K=1024 N=1024
+CUTLASS 878.0 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 871.2 µs · default 980.2 µs
+ratio 1.01×"/><circle class="mark s3" cx="190.0" cy="26.0" r="4" data-tip="RTX 4090 · BF16 dW · M=65,536 K=256 N=16
+CUTLASS 406.8 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 16.4 µs · default 18.5 µs
+ratio 24.78×"/></svg></figure><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="L40"><text class="ctitle" x="52" y="15">L40</text><line class="grid" x1="97.6" x2="97.6" y1="26" y2="210"/><text class="tick" x="97.6" y="223" text-anchor="middle">1e7</text><line class="grid" x1="151.0" x2="151.0" y1="26" y2="210"/><text class="tick" x="151.0" y="223" text-anchor="middle">1e8</text><line class="grid" x1="204.4" x2="204.4" y1="26" y2="210"/><text class="tick" x="204.4" y="223" text-anchor="middle">1e9</text><line class="grid" x1="257.8" x2="257.8" y1="26" y2="210"/><text class="tick" x="257.8" y="223" text-anchor="middle">1e10</text><line class="grid" x1="311.2" x2="311.2" y1="26" y2="210"/><text class="tick" x="311.2" y="223" text-anchor="middle">1e11</text><line class="grid" x1="52" x2="328" y1="198.9" y2="198.9"/><text class="tick" x="47" y="202.4" text-anchor="end">0.5×</text><line class="grid" x1="52" x2="328" y1="164.3" y2="164.3"/><text class="tick" x="47" y="167.8" text-anchor="end">1×</text><line class="grid" x1="52" x2="328" y1="129.7" y2="129.7"/><text class="tick" x="47" y="133.2" text-anchor="end">2×</text><line class="grid" x1="52" x2="328" y1="95.1" y2="95.1"/><text class="tick" x="47" y="98.6" text-anchor="end">4×</text><line class="grid" x1="52" x2="328" y1="60.6" y2="60.6"/><text class="tick" x="47" y="64.1" text-anchor="end">8×</text><line class="grid" x1="52" x2="328" y1="26.0" y2="26.0"/><text class="tick" x="47" y="29.5" text-anchor="end">16×</text><line class="ref" x1="52" x2="328" y1="164.3" y2="164.3"/><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">GEMM work (FLOP)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">CUTLASS ÷ cuBLASLt time</text><circle class="mark s1" cx="93.6" cy="158.3" r="4" data-tip="L40 · BF16 fwd · M=256 K=64 N=256
+CUTLASS 2.4 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 2.1 µs · default 102.1 µs
+ratio 1.13×"/><circle class="mark s1" cx="125.7" cy="109.1" r="4" data-tip="L40 · BF16 fwd · M=256 K=256 N=256
+CUTLASS 12.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 4.1 µs · default 9.7 µs
+ratio 3.02×"/><circle class="mark s1" cx="157.9" cy="119.8" r="4" data-tip="L40 · BF16 fwd · M=256 K=512 N=512
+CUTLASS 14.7 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 6.0 µs · default 77.3 µs
+ratio 2.44×"/><circle class="mark s1" cx="190.0" cy="132.7" r="4" data-tip="L40 · BF16 fwd · M=256 K=1024 N=1024
+CUTLASS 17.2 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 9.1 µs · default 26.5 µs
+ratio 1.88×"/><circle class="mark s1" cx="61.4" cy="154.1" r="4" data-tip="L40 · BF16 fwd · M=256 K=256 N=16
+CUTLASS 4.1 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 3.3 µs · default 12.2 µs
+ratio 1.23×"/><circle class="mark s1" cx="125.7" cy="169.7" r="4" data-tip="L40 · BF16 fwd · M=1,024 K=64 N=256
+CUTLASS 2.7 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 3.0 µs · default 9.1 µs
+ratio 0.90×"/><circle class="mark s1" cx="157.9" cy="160.4" r="4" data-tip="L40 · BF16 fwd · M=1,024 K=256 N=256
+CUTLASS 4.2 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 3.9 µs · default 20.0 µs
+ratio 1.08×"/><circle class="mark s1" cx="190.0" cy="128.0" r="4" data-tip="L40 · BF16 fwd · M=1,024 K=512 N=512
+CUTLASS 13.7 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 6.6 µs · default 14.8 µs
+ratio 2.07×"/><circle class="mark s1" cx="222.1" cy="177.7" r="4" data-tip="L40 · BF16 fwd · M=1,024 K=1024 N=1024
+CUTLASS 23.6 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 30.9 µs · default 33.7 µs
+ratio 0.76×"/><circle class="mark s1" cx="93.6" cy="114.5" r="4" data-tip="L40 · BF16 fwd · M=1,024 K=256 N=16
+CUTLASS 9.1 µs (tensorop ((128, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 3.3 µs · default 3.3 µs
+ratio 2.71×"/><circle class="mark s1" cx="157.9" cy="131.6" r="4" data-tip="L40 · BF16 fwd · M=4,096 K=64 N=256
+CUTLASS 7.2 µs (tensorop ((128, 256, 32), (2, 4, 1), 3))
+cuBLASLt autotuned 3.8 µs · default 10.6 µs
+ratio 1.93×"/><circle class="mark s1" cx="190.0" cy="177.1" r="4" data-tip="L40 · BF16 fwd · M=4,096 K=256 N=256
+CUTLASS 6.6 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 8.6 µs · default 13.7 µs
+ratio 0.77×"/><circle class="mark s1" cx="222.1" cy="164.4" r="4" data-tip="L40 · BF16 fwd · M=4,096 K=512 N=512
+CUTLASS 17.0 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 17.1 µs · default 17.1 µs
+ratio 1.00×"/><circle class="mark s1" cx="254.3" cy="165.4" r="4" data-tip="L40 · BF16 fwd · M=4,096 K=1024 N=1024
+CUTLASS 58.9 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 60.2 µs · default 60.2 µs
+ratio 0.98×"/><circle class="mark s1" cx="125.7" cy="150.9" r="4" data-tip="L40 · BF16 fwd · M=4,096 K=256 N=16
+CUTLASS 4.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 3.4 µs · default 3.5 µs
+ratio 1.31×"/><circle class="mark s1" cx="190.0" cy="164.7" r="4" data-tip="L40 · BF16 fwd · M=16,384 K=64 N=256
+CUTLASS 119.4 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 120.4 µs · default 120.4 µs
+ratio 0.99×"/><circle class="mark s1" cx="222.1" cy="166.5" r="4" data-tip="L40 · BF16 fwd · M=16,384 K=256 N=256
+CUTLASS 17.7 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 18.4 µs · default 18.5 µs
+ratio 0.96×"/><circle class="mark s1" cx="254.3" cy="165.1" r="4" data-tip="L40 · BF16 fwd · M=16,384 K=512 N=512
+CUTLASS 60.5 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 61.6 µs · default 61.6 µs
+ratio 0.98×"/><circle class="mark s1" cx="286.4" cy="164.6" r="4" data-tip="L40 · BF16 fwd · M=16,384 K=1024 N=1024
+CUTLASS 234.8 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 236.3 µs · default 259.1 µs
+ratio 0.99×"/><circle class="mark s1" cx="157.9" cy="140.4" r="4" data-tip="L40 · BF16 fwd · M=16,384 K=256 N=16
+CUTLASS 7.8 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 4.8 µs · default 5.0 µs
+ratio 1.61×"/><circle class="mark s1" cx="222.1" cy="167.2" r="4" data-tip="L40 · BF16 fwd · M=65,536 K=64 N=256
+CUTLASS 20.7 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 21.9 µs · default 21.9 µs
+ratio 0.94×"/><circle class="mark s1" cx="254.3" cy="163.1" r="4" data-tip="L40 · BF16 fwd · M=65,536 K=256 N=256
+CUTLASS 67.7 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 66.1 µs · default 66.3 µs
+ratio 1.02×"/><circle class="mark s1" cx="286.4" cy="168.5" r="4" data-tip="L40 · BF16 fwd · M=65,536 K=512 N=512
+CUTLASS 381.0 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 414.6 µs · default 490.4 µs
+ratio 0.92×"/><circle class="mark s1" cx="318.6" cy="168.2" r="4" data-tip="L40 · BF16 fwd · M=65,536 K=1024 N=1024
+CUTLASS 1.83 ms (tensorop ((128, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 1.98 ms · default 2.32 ms
+ratio 0.93×"/><circle class="mark s1" cx="190.0" cy="142.8" r="4" data-tip="L40 · BF16 fwd · M=65,536 K=256 N=16
+CUTLASS 76.5 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 49.7 µs · default 149.0 µs
+ratio 1.54×"/><circle class="mark s2" cx="93.6" cy="77.6" r="4" data-tip="L40 · BF16 dX · M=256 K=64 N=256
+CUTLASS 15.5 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 2.7 µs · default 2.7 µs
+ratio 5.69×"/><circle class="mark s2" cx="125.7" cy="206.6" r="4" data-tip="L40 · BF16 dX · M=256 K=256 N=256
+CUTLASS 4.0 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 9.2 µs · default 11.7 µs
+ratio 0.43×"/><circle class="mark s2" cx="157.9" cy="115.6" r="4" data-tip="L40 · BF16 dX · M=256 K=512 N=512
+CUTLASS 13.9 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 5.2 µs · default 13.0 µs
+ratio 2.65×"/><circle class="mark s2" cx="190.0" cy="153.9" r="4" data-tip="L40 · BF16 dX · M=256 K=1024 N=1024
+CUTLASS 18.6 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 15.1 µs · default 15.1 µs
+ratio 1.23×"/><circle class="mark s2" cx="61.4" cy="171.6" r="4" data-tip="L40 · BF16 dX · M=256 K=256 N=16
+CUTLASS 2.3 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 2.6 µs · default 10.4 µs
+ratio 0.86×"/><circle class="mark s2" cx="125.7" cy="159.1" r="4" data-tip="L40 · BF16 dX · M=1,024 K=64 N=256
+CUTLASS 10.4 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 9.4 µs · default 11.5 µs
+ratio 1.11×"/><circle class="mark s2" cx="157.9" cy="178.0" r="4" data-tip="L40 · BF16 dX · M=1,024 K=256 N=256
+CUTLASS 4.4 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 5.7 µs · default 11.0 µs
+ratio 0.76×"/><circle class="mark s2" cx="190.0" cy="182.8" r="4" data-tip="L40 · BF16 dX · M=1,024 K=512 N=512
+CUTLASS 6.9 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 10.0 µs · default 13.7 µs
+ratio 0.69×"/><circle class="mark s2" cx="222.1" cy="171.9" r="4" data-tip="L40 · BF16 dX · M=1,024 K=1024 N=1024
+CUTLASS 23.7 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 27.6 µs · default 95.8 µs
+ratio 0.86×"/><circle class="mark s2" cx="93.6" cy="164.0" r="4" data-tip="L40 · BF16 dX · M=1,024 K=256 N=16
+CUTLASS 2.3 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 2.3 µs · default 12.0 µs
+ratio 1.01×"/><circle class="mark s2" cx="157.9" cy="168.1" r="4" data-tip="L40 · BF16 dX · M=4,096 K=64 N=256
+CUTLASS 10.3 µs (tensorop ((128, 128, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 11.1 µs · default 12.5 µs
+ratio 0.93×"/><circle class="mark s2" cx="190.0" cy="167.4" r="4" data-tip="L40 · BF16 dX · M=4,096 K=256 N=256
+CUTLASS 6.7 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 7.1 µs · default 7.4 µs
+ratio 0.94×"/><circle class="mark s2" cx="222.1" cy="163.0" r="4" data-tip="L40 · BF16 dX · M=4,096 K=512 N=512
+CUTLASS 17.6 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 17.1 µs · default 17.1 µs
+ratio 1.03×"/><circle class="mark s2" cx="254.3" cy="164.5" r="4" data-tip="L40 · BF16 dX · M=4,096 K=1024 N=1024
+CUTLASS 60.5 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 60.7 µs · default 60.7 µs
+ratio 1.00×"/><circle class="mark s2" cx="125.7" cy="159.9" r="4" data-tip="L40 · BF16 dX · M=4,096 K=256 N=16
+CUTLASS 3.3 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 3.0 µs · default 3.0 µs
+ratio 1.09×"/><circle class="mark s2" cx="190.0" cy="166.0" r="4" data-tip="L40 · BF16 dX · M=16,384 K=64 N=256
+CUTLASS 6.8 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 7.0 µs · default 123.6 µs
+ratio 0.97×"/><circle class="mark s2" cx="222.1" cy="163.9" r="4" data-tip="L40 · BF16 dX · M=16,384 K=256 N=256
+CUTLASS 18.5 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 18.3 µs · default 18.3 µs
+ratio 1.01×"/><circle class="mark s2" cx="254.3" cy="165.1" r="4" data-tip="L40 · BF16 dX · M=16,384 K=512 N=512
+CUTLASS 61.7 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 62.6 µs · default 62.6 µs
+ratio 0.98×"/><circle class="mark s2" cx="286.4" cy="163.9" r="4" data-tip="L40 · BF16 dX · M=16,384 K=1024 N=1024
+CUTLASS 239.6 µs (tensorop ((128, 256, 32), (2, 4, 1), 3))
+cuBLASLt autotuned 238.0 µs · default 255.6 µs
+ratio 1.01×"/><circle class="mark s2" cx="157.9" cy="165.2" r="4" data-tip="L40 · BF16 dX · M=16,384 K=256 N=16
+CUTLASS 6.3 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 6.4 µs · default 6.4 µs
+ratio 0.98×"/><circle class="mark s2" cx="222.1" cy="164.1" r="4" data-tip="L40 · BF16 dX · M=65,536 K=64 N=256
+CUTLASS 20.2 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 20.1 µs · default 20.1 µs
+ratio 1.00×"/><circle class="mark s2" cx="254.3" cy="155.9" r="4" data-tip="L40 · BF16 dX · M=65,536 K=256 N=256
+CUTLASS 74.6 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 63.1 µs · default 70.2 µs
+ratio 1.18×"/><circle class="mark s2" cx="286.4" cy="153.6" r="4" data-tip="L40 · BF16 dX · M=65,536 K=512 N=512
+CUTLASS 361.8 µs (tensorop ((128, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 292.1 µs · default 431.3 µs
+ratio 1.24×"/><circle class="mark s2" cx="318.6" cy="164.4" r="4" data-tip="L40 · BF16 dX · M=65,536 K=1024 N=1024
+CUTLASS 2.24 ms (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 2.24 ms · default 2.32 ms
+ratio 1.00×"/><circle class="mark s2" cx="190.0" cy="160.0" r="4" data-tip="L40 · BF16 dX · M=65,536 K=256 N=16
+CUTLASS 33.4 µs (tensorop ((128, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 30.7 µs · default 160.0 µs
+ratio 1.09×"/><circle class="mark s3" cx="93.6" cy="152.9" r="4" data-tip="L40 · BF16 dW · M=256 K=64 N=256
+CUTLASS 11.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 9.1 µs · default 11.9 µs
+ratio 1.26×"/><circle class="mark s3" cx="125.7" cy="159.4" r="4" data-tip="L40 · BF16 dW · M=256 K=256 N=256
+CUTLASS 9.9 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 8.9 µs · default 87.6 µs
+ratio 1.10×"/><circle class="mark s3" cx="157.9" cy="113.7" r="4" data-tip="L40 · BF16 dW · M=256 K=512 N=512
+CUTLASS 11.2 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 4.1 µs · default 61.0 µs
+ratio 2.76×"/><circle class="mark s3" cx="190.0" cy="202.7" r="4" data-tip="L40 · BF16 dW · M=256 K=1024 N=1024
+CUTLASS 6.6 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 14.3 µs · default 135.0 µs
+ratio 0.46×"/><circle class="mark s3" cx="61.4" cy="114.4" r="4" data-tip="L40 · BF16 dW · M=256 K=256 N=16
+CUTLASS 10.1 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 3.7 µs · default 10.5 µs
+ratio 2.72×"/><circle class="mark s3" cx="125.7" cy="122.4" r="4" data-tip="L40 · BF16 dW · M=1,024 K=64 N=256
+CUTLASS 15.7 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 6.8 µs · default 11.0 µs
+ratio 2.32×"/><circle class="mark s3" cx="157.9" cy="133.2" r="4" data-tip="L40 · BF16 dW · M=1,024 K=256 N=256
+CUTLASS 10.2 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 5.5 µs · default 14.0 µs
+ratio 1.87×"/><circle class="mark s3" cx="190.0" cy="141.5" r="4" data-tip="L40 · BF16 dW · M=1,024 K=512 N=512
+CUTLASS 26.1 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 16.5 µs · default 16.5 µs
+ratio 1.58×"/><circle class="mark s3" cx="222.1" cy="164.2" r="4" data-tip="L40 · BF16 dW · M=1,024 K=1024 N=1024
+CUTLASS 23.6 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 23.6 µs · default 51.9 µs
+ratio 1.00×"/><circle class="mark s3" cx="93.6" cy="117.7" r="4" data-tip="L40 · BF16 dW · M=1,024 K=256 N=16
+CUTLASS 9.5 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 3.7 µs · default 10.5 µs
+ratio 2.54×"/><circle class="mark s3" cx="157.9" cy="69.0" r="4" data-tip="L40 · BF16 dW · M=4,096 K=64 N=256
+CUTLASS 36.3 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 5.4 µs · default 12.5 µs
+ratio 6.76×"/><circle class="mark s3" cx="190.0" cy="100.5" r="4" data-tip="L40 · BF16 dW · M=4,096 K=256 N=256
+CUTLASS 29.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 8.2 µs · default 8.2 µs
+ratio 3.59×"/><circle class="mark s3" cx="222.1" cy="141.8" r="4" data-tip="L40 · BF16 dW · M=4,096 K=512 N=512
+CUTLASS 30.0 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 19.1 µs · default 19.4 µs
+ratio 1.57×"/><circle class="mark s3" cx="254.3" cy="163.0" r="4" data-tip="L40 · BF16 dW · M=4,096 K=1024 N=1024
+CUTLASS 60.3 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 58.8 µs · default 58.8 µs
+ratio 1.03×"/><circle class="mark s3" cx="125.7" cy="26.0" r="4" data-tip="L40 · BF16 dW · M=4,096 K=256 N=16
+CUTLASS 149.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 5.0 µs · default 123.8 µs
+ratio 29.68×"/><circle class="mark s3" cx="190.0" cy="35.6" r="4" data-tip="L40 · BF16 dW · M=16,384 K=64 N=256
+CUTLASS 113.9 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 8.6 µs · default 9.1 µs
+ratio 13.21×"/><circle class="mark s3" cx="222.1" cy="74.3" r="4" data-tip="L40 · BF16 dW · M=16,384 K=256 N=256
+CUTLASS 112.2 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 18.5 µs · default 18.5 µs
+ratio 6.07×"/><circle class="mark s3" cx="254.3" cy="134.3" r="4" data-tip="L40 · BF16 dW · M=16,384 K=512 N=512
+CUTLASS 113.1 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 61.9 µs · default 61.9 µs
+ratio 1.83×"/><circle class="mark s3" cx="286.4" cy="168.6" r="4" data-tip="L40 · BF16 dW · M=16,384 K=1024 N=1024
+CUTLASS 261.9 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 285.6 µs · default 298.0 µs
+ratio 0.92×"/><circle class="mark s3" cx="157.9" cy="29.1" r="4" data-tip="L40 · BF16 dW · M=16,384 K=256 N=16
+CUTLASS 111.6 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 7.4 µs · default 8.2 µs
+ratio 15.04×"/><circle class="mark s3" cx="222.1" cy="26.0" r="4" data-tip="L40 · BF16 dW · M=65,536 K=64 N=256
+CUTLASS 432.2 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 18.1 µs · default 18.3 µs
+ratio 23.82×"/><circle class="mark s3" cx="254.3" cy="48.9" r="4" data-tip="L40 · BF16 dW · M=65,536 K=256 N=256
+CUTLASS 921.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 91.2 µs · default 186.5 µs
+ratio 10.11×"/><circle class="mark s3" cx="286.4" cy="117.9" r="4" data-tip="L40 · BF16 dW · M=65,536 K=512 N=512
+CUTLASS 1.05 ms (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 415.6 µs · default 415.6 µs
+ratio 2.54×"/><circle class="mark s3" cx="318.6" cy="161.5" r="4" data-tip="L40 · BF16 dW · M=65,536 K=1024 N=1024
+CUTLASS 2.10 ms (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 1.98 ms · default 2.37 ms
+ratio 1.06×"/><circle class="mark s3" cx="190.0" cy="26.0" r="4" data-tip="L40 · BF16 dW · M=65,536 K=256 N=16
+CUTLASS 927.7 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 24.2 µs · default 24.2 µs
+ratio 38.26×"/></svg></figure><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="RTX PRO 6000 (1/4 MIG)"><text class="ctitle" x="52" y="15">RTX PRO 6000 (1/4 MIG)</text><line class="grid" x1="97.6" x2="97.6" y1="26" y2="210"/><text class="tick" x="97.6" y="223" text-anchor="middle">1e7</text><line class="grid" x1="151.0" x2="151.0" y1="26" y2="210"/><text class="tick" x="151.0" y="223" text-anchor="middle">1e8</text><line class="grid" x1="204.4" x2="204.4" y1="26" y2="210"/><text class="tick" x="204.4" y="223" text-anchor="middle">1e9</text><line class="grid" x1="257.8" x2="257.8" y1="26" y2="210"/><text class="tick" x="257.8" y="223" text-anchor="middle">1e10</text><line class="grid" x1="311.2" x2="311.2" y1="26" y2="210"/><text class="tick" x="311.2" y="223" text-anchor="middle">1e11</text><line class="grid" x1="52" x2="328" y1="198.9" y2="198.9"/><text class="tick" x="47" y="202.4" text-anchor="end">0.5×</text><line class="grid" x1="52" x2="328" y1="164.3" y2="164.3"/><text class="tick" x="47" y="167.8" text-anchor="end">1×</text><line class="grid" x1="52" x2="328" y1="129.7" y2="129.7"/><text class="tick" x="47" y="133.2" text-anchor="end">2×</text><line class="grid" x1="52" x2="328" y1="95.1" y2="95.1"/><text class="tick" x="47" y="98.6" text-anchor="end">4×</text><line class="grid" x1="52" x2="328" y1="60.6" y2="60.6"/><text class="tick" x="47" y="64.1" text-anchor="end">8×</text><line class="grid" x1="52" x2="328" y1="26.0" y2="26.0"/><text class="tick" x="47" y="29.5" text-anchor="end">16×</text><line class="ref" x1="52" x2="328" y1="164.3" y2="164.3"/><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">GEMM work (FLOP)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">CUTLASS ÷ cuBLASLt time</text><circle class="mark s1" cx="93.6" cy="161.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=256 K=64 N=256
+CUTLASS 2.2 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 2.1 µs · default 2.1 µs
+ratio 1.05×"/><circle class="mark s1" cx="125.7" cy="158.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=256 K=256 N=256
+CUTLASS 3.3 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 2.9 µs · default 3.0 µs
+ratio 1.12×"/><circle class="mark s1" cx="157.9" cy="165.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=256 K=512 N=512
+CUTLASS 5.4 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 5.5 µs · default 5.7 µs
+ratio 0.98×"/><circle class="mark s1" cx="190.0" cy="172.5" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=256 K=1024 N=1024
+CUTLASS 12.0 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 14.2 µs · default 14.2 µs
+ratio 0.85×"/><circle class="mark s1" cx="61.4" cy="144.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=256 K=256 N=16
+CUTLASS 2.9 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 2.0 µs · default 2.6 µs
+ratio 1.49×"/><circle class="mark s1" cx="125.7" cy="161.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=1,024 K=64 N=256
+CUTLASS 3.1 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 3.0 µs · default 3.4 µs
+ratio 1.06×"/><circle class="mark s1" cx="157.9" cy="164.5" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=1,024 K=256 N=256
+CUTLASS 4.8 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 4.9 µs · default 6.2 µs
+ratio 1.00×"/><circle class="mark s1" cx="190.0" cy="169.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=1,024 K=512 N=512
+CUTLASS 11.0 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 12.1 µs · default 13.3 µs
+ratio 0.91×"/><circle class="mark s1" cx="222.1" cy="153.4" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=1,024 K=1024 N=1024
+CUTLASS 34.3 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 27.5 µs · default 51.5 µs
+ratio 1.25×"/><circle class="mark s1" cx="93.6" cy="143.5" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=1,024 K=256 N=16
+CUTLASS 3.3 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 2.2 µs · default 2.2 µs
+ratio 1.52×"/><circle class="mark s1" cx="157.9" cy="164.9" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=4,096 K=64 N=256
+CUTLASS 5.9 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 5.9 µs · default 6.8 µs
+ratio 0.99×"/><circle class="mark s1" cx="190.0" cy="157.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=4,096 K=256 N=256
+CUTLASS 12.1 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 10.5 µs · default 15.2 µs
+ratio 1.16×"/><circle class="mark s1" cx="222.1" cy="169.9" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=4,096 K=512 N=512
+CUTLASS 29.6 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 33.1 µs · default 53.9 µs
+ratio 0.89×"/><circle class="mark s1" cx="254.3" cy="163.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=4,096 K=1024 N=1024
+CUTLASS 103.3 µs (tensorop ((128, 256, 32), (2, 4, 1), 3))
+cuBLASLt autotuned 101.4 µs · default 189.7 µs
+ratio 1.02×"/><circle class="mark s1" cx="125.7" cy="149.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=4,096 K=256 N=16
+CUTLASS 4.9 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 3.7 µs · default 3.7 µs
+ratio 1.34×"/><circle class="mark s1" cx="190.0" cy="169.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=16,384 K=64 N=256
+CUTLASS 14.9 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 16.6 µs · default 19.0 µs
+ratio 0.90×"/><circle class="mark s1" cx="222.1" cy="169.5" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=16,384 K=256 N=256
+CUTLASS 32.1 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 35.6 µs · default 53.8 µs
+ratio 0.90×"/><circle class="mark s1" cx="254.3" cy="169.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=16,384 K=512 N=512
+CUTLASS 104.8 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 115.3 µs · default 191.5 µs
+ratio 0.91×"/><circle class="mark s1" cx="286.4" cy="167.0" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=16,384 K=1024 N=1024
+CUTLASS 382.0 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 403.4 µs · default 716.2 µs
+ratio 0.95×"/><circle class="mark s1" cx="157.9" cy="166.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=16,384 K=256 N=16
+CUTLASS 12.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 12.9 µs · default 15.5 µs
+ratio 0.96×"/><circle class="mark s1" cx="222.1" cy="154.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=65,536 K=64 N=256
+CUTLASS 116.1 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 96.0 µs · default 125.6 µs
+ratio 1.21×"/><circle class="mark s1" cx="254.3" cy="163.9" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=65,536 K=256 N=256
+CUTLASS 182.6 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 181.2 µs · default 218.8 µs
+ratio 1.01×"/><circle class="mark s1" cx="286.4" cy="192.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=65,536 K=512 N=512
+CUTLASS 418.3 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 731.4 µs · default 731.4 µs
+ratio 0.57×"/><circle class="mark s1" cx="318.6" cy="167.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=65,536 K=1024 N=1024
+CUTLASS 1.42 ms (tensorop ((128, 256, 32), (2, 4, 1), 3))
+cuBLASLt autotuned 1.50 ms · default 1.50 ms
+ratio 0.94×"/><circle class="mark s1" cx="190.0" cy="165.6" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 fwd · M=65,536 K=256 N=16
+CUTLASS 60.8 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 62.5 µs · default 63.4 µs
+ratio 0.97×"/><circle class="mark s2" cx="93.6" cy="143.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=256 K=64 N=256
+CUTLASS 3.2 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 2.1 µs · default 2.1 µs
+ratio 1.51×"/><circle class="mark s2" cx="125.7" cy="155.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=256 K=256 N=256
+CUTLASS 3.5 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 2.9 µs · default 3.0 µs
+ratio 1.20×"/><circle class="mark s2" cx="157.9" cy="163.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=256 K=512 N=512
+CUTLASS 5.4 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 5.3 µs · default 6.7 µs
+ratio 1.02×"/><circle class="mark s2" cx="190.0" cy="169.0" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=256 K=1024 N=1024
+CUTLASS 11.9 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 13.1 µs · default 13.1 µs
+ratio 0.91×"/><circle class="mark s2" cx="61.4" cy="171.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=256 K=256 N=16
+CUTLASS 2.0 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 2.3 µs · default 2.7 µs
+ratio 0.87×"/><circle class="mark s2" cx="125.7" cy="165.0" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=1,024 K=64 N=256
+CUTLASS 3.3 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 3.4 µs · default 3.5 µs
+ratio 0.99×"/><circle class="mark s2" cx="157.9" cy="165.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=1,024 K=256 N=256
+CUTLASS 4.8 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 4.8 µs · default 6.2 µs
+ratio 0.98×"/><circle class="mark s2" cx="190.0" cy="169.5" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=1,024 K=512 N=512
+CUTLASS 11.0 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 12.2 µs · default 13.4 µs
+ratio 0.90×"/><circle class="mark s2" cx="222.1" cy="155.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=1,024 K=1024 N=1024
+CUTLASS 34.5 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 29.0 µs · default 48.7 µs
+ratio 1.19×"/><circle class="mark s2" cx="93.6" cy="170.5" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=1,024 K=256 N=16
+CUTLASS 2.6 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 2.9 µs · default 4.3 µs
+ratio 0.88×"/><circle class="mark s2" cx="157.9" cy="155.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=4,096 K=64 N=256
+CUTLASS 5.4 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 4.5 µs · default 4.5 µs
+ratio 1.20×"/><circle class="mark s2" cx="190.0" cy="157.6" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=4,096 K=256 N=256
+CUTLASS 12.0 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 10.5 µs · default 15.6 µs
+ratio 1.14×"/><circle class="mark s2" cx="222.1" cy="168.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=4,096 K=512 N=512
+CUTLASS 30.2 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 33.0 µs · default 48.9 µs
+ratio 0.92×"/><circle class="mark s2" cx="254.3" cy="163.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=4,096 K=1024 N=1024
+CUTLASS 103.4 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 101.5 µs · default 179.7 µs
+ratio 1.02×"/><circle class="mark s2" cx="125.7" cy="165.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=4,096 K=256 N=16
+CUTLASS 5.1 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 5.3 µs · default 5.6 µs
+ratio 0.97×"/><circle class="mark s2" cx="190.0" cy="165.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=16,384 K=64 N=256
+CUTLASS 15.3 µs (tensorop ((64, 64, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 15.6 µs · default 15.6 µs
+ratio 0.98×"/><circle class="mark s2" cx="222.1" cy="169.4" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=16,384 K=256 N=256
+CUTLASS 32.4 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 35.9 µs · default 51.2 µs
+ratio 0.90×"/><circle class="mark s2" cx="254.3" cy="169.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=16,384 K=512 N=512
+CUTLASS 106.6 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 118.9 µs · default 181.3 µs
+ratio 0.90×"/><circle class="mark s2" cx="286.4" cy="167.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=16,384 K=1024 N=1024
+CUTLASS 381.3 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 403.1 µs · default 411.3 µs
+ratio 0.95×"/><circle class="mark s2" cx="157.9" cy="168.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=16,384 K=256 N=16
+CUTLASS 14.0 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 15.2 µs · default 18.5 µs
+ratio 0.92×"/><circle class="mark s2" cx="222.1" cy="164.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=65,536 K=64 N=256
+CUTLASS 114.0 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 114.1 µs · default 114.1 µs
+ratio 1.00×"/><circle class="mark s2" cx="254.3" cy="163.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=65,536 K=256 N=256
+CUTLASS 182.7 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 180.8 µs · default 204.5 µs
+ratio 1.01×"/><circle class="mark s2" cx="286.4" cy="190.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=65,536 K=512 N=512
+CUTLASS 416.7 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 707.3 µs · default 707.3 µs
+ratio 0.59×"/><circle class="mark s2" cx="318.6" cy="170.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=65,536 K=1024 N=1024
+CUTLASS 1.36 ms (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 1.53 ms · default 1.59 ms
+ratio 0.89×"/><circle class="mark s2" cx="190.0" cy="160.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dX · M=65,536 K=256 N=16
+CUTLASS 94.6 µs (tensorop ((128, 256, 32), (2, 4, 1), 3))
+cuBLASLt autotuned 88.0 µs · default 94.4 µs
+ratio 1.08×"/><circle class="mark s3" cx="93.6" cy="143.6" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=256 K=64 N=256
+CUTLASS 3.1 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 2.1 µs · default 2.1 µs
+ratio 1.51×"/><circle class="mark s3" cx="125.7" cy="158.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=256 K=256 N=256
+CUTLASS 3.3 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 3.0 µs · default 3.2 µs
+ratio 1.12×"/><circle class="mark s3" cx="157.9" cy="165.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=256 K=512 N=512
+CUTLASS 5.0 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 5.1 µs · default 5.2 µs
+ratio 0.98×"/><circle class="mark s3" cx="190.0" cy="158.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=256 K=1024 N=1024
+CUTLASS 12.3 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 11.0 µs · default 15.6 µs
+ratio 1.12×"/><circle class="mark s3" cx="61.4" cy="145.5" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=256 K=256 N=16
+CUTLASS 2.9 µs (tensorop ((32, 32, 32), (1, 1, 1), 3))
+cuBLASLt autotuned 2.0 µs · default 2.6 µs
+ratio 1.46×"/><circle class="mark s3" cx="125.7" cy="142.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=1,024 K=64 N=256
+CUTLASS 6.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 4.1 µs · default 4.1 µs
+ratio 1.56×"/><circle class="mark s3" cx="157.9" cy="169.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=1,024 K=256 N=256
+CUTLASS 6.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 7.3 µs · default 8.1 µs
+ratio 0.90×"/><circle class="mark s3" cx="190.0" cy="171.0" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=1,024 K=512 N=512
+CUTLASS 11.9 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 13.6 µs · default 14.6 µs
+ratio 0.87×"/><circle class="mark s3" cx="222.1" cy="153.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=1,024 K=1024 N=1024
+CUTLASS 34.3 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 27.5 µs · default 50.0 µs
+ratio 1.25×"/><circle class="mark s3" cx="93.6" cy="126.0" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=1,024 K=256 N=16
+CUTLASS 6.2 µs (tensorop ((32, 64, 32), (1, 2, 1), 3))
+cuBLASLt autotuned 2.9 µs · default 3.1 µs
+ratio 2.15×"/><circle class="mark s3" cx="157.9" cy="119.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=4,096 K=64 N=256
+CUTLASS 18.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 7.5 µs · default 8.1 µs
+ratio 2.47×"/><circle class="mark s3" cx="190.0" cy="157.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=4,096 K=256 N=256
+CUTLASS 18.8 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 16.3 µs · default 16.3 µs
+ratio 1.15×"/><circle class="mark s3" cx="222.1" cy="171.9" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=4,096 K=512 N=512
+CUTLASS 39.7 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 46.2 µs · default 62.5 µs
+ratio 0.86×"/><circle class="mark s3" cx="254.3" cy="158.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=4,096 K=1024 N=1024
+CUTLASS 123.0 µs (tensorop ((128, 128, 32), (2, 2, 1), 3))
+cuBLASLt autotuned 108.5 µs · default 216.0 µs
+ratio 1.13×"/><circle class="mark s3" cx="125.7" cy="94.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=4,096 K=256 N=16
+CUTLASS 18.6 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 4.6 µs · default 5.6 µs
+ratio 4.03×"/><circle class="mark s3" cx="190.0" cy="95.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=16,384 K=64 N=256
+CUTLASS 67.0 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 17.0 µs · default 19.6 µs
+ratio 3.95×"/><circle class="mark s3" cx="222.1" cy="147.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=16,384 K=256 N=256
+CUTLASS 67.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 48.4 µs · default 48.4 µs
+ratio 1.39×"/><circle class="mark s3" cx="254.3" cy="156.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=16,384 K=512 N=512
+CUTLASS 150.5 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 127.8 µs · default 201.8 µs
+ratio 1.18×"/><circle class="mark s3" cx="286.4" cy="166.0" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=16,384 K=1024 N=1024
+CUTLASS 482.0 µs (tensorop ((128, 256, 32), (2, 4, 1), 3))
+cuBLASLt autotuned 498.5 µs · default 748.0 µs
+ratio 0.97×"/><circle class="mark s3" cx="157.9" cy="76.0" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=16,384 K=256 N=16
+CUTLASS 67.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 11.5 µs · default 12.3 µs
+ratio 5.87×"/><circle class="mark s3" cx="222.1" cy="104.9" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=65,536 K=64 N=256
+CUTLASS 376.6 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 114.4 µs · default 115.0 µs
+ratio 3.29×"/><circle class="mark s3" cx="254.3" cy="130.9" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=65,536 K=256 N=256
+CUTLASS 369.4 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 189.1 µs · default 189.1 µs
+ratio 1.95×"/><circle class="mark s3" cx="286.4" cy="153.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=65,536 K=512 N=512
+CUTLASS 595.6 µs (tensorop ((64, 128, 32), (2, 2, 1), 4))
+cuBLASLt autotuned 482.5 µs · default 739.0 µs
+ratio 1.23×"/><circle class="mark s3" cx="318.6" cy="166.4" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=65,536 K=1024 N=1024
+CUTLASS 1.80 ms (tensorop ((128, 256, 32), (2, 4, 1), 3))
+cuBLASLt autotuned 1.88 ms · default 2.86 ms
+ratio 0.96×"/><circle class="mark s3" cx="190.0" cy="83.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · BF16 dW · M=65,536 K=256 N=16
+CUTLASS 348.5 µs (tensorop ((64, 64, 64), (2, 2, 1), 3))
+cuBLASLt autotuned 68.7 µs · default 68.7 µs
+ratio 5.07×"/></svg></figure></div>
+    <p class="fignote">BF16 operands, FP32 accumulation, BF16 output. Each point is one GEMM of a linear layer K → N over M rows (M from 256 to 65,536; layers 64→256, 256→256, 512→512, 1024→1024, 256→16): the fastest CUTLASS kernel divided by the fastest cuBLASLt candidate. Below the dashed line CUTLASS is faster. Times are medians of 5 replays of a CUDA graph of 20 calls. Hover a point for the shape, the times and the CUTLASS tile.</p>
+    <div class="tablewrap"><table><thead><tr><th class="">GPU</th><th class="">Precision</th><th class="num">Problems</th><th class="num">Autotuning saves</th><th class="num">CUTLASS on small problems</th><th class="num">CUTLASS on dW</th><th class="num">CUTLASS ≥5% faster</th><th class="num">CUTLASS saves (oracle)</th><th class="num">CUTLASS saves (rule)</th></tr></thead><tbody><tr><td class="">RTX 4090</td><td class="">BF16</td><td class="num">75</td><td class="num">5.3%</td><td class="num">1.64×</td><td class="num">2.60×</td><td class="num">5</td><td class="num">0.4%</td><td class="num">0.1%</td></tr><tr><td class="">RTX 4090</td><td class="">FP16</td><td class="num">75</td><td class="num">3.3%</td><td class="num">1.76×</td><td class="num">2.63×</td><td class="num">4</td><td class="num">0.5%</td><td class="num">0.3%</td></tr><tr><td class="">RTX 4090</td><td class="">FP32</td><td class="num">75</td><td class="num">2.9%</td><td class="num">2.63×</td><td class="num">4.63×</td><td class="num">2</td><td class="num">0.0%</td><td class="num">0.0%</td></tr><tr><td class="">L40</td><td class="">BF16</td><td class="num">75</td><td class="num">19.8%</td><td class="num">1.88×</td><td class="num">3.22×</td><td class="num">15</td><td class="num">2.7%</td><td class="num">2.0%</td></tr><tr><td class="">L40</td><td class="">FP16</td><td class="num">75</td><td class="num">15.1%</td><td class="num">1.60×</td><td class="num">2.72×</td><td class="num">17</td><td class="num">9.4%</td><td class="num">9.3%</td></tr><tr><td class="">L40</td><td class="">FP32</td><td class="num">75</td><td class="num">9.3%</td><td class="num">2.42×</td><td class="num">4.58×</td><td class="num">5</td><td class="num">0.7%</td><td class="num">0.6%</td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">BF16</td><td class="num">75</td><td class="num">20.1%</td><td class="num">1.29×</td><td class="num">1.61×</td><td class="num">23</td><td class="num">10.0%</td><td class="num">8.7%</td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">FP16</td><td class="num">75</td><td class="num">19.2%</td><td class="num">1.25×</td><td class="num">1.59×</td><td class="num">24</td><td class="num">9.7%</td><td class="num">8.2%</td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">FP32</td><td class="num">75</td><td class="num">4.4%</td><td class="num">2.10×</td><td class="num">3.41×</td><td class="num">2</td><td class="num">0.1%</td><td class="num">0.0%</td></tr></tbody></table></div>
+    <p class="fignote">"Autotuning saves": total time of cuBLASLt's top heuristic algorithm against the best of its candidates (at most 8 were offered, so <code>linalg.gemm</code>'s default <code>autotune=8</code> covers them all). The CUTLASS columns are relative to autotuned cuBLASLt: geometric-mean time ratio on small problems (under 2·10⁸ FLOP) and on weight gradients, count of problems where CUTLASS is at least 5% faster, and the share of total time saved by picking CUTLASS where it is faster (oracle) or by the rule "add CUTLASS candidates when M·N·K ≥ 2³¹, except for weight gradients".</p>
+    <div class="col">
+<p><b>Small problems.</b> The hypothesis does not hold: below 2·10⁸ FLOP, CUTLASS took 1.25×–2.63× the time of
+autotuned cuBLASLt. Small problems are bound by launch latency and by how few tiles fill the GPU, and cuBLASLt has
+small-tile and split-K kernels for exactly that case, while the example kernels have neither.</p>
+<p><b>Weight gradients.</b> dW = Xᵀ dY reduces over all M rows into a small K × N output. cuBLASLt splits that reduction
+across thread blocks; the CUTLASS kernels do not and took 1.59×–4.63× as long.</p>
+<p><b>Large forward and input-gradient GEMMs.</b> This is the only place CUTLASS wins, and only on some GPUs: on the RTX
+PRO 6000 partition, 65,536 × 512 × 512 in BF16 took 418 µs in CUTLASS against 730 µs in cuBLASLt, whose candidates for
+sm_120 are weak at these shapes, and on the L40 FP16 GEMMs of 1024-wide layers gained about 10%. On the RTX 4090 and
+for every FP32 problem, CUTLASS saves under 1% of total time.</p>
+<p><b>sm_120 kernel.</b> The Blackwell example kernel (TMA, warp-specialized) gave wrong results when one compiled kernel
+served several shapes; compiled per shape it was correct and was not faster than the Ampere-style kernel.</p>
+</div>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>Precision against time for one RL layer</h2>
+      
+<p>Choosing the precision matters far more than choosing the library. On one 1024 → 1024 layer over 16,384 rows, the
+16-bit GEMMs run 3.7–6× faster than FP32, TF32 runs about 2× faster at a relative error near 10⁻⁴, and FP16 has 10×
+lower error than BF16 at the same speed (three more mantissa bits; BF16's extra range is not needed for normalized
+activations). cuBLAS's BF16×9 emulation of FP32 reproduces FP32's error at FP32's speed on these GPUs. CUTLASS points
+sit on top of cuBLASLt's or slightly to their right.</p>
+
+    </div>
+    <div class="legend"><span class="lg"><svg width="12" height="12"><circle class="mark s1" cx="6" cy="6" r="4"/></svg>cuBLASLt (autotuned)</span><span class="lg"><svg width="12" height="12"><rect class="mark s2" x="2" y="2" width="8" height="8" rx="1.5"/></svg>CUTLASS (best tile)</span><span class="lg"><svg width="18" height="12"><line class="line s1" x1="1" x2="17" y1="6" y2="6"/></svg>Pareto front</span></div>
+    <div class="grid"><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="RTX 4090"><text class="ctitle" x="52" y="15">RTX 4090</text><line class="grid" x1="297.1" x2="297.1" y1="26" y2="210"/><text class="tick" x="297.1" y="223" text-anchor="middle">1000</text><line class="grid" x1="52" x2="328" y1="196.7" y2="196.7"/><text class="tick" x="47" y="200.2" text-anchor="end">1e-8</text><line class="grid" x1="52" x2="328" y1="171.2" y2="171.2"/><text class="tick" x="47" y="174.7" text-anchor="end">1e-7</text><line class="grid" x1="52" x2="328" y1="145.7" y2="145.7"/><text class="tick" x="47" y="149.2" text-anchor="end">1e-6</text><line class="grid" x1="52" x2="328" y1="120.2" y2="120.2"/><text class="tick" x="47" y="123.7" text-anchor="end">1e-5</text><line class="grid" x1="52" x2="328" y1="94.8" y2="94.8"/><text class="tick" x="47" y="98.3" text-anchor="end">1e-4</text><line class="grid" x1="52" x2="328" y1="69.3" y2="69.3"/><text class="tick" x="47" y="72.8" text-anchor="end">1e-3</text><line class="grid" x1="52" x2="328" y1="43.8" y2="43.8"/><text class="tick" x="47" y="47.3" text-anchor="end">0.01</text><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">time (µs)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">max error ÷ (|X||W|)</text><polyline class="front s1" points="102.1,69.4 102.6,91.5 193.3,97.3 263.9,154.2"/><circle class="mark s1" cx="102.1" cy="69.4" r="4" data-tip="BF16 cuBLASLt 206.1 µs, err 9.9e-04"/><circle class="mark s1" cx="102.6" cy="91.5" r="4" data-tip="FP16 cuBLASLt 207.0 µs, err 1.3e-04"/><circle class="mark s1" cx="265.2" cy="154.2" r="4" data-tip="FP32 cuBLASLt 772.4 µs, err 4.6e-07"/><circle class="mark s1" cx="193.3" cy="97.3" r="4" data-tip="TF32 cuBLASLt 431.5 µs, err 7.9e-05"/><circle class="mark s1" cx="263.9" cy="154.2" r="4" data-tip="BF16×9 cuBLASLt 764.3 µs, err 4.6e-07"/><text class="dlabel" x="109.1" y="72.9">BF16</text><text class="dlabel" x="109.6" y="95.0">FP16</text><text class="dlabel" x="272.2" y="157.7">FP32, BF16×9</text><text class="dlabel" x="200.3" y="100.8">TF32</text><rect class="mark s2" x="101.6" y="65.4" width="8" height="8" rx="1.5" data-tip="BF16 CUTLASS 212.1 µs, err 9.9e-04"/><rect class="mark s2" x="101.7" y="87.5" width="8" height="8" rx="1.5" data-tip="FP16 CUTLASS 212.2 µs, err 1.3e-04"/><rect class="mark s2" x="273.9" y="150.2" width="8" height="8" rx="1.5" data-tip="FP32 CUTLASS 856.2 µs, err 4.6e-07"/></svg></figure><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="L40"><text class="ctitle" x="52" y="15">L40</text><line class="grid" x1="243.6" x2="243.6" y1="26" y2="210"/><text class="tick" x="243.6" y="223" text-anchor="middle">1000</text><line class="grid" x1="52" x2="328" y1="196.7" y2="196.7"/><text class="tick" x="47" y="200.2" text-anchor="end">1e-8</text><line class="grid" x1="52" x2="328" y1="171.2" y2="171.2"/><text class="tick" x="47" y="174.7" text-anchor="end">1e-7</text><line class="grid" x1="52" x2="328" y1="145.7" y2="145.7"/><text class="tick" x="47" y="149.2" text-anchor="end">1e-6</text><line class="grid" x1="52" x2="328" y1="120.2" y2="120.2"/><text class="tick" x="47" y="123.7" text-anchor="end">1e-5</text><line class="grid" x1="52" x2="328" y1="94.8" y2="94.8"/><text class="tick" x="47" y="98.3" text-anchor="end">1e-4</text><line class="grid" x1="52" x2="328" y1="69.3" y2="69.3"/><text class="tick" x="47" y="72.8" text-anchor="end">1e-3</text><line class="grid" x1="52" x2="328" y1="43.8" y2="43.8"/><text class="tick" x="47" y="47.3" text-anchor="end">0.01</text><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">time (µs)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">max error ÷ (|X||W|)</text><polyline class="front s1" points="93.9,68.7 97.2,92.9 200.9,97.0 280.9,156.0 281.9,166.0"/><circle class="mark s1" cx="94.5" cy="68.7" r="4" data-tip="BF16 cuBLASLt 236.3 µs, err 1.1e-03"/><circle class="mark s1" cx="104.5" cy="92.9" r="4" data-tip="FP16 cuBLASLt 260.2 µs, err 1.2e-04"/><circle class="mark s1" cx="281.9" cy="166.0" r="4" data-tip="FP32 cuBLASLt 1.45 ms, err 1.6e-07"/><circle class="mark s1" cx="200.9" cy="97.0" r="4" data-tip="TF32 cuBLASLt 661.7 µs, err 8.2e-05"/><circle class="mark s1" cx="286.1" cy="166.0" r="4" data-tip="BF16×9 cuBLASLt 1.51 ms, err 1.6e-07"/><text class="dlabel" x="101.5" y="72.2">BF16</text><text class="dlabel" x="111.5" y="96.4">FP16</text><text class="dlabel" x="288.9" y="169.5">FP32, BF16×9</text><text class="dlabel" x="207.9" y="100.5">TF32</text><rect class="mark s2" x="89.9" y="64.7" width="8" height="8" rx="1.5" data-tip="BF16 CUTLASS 234.8 µs, err 1.1e-03"/><rect class="mark s2" x="93.2" y="88.9" width="8" height="8" rx="1.5" data-tip="FP16 CUTLASS 242.6 µs, err 1.2e-04"/><rect class="mark s2" x="276.9" y="152.0" width="8" height="8" rx="1.5" data-tip="FP32 CUTLASS 1.44 ms, err 3.9e-07"/></svg></figure><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="RTX PRO 6000 (1/4 MIG)"><text class="ctitle" x="52" y="15">RTX PRO 6000 (1/4 MIG)</text><line class="grid" x1="202.9" x2="202.9" y1="26" y2="210"/><text class="tick" x="202.9" y="223" text-anchor="middle">1000</text><line class="grid" x1="52" x2="328" y1="196.7" y2="196.7"/><text class="tick" x="47" y="200.2" text-anchor="end">1e-8</text><line class="grid" x1="52" x2="328" y1="171.2" y2="171.2"/><text class="tick" x="47" y="174.7" text-anchor="end">1e-7</text><line class="grid" x1="52" x2="328" y1="145.7" y2="145.7"/><text class="tick" x="47" y="149.2" text-anchor="end">1e-6</text><line class="grid" x1="52" x2="328" y1="120.2" y2="120.2"/><text class="tick" x="47" y="123.7" text-anchor="end">1e-5</text><line class="grid" x1="52" x2="328" y1="94.8" y2="94.8"/><text class="tick" x="47" y="98.3" text-anchor="end">1e-4</text><line class="grid" x1="52" x2="328" y1="69.3" y2="69.3"/><text class="tick" x="47" y="72.8" text-anchor="end">1e-3</text><line class="grid" x1="52" x2="328" y1="43.8" y2="43.8"/><text class="tick" x="47" y="47.3" text-anchor="end">0.01</text><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">time (µs)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">max error ÷ (|X||W|)</text><polyline class="front s1" points="96.0,92.7 187.7,96.6 263.3,156.8"/><circle class="mark s1" cx="104.5" cy="67.8" r="4" data-tip="BF16 cuBLASLt 403.4 µs, err 1.1e-03"/><circle class="mark s1" cx="104.6" cy="92.7" r="4" data-tip="FP16 cuBLASLt 403.6 µs, err 1.2e-04"/><circle class="mark s1" cx="263.3" cy="156.8" r="4" data-tip="FP32 cuBLASLt 1.74 ms, err 3.7e-07"/><circle class="mark s1" cx="187.7" cy="96.6" r="4" data-tip="TF32 cuBLASLt 869.3 µs, err 8.5e-05"/><circle class="mark s1" cx="263.3" cy="156.8" r="4" data-tip="BF16×9 cuBLASLt 1.75 ms, err 3.7e-07"/><text class="dlabel" x="111.5" y="71.3">BF16</text><text class="dlabel" x="111.6" y="96.2">FP16</text><text class="dlabel" x="270.3" y="160.3">FP32, BF16×9</text><text class="dlabel" x="194.7" y="100.1">TF32</text><rect class="mark s2" x="94.6" y="63.8" width="8" height="8" rx="1.5" data-tip="BF16 CUTLASS 382.0 µs, err 1.1e-03"/><rect class="mark s2" x="92.0" y="88.7" width="8" height="8" rx="1.5" data-tip="FP16 CUTLASS 372.8 µs, err 1.2e-04"/><rect class="mark s2" x="280.0" y="152.8" width="8" height="8" rx="1.5" data-tip="FP32 CUTLASS 2.11 ms, err 3.7e-07"/></svg></figure></div>
+    <p class="fignote">Forward GEMM of a 1024 → 1024 layer over 16,384 rows from FP32 operands (16-bit methods start from rounded copies; rounding is part of their error, conversion is not timed). Error: max |C − X W| ÷ (|X| |W|) against the exact product. The dashed line is the Pareto front.</p>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>FP64 on integer tensor cores</h2>
+      
+<p>These four GPUs run FP64 at 1/64 of the FP32 rate, while their INT8 tensor cores deliver several hundred times their FP64
+throughput. Emulating FP64 with exact integer GEMMs therefore pays off once the problem is large enough to hide the
+conversion work. Three methods were measured on square products from n = 512 to 16,384:</p>
+<ul class="plain">
+<li><b>Native</b> DGEMM through cuBLASLt.</li>
+<li><b>cuBLAS fixed-point emulation</b> (<code>CUBLAS_COMPUTE_64F_EMULATED_FIXEDPOINT</code>, an Ozaki-scheme-I
+implementation in cuBLASLt 13): fixed numbers of retained mantissa bits from 23 to 63, dynamic bits, and the automatic
+strategy.</li>
+<li><b>Ozaki scheme II on INT8</b> (the INT8 member of arXiv:2609.37693, as in GEMMul8), written for this study in
+Warp: power-of-two scaling per row and column, balanced INT8 residues modulo 6 to 20 coprime moduli, one batched
+INT8 GEMM per chunk of moduli, and Chinese-remainder reconstruction in exact 16-bit limbs held in INT32, so that only
+the final conversion uses FP64.</li>
+</ul>
+
+    </div>
+    <div class="legend"><span class="lg"><svg width="12" height="12"><path class="mark s3" d="M6,1 L11,6 L6,11 L1,6 Z"/></svg>native FP64</span><span class="lg"><svg width="12" height="12"><circle class="mark s1" cx="6" cy="6" r="4"/></svg>cuBLAS fixed-point emulation (retained bits)</span><span class="lg"><svg width="12" height="12"><rect class="mark s2" x="2" y="2" width="8" height="8" rx="1.5"/></svg>Ozaki-II on INT8 (moduli)</span><span class="lg"><svg width="18" height="12"><line class="line s3" x1="1" x2="17" y1="6" y2="6"/></svg>Pareto front</span></div>
+    <h3>Normal inputs (N(0, 1) entries)</h3>
+    <div class="grid"><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="RTX 4090 · n = 8,192"><text class="ctitle" x="52" y="15">RTX 4090 · n = 8,192</text><line class="grid" x1="172.2" x2="172.2" y1="26" y2="210"/><text class="tick" x="172.2" y="223" text-anchor="middle">100</text><line class="grid" x1="308.6" x2="308.6" y1="26" y2="210"/><text class="tick" x="308.6" y="223" text-anchor="middle">1000</text><line class="grid" x1="52" x2="328" y1="210.0" y2="210.0"/><text class="tick" x="47" y="213.5" text-anchor="end">1e-18</text><line class="grid" x1="52" x2="328" y1="179.3" y2="179.3"/><text class="tick" x="47" y="182.8" text-anchor="end">1e-15</text><line class="grid" x1="52" x2="328" y1="148.7" y2="148.7"/><text class="tick" x="47" y="152.2" text-anchor="end">1e-12</text><line class="grid" x1="52" x2="328" y1="118.0" y2="118.0"/><text class="tick" x="47" y="121.5" text-anchor="end">1e-9</text><line class="grid" x1="52" x2="328" y1="87.3" y2="87.3"/><text class="tick" x="47" y="90.8" text-anchor="end">1e-6</text><line class="grid" x1="52" x2="328" y1="56.7" y2="56.7"/><text class="tick" x="47" y="60.2" text-anchor="end">1e-3</text><line class="grid" x1="52" x2="328" y1="26.0" y2="26.0"/><text class="tick" x="47" y="29.5" text-anchor="end">1</text><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">time (ms)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">max error ÷ (|A||B|)</text><polyline class="front s3" points="76.0,97.0 97.8,103.8 105.6,130.0 112.0,155.2 118.3,179.6 125.5,199.3"/><path class="mark s3" d="M304.0,179.4 L309.0,184.4 L304.0,189.4 L299.0,184.4 Z" data-tip="RTX 4090 · normal inputs · n=8,192
+native FP64
+925.30 ms, max error 3.2e-16"/><polyline class="line s1" points="76.0,97.0 105.6,130.0 112.0,155.2 118.3,179.6 125.5,199.3 133.7,199.3 145.3,199.3 145.9,199.3"/><circle class="mark s1" cx="76.0" cy="97.0" r="4" data-tip="RTX 4090 · normal inputs · n=8,192
+cuBLAS emulation, 23 bits
+19.69 ms, max error 1.1e-07"/><circle class="mark s1" cx="105.6" cy="130.0" r="4" data-tip="RTX 4090 · normal inputs · n=8,192
+cuBLAS emulation, 31 bits
+32.44 ms, max error 6.7e-11"/><circle class="mark s1" cx="112.0" cy="155.2" r="4" data-tip="RTX 4090 · normal inputs · n=8,192
+cuBLAS emulation, 39 bits
+36.18 ms, max error 2.3e-13"/><circle class="mark s1" cx="118.3" cy="179.6" r="4" data-tip="RTX 4090 · normal inputs · n=8,192
+cuBLAS emulation, 47 bits
+40.19 ms, max error 9.5e-16"/><circle class="mark s1" cx="125.5" cy="199.3" r="4" data-tip="RTX 4090 · normal inputs · n=8,192
+cuBLAS emulation, 55 bits
+45.40 ms, max error 1.1e-17"/><circle class="mark s1" cx="133.7" cy="199.3" r="4" data-tip="RTX 4090 · normal inputs · n=8,192
+cuBLAS emulation, 63 bits
+52.17 ms, max error 1.1e-17"/><circle class="mark s1" cx="145.3" cy="199.3" r="4" data-tip="RTX 4090 · normal inputs · n=8,192
+cuBLAS emulation, performant bits
+63.47 ms, max error 1.1e-17"/><circle class="mark s1" cx="145.9" cy="199.3" r="4" data-tip="RTX 4090 · normal inputs · n=8,192
+cuBLAS emulation, dynamic bits (retained 58)
+64.09 ms, max error 1.1e-17"/><text class="dlabel" x="112.6" y="133.5">31</text><text class="dlabel" x="125.3" y="183.1">47</text><text class="dlabel" x="132.5" y="202.8">55</text><text class="dlabel" x="152.9" y="202.8">dynamic</text><polyline class="line s2" points="84.1,78.9 97.8,103.8 107.4,127.7 116.7,151.2 124.4,175.8 134.2,199.3 139.7,199.3 157.4,199.3"/><rect class="mark s2" x="80.1" y="74.9" width="8" height="8" rx="1.5" data-tip="RTX 4090 · normal inputs · n=8,192
+Ozaki-II INT8, 6 moduli
+22.59 ms, max error 6.7e-06"/><rect class="mark s2" x="93.8" y="99.8" width="8" height="8" rx="1.5" data-tip="RTX 4090 · normal inputs · n=8,192
+Ozaki-II INT8, 8 moduli
+28.44 ms, max error 2.4e-08"/><rect class="mark s2" x="103.4" y="123.7" width="8" height="8" rx="1.5" data-tip="RTX 4090 · normal inputs · n=8,192
+Ozaki-II INT8, 10 moduli
+33.44 ms, max error 1.1e-10"/><rect class="mark s2" x="112.7" y="147.2" width="8" height="8" rx="1.5" data-tip="RTX 4090 · normal inputs · n=8,192
+Ozaki-II INT8, 12 moduli
+39.18 ms, max error 5.7e-13"/><rect class="mark s2" x="120.4" y="171.8" width="8" height="8" rx="1.5" data-tip="RTX 4090 · normal inputs · n=8,192
+Ozaki-II INT8, 14 moduli
+44.56 ms, max error 2.2e-15"/><rect class="mark s2" x="130.2" y="195.3" width="8" height="8" rx="1.5" data-tip="RTX 4090 · normal inputs · n=8,192
+Ozaki-II INT8, 16 moduli
+52.60 ms, max error 1.1e-17"/><rect class="mark s2" x="135.7" y="195.3" width="8" height="8" rx="1.5" data-tip="RTX 4090 · normal inputs · n=8,192
+Ozaki-II INT8, 18 moduli
+57.76 ms, max error 1.1e-17"/><rect class="mark s2" x="153.4" y="195.3" width="8" height="8" rx="1.5" data-tip="RTX 4090 · normal inputs · n=8,192
+Ozaki-II INT8, 20 moduli
+77.84 ms, max error 1.1e-17"/><text class="dlabel" x="104.8" y="107.3">8</text><text class="dlabel" x="123.7" y="154.7">12</text><text class="dlabel" x="141.2" y="202.8">16</text></svg></figure><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="L40 · n = 8,192"><text class="ctitle" x="52" y="15">L40 · n = 8,192</text><line class="grid" x1="153.9" x2="153.9" y1="26" y2="210"/><text class="tick" x="153.9" y="223" text-anchor="middle">100</text><line class="grid" x1="308.5" x2="308.5" y1="26" y2="210"/><text class="tick" x="308.5" y="223" text-anchor="middle">1000</text><line class="grid" x1="52" x2="328" y1="210.0" y2="210.0"/><text class="tick" x="47" y="213.5" text-anchor="end">1e-18</text><line class="grid" x1="52" x2="328" y1="179.3" y2="179.3"/><text class="tick" x="47" y="182.8" text-anchor="end">1e-15</text><line class="grid" x1="52" x2="328" y1="148.7" y2="148.7"/><text class="tick" x="47" y="152.2" text-anchor="end">1e-12</text><line class="grid" x1="52" x2="328" y1="118.0" y2="118.0"/><text class="tick" x="47" y="121.5" text-anchor="end">1e-9</text><line class="grid" x1="52" x2="328" y1="87.3" y2="87.3"/><text class="tick" x="47" y="90.8" text-anchor="end">1e-6</text><line class="grid" x1="52" x2="328" y1="56.7" y2="56.7"/><text class="tick" x="47" y="60.2" text-anchor="end">1e-3</text><line class="grid" x1="52" x2="328" y1="26.0" y2="26.0"/><text class="tick" x="47" y="29.5" text-anchor="end">1</text><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">time (ms)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">max error ÷ (|A||B|)</text><polyline class="front s3" points="79.2,96.9 97.3,105.3 109.1,130.0 111.5,130.4 118.0,155.0 126.3,179.1 137.3,202.3 146.7,202.4"/><path class="mark s3" d="M300.8,181.6 L305.8,186.6 L300.8,191.6 L295.8,186.6 Z" data-tip="L40 · normal inputs · n=8,192
+native FP64
+891.93 ms, max error 1.9e-16"/><polyline class="line s1" points="79.2,96.9 109.1,130.0 118.0,155.0 126.3,179.1 137.3,202.3 142.0,202.3 146.7,202.4 150.1,202.4"/><circle class="mark s1" cx="79.2" cy="96.9" r="4" data-tip="L40 · normal inputs · n=8,192
+cuBLAS emulation, 23 bits
+32.90 ms, max error 1.2e-07"/><circle class="mark s1" cx="109.1" cy="130.0" r="4" data-tip="L40 · normal inputs · n=8,192
+cuBLAS emulation, 31 bits
+51.36 ms, max error 6.8e-11"/><circle class="mark s1" cx="118.0" cy="155.0" r="4" data-tip="L40 · normal inputs · n=8,192
+cuBLAS emulation, 39 bits
+58.64 ms, max error 2.4e-13"/><circle class="mark s1" cx="126.3" cy="179.1" r="4" data-tip="L40 · normal inputs · n=8,192
+cuBLAS emulation, 47 bits
+66.30 ms, max error 1.0e-15"/><circle class="mark s1" cx="137.3" cy="202.3" r="4" data-tip="L40 · normal inputs · n=8,192
+cuBLAS emulation, 55 bits
+78.16 ms, max error 5.6e-18"/><circle class="mark s1" cx="142.0" cy="202.3" r="4" data-tip="L40 · normal inputs · n=8,192
+cuBLAS emulation, 63 bits
+83.84 ms, max error 5.6e-18"/><circle class="mark s1" cx="146.7" cy="202.4" r="4" data-tip="L40 · normal inputs · n=8,192
+cuBLAS emulation, performant bits
+89.88 ms, max error 5.5e-18"/><circle class="mark s1" cx="150.1" cy="202.4" r="4" data-tip="L40 · normal inputs · n=8,192
+cuBLAS emulation, dynamic bits (retained 58)
+94.52 ms, max error 5.5e-18"/><text class="dlabel" x="116.1" y="133.5">31</text><text class="dlabel" x="133.3" y="182.6">47</text><text class="dlabel" x="144.3" y="205.8">55</text><text class="dlabel" x="157.1" y="205.9">dynamic</text><polyline class="line s2" points="81.2,79.1 97.3,105.3 111.5,130.4 124.0,151.3 126.5,176.9 139.1,202.3 141.4,199.4 152.4,199.4"/><rect class="mark s2" x="77.2" y="75.1" width="8" height="8" rx="1.5" data-tip="L40 · normal inputs · n=8,192
+Ozaki-II INT8, 6 moduli
+33.87 ms, max error 6.3e-06"/><rect class="mark s2" x="93.3" y="101.3" width="8" height="8" rx="1.5" data-tip="L40 · normal inputs · n=8,192
+Ozaki-II INT8, 8 moduli
+43.09 ms, max error 1.7e-08"/><rect class="mark s2" x="107.5" y="126.4" width="8" height="8" rx="1.5" data-tip="L40 · normal inputs · n=8,192
+Ozaki-II INT8, 10 moduli
+53.19 ms, max error 6.2e-11"/><rect class="mark s2" x="120.0" y="147.3" width="8" height="8" rx="1.5" data-tip="L40 · normal inputs · n=8,192
+Ozaki-II INT8, 12 moduli
+64.07 ms, max error 5.5e-13"/><rect class="mark s2" x="122.5" y="172.9" width="8" height="8" rx="1.5" data-tip="L40 · normal inputs · n=8,192
+Ozaki-II INT8, 14 moduli
+66.52 ms, max error 1.7e-15"/><rect class="mark s2" x="135.1" y="198.3" width="8" height="8" rx="1.5" data-tip="L40 · normal inputs · n=8,192
+Ozaki-II INT8, 16 moduli
+80.31 ms, max error 5.6e-18"/><rect class="mark s2" x="137.4" y="195.4" width="8" height="8" rx="1.5" data-tip="L40 · normal inputs · n=8,192
+Ozaki-II INT8, 18 moduli
+83.10 ms, max error 1.1e-17"/><rect class="mark s2" x="148.4" y="195.4" width="8" height="8" rx="1.5" data-tip="L40 · normal inputs · n=8,192
+Ozaki-II INT8, 20 moduli
+97.78 ms, max error 1.1e-17"/><text class="dlabel" x="104.3" y="108.8">8</text><text class="dlabel" x="131.0" y="154.8">12</text><text class="dlabel" x="146.1" y="205.8">16</text></svg></figure><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="RTX PRO 6000 (1/4 MIG) · n = 8,192"><text class="ctitle" x="52" y="15">RTX PRO 6000 (1/4 MIG) · n = 8,192</text><line class="grid" x1="105.0" x2="105.0" y1="26" y2="210"/><text class="tick" x="105.0" y="223" text-anchor="middle">100</text><line class="grid" x1="240.4" x2="240.4" y1="26" y2="210"/><text class="tick" x="240.4" y="223" text-anchor="middle">1000</text><line class="grid" x1="52" x2="328" y1="210.0" y2="210.0"/><text class="tick" x="47" y="213.5" text-anchor="end">1e-18</text><line class="grid" x1="52" x2="328" y1="179.3" y2="179.3"/><text class="tick" x="47" y="182.8" text-anchor="end">1e-15</text><line class="grid" x1="52" x2="328" y1="148.7" y2="148.7"/><text class="tick" x="47" y="152.2" text-anchor="end">1e-12</text><line class="grid" x1="52" x2="328" y1="118.0" y2="118.0"/><text class="tick" x="47" y="121.5" text-anchor="end">1e-9</text><line class="grid" x1="52" x2="328" y1="87.3" y2="87.3"/><text class="tick" x="47" y="90.8" text-anchor="end">1e-6</text><line class="grid" x1="52" x2="328" y1="56.7" y2="56.7"/><text class="tick" x="47" y="60.2" text-anchor="end">1e-3</text><line class="grid" x1="52" x2="328" y1="26.0" y2="26.0"/><text class="tick" x="47" y="29.5" text-anchor="end">1</text><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">time (ms)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">max error ÷ (|A||B|)</text><polyline class="front s3" points="75.9,97.7 94.4,105.4 99.9,129.1 104.5,129.4 107.3,155.3 114.2,180.2 120.3,202.4"/><path class="mark s3" d="M304.1,180.1 L309.1,185.1 L304.1,190.1 L299.1,185.1 Z" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+native FP64
+2954.40 ms, max error 2.7e-16"/><polyline class="line s1" points="75.9,97.7 99.9,129.1 107.3,155.3 114.2,180.2 120.3,202.4 128.4,202.3 137.9,202.4 140.4,202.4"/><circle class="mark s1" cx="75.9" cy="97.7" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+cuBLAS emulation, 23 bits
+60.98 ms, max error 9.8e-08"/><circle class="mark s1" cx="99.9" cy="129.1" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+cuBLAS emulation, 31 bits
+91.74 ms, max error 8.2e-11"/><circle class="mark s1" cx="107.3" cy="155.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+cuBLAS emulation, 39 bits
+104.10 ms, max error 2.3e-13"/><circle class="mark s1" cx="114.2" cy="180.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+cuBLAS emulation, 47 bits
+116.99 ms, max error 8.2e-16"/><circle class="mark s1" cx="120.3" cy="202.4" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+cuBLAS emulation, 55 bits
+129.88 ms, max error 5.6e-18"/><circle class="mark s1" cx="128.4" cy="202.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+cuBLAS emulation, 63 bits
+149.08 ms, max error 5.6e-18"/><circle class="mark s1" cx="137.9" cy="202.4" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+cuBLAS emulation, dynamic bits (retained 58)
+174.96 ms, max error 5.6e-18"/><circle class="mark s1" cx="140.4" cy="202.4" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+cuBLAS emulation, performant bits
+182.66 ms, max error 5.6e-18"/><text class="dlabel" x="106.9" y="132.6">31</text><text class="dlabel" x="121.2" y="183.7">47</text><text class="dlabel" x="127.3" y="205.9">55</text><text class="dlabel" x="144.9" y="205.9">dynamic</text><polyline class="line s2" points="80.3,81.4 94.4,105.4 104.5,129.4 114.6,151.7 122.2,176.7 128.9,202.3 135.5,199.2 148.6,199.2"/><rect class="mark s2" x="76.3" y="77.4" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+Ozaki-II INT8, 6 moduli
+65.79 ms, max error 3.8e-06"/><rect class="mark s2" x="90.4" y="101.4" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+Ozaki-II INT8, 8 moduli
+83.53 ms, max error 1.7e-08"/><rect class="mark s2" x="100.5" y="125.4" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+Ozaki-II INT8, 10 moduli
+99.27 ms, max error 7.6e-11"/><rect class="mark s2" x="110.6" y="147.7" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+Ozaki-II INT8, 12 moduli
+117.81 ms, max error 5.1e-13"/><rect class="mark s2" x="118.2" y="172.7" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+Ozaki-II INT8, 14 moduli
+133.97 ms, max error 1.8e-15"/><rect class="mark s2" x="124.9" y="198.3" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+Ozaki-II INT8, 16 moduli
+150.27 ms, max error 5.6e-18"/><rect class="mark s2" x="131.5" y="195.2" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+Ozaki-II INT8, 18 moduli
+168.01 ms, max error 1.1e-17"/><rect class="mark s2" x="144.6" y="195.2" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · normal inputs · n=8,192
+Ozaki-II INT8, 20 moduli
+210.09 ms, max error 1.1e-17"/><text class="dlabel" x="101.4" y="108.9">8</text><text class="dlabel" x="121.6" y="155.2">12</text><text class="dlabel" x="135.9" y="205.8">16</text></svg></figure></div>
+    <h3>Wide dynamic range (N(0, 1) · e<sup>4 N(0, 1)</sup>, about 2²⁰ within a row)</h3>
+    <div class="grid"><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="RTX 4090 · n = 8,192"><text class="ctitle" x="52" y="15">RTX 4090 · n = 8,192</text><line class="grid" x1="170.3" x2="170.3" y1="26" y2="210"/><text class="tick" x="170.3" y="223" text-anchor="middle">100</text><line class="grid" x1="305.0" x2="305.0" y1="26" y2="210"/><text class="tick" x="305.0" y="223" text-anchor="middle">1000</text><line class="grid" x1="52" x2="328" y1="210.0" y2="210.0"/><text class="tick" x="47" y="213.5" text-anchor="end">1e-18</text><line class="grid" x1="52" x2="328" y1="179.3" y2="179.3"/><text class="tick" x="47" y="182.8" text-anchor="end">1e-15</text><line class="grid" x1="52" x2="328" y1="148.7" y2="148.7"/><text class="tick" x="47" y="152.2" text-anchor="end">1e-12</text><line class="grid" x1="52" x2="328" y1="118.0" y2="118.0"/><text class="tick" x="47" y="121.5" text-anchor="end">1e-9</text><line class="grid" x1="52" x2="328" y1="87.3" y2="87.3"/><text class="tick" x="47" y="90.8" text-anchor="end">1e-6</text><line class="grid" x1="52" x2="328" y1="56.7" y2="56.7"/><text class="tick" x="47" y="60.2" text-anchor="end">1e-3</text><line class="grid" x1="52" x2="328" y1="26.0" y2="26.0"/><text class="tick" x="47" y="29.5" text-anchor="end">1</text><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">time (ms)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">max error ÷ (|A||B|)</text><polyline class="front s3" points="75.7,27.5 97.6,29.7 105.5,48.3 114.3,77.4 117.0,78.5 120.9,97.8 126.8,124.5 134.1,148.2 161.2,186.2"/><path class="mark s3" d="M304.3,164.8 L309.3,169.8 L304.3,174.8 L299.3,169.8 Z" data-tip="RTX 4090 · wide inputs · n=8,192
+native FP64
+987.07 ms, max error 8.6e-15"/><polyline class="line s1" points="75.7,27.5 105.5,48.3 114.3,77.4 120.9,97.8 126.8,124.5 134.1,148.2 161.2,186.2 165.1,186.2"/><circle class="mark s1" cx="75.7" cy="27.5" r="4" data-tip="RTX 4090 · wide inputs · n=8,192
+cuBLAS emulation, 23 bits
+19.85 ms, max error 7.2e-01"/><circle class="mark s1" cx="105.5" cy="48.3" r="4" data-tip="RTX 4090 · wide inputs · n=8,192
+cuBLAS emulation, 31 bits
+33.03 ms, max error 6.6e-03"/><circle class="mark s1" cx="114.3" cy="77.4" r="4" data-tip="RTX 4090 · wide inputs · n=8,192
+cuBLAS emulation, 39 bits
+38.35 ms, max error 9.4e-06"/><circle class="mark s1" cx="120.9" cy="97.8" r="4" data-tip="RTX 4090 · wide inputs · n=8,192
+cuBLAS emulation, 47 bits
+42.94 ms, max error 9.5e-08"/><circle class="mark s1" cx="126.8" cy="124.5" r="4" data-tip="RTX 4090 · wide inputs · n=8,192
+cuBLAS emulation, 55 bits
+47.55 ms, max error 2.3e-10"/><circle class="mark s1" cx="134.1" cy="148.2" r="4" data-tip="RTX 4090 · wide inputs · n=8,192
+cuBLAS emulation, 63 bits
+53.82 ms, max error 1.1e-12"/><circle class="mark s1" cx="161.2" cy="186.2" r="4" data-tip="RTX 4090 · wide inputs · n=8,192
+cuBLAS emulation, performant bits
+85.52 ms, max error 2.1e-16"/><circle class="mark s1" cx="165.1" cy="186.2" r="4" data-tip="RTX 4090 · wide inputs · n=8,192
+cuBLAS emulation, dynamic bits (retained 94)
+91.46 ms, max error 2.1e-16"/><text class="dlabel" x="112.5" y="51.8">31</text><text class="dlabel" x="127.9" y="101.3">47</text><text class="dlabel" x="133.8" y="128.0">55</text><text class="dlabel" x="172.1" y="189.7">dynamic</text><polyline class="line s2" points="84.4,27.3 97.6,29.7 108.6,48.2 117.0,78.5 125.5,96.4 133.0,119.0 139.3,136.2 154.5,136.2"/><rect class="mark s2" x="80.4" y="23.3" width="8" height="8" rx="1.5" data-tip="RTX 4090 · wide inputs · n=8,192
+Ozaki-II INT8, 6 moduli
+23.02 ms, max error 7.4e-01"/><rect class="mark s2" x="93.6" y="25.7" width="8" height="8" rx="1.5" data-tip="RTX 4090 · wide inputs · n=8,192
+Ozaki-II INT8, 8 moduli
+28.85 ms, max error 4.3e-01"/><rect class="mark s2" x="104.6" y="44.2" width="8" height="8" rx="1.5" data-tip="RTX 4090 · wide inputs · n=8,192
+Ozaki-II INT8, 10 moduli
+34.83 ms, max error 6.8e-03"/><rect class="mark s2" x="113.0" y="74.5" width="8" height="8" rx="1.5" data-tip="RTX 4090 · wide inputs · n=8,192
+Ozaki-II INT8, 12 moduli
+40.23 ms, max error 7.2e-06"/><rect class="mark s2" x="121.5" y="92.4" width="8" height="8" rx="1.5" data-tip="RTX 4090 · wide inputs · n=8,192
+Ozaki-II INT8, 14 moduli
+46.48 ms, max error 1.3e-07"/><rect class="mark s2" x="129.0" y="115.0" width="8" height="8" rx="1.5" data-tip="RTX 4090 · wide inputs · n=8,192
+Ozaki-II INT8, 16 moduli
+52.84 ms, max error 7.9e-10"/><rect class="mark s2" x="135.3" y="132.2" width="8" height="8" rx="1.5" data-tip="RTX 4090 · wide inputs · n=8,192
+Ozaki-II INT8, 18 moduli
+58.81 ms, max error 1.6e-11"/><rect class="mark s2" x="150.5" y="132.2" width="8" height="8" rx="1.5" data-tip="RTX 4090 · wide inputs · n=8,192
+Ozaki-II INT8, 20 moduli
+76.29 ms, max error 1.6e-11"/><text class="dlabel" x="104.6" y="33.2">8</text><text class="dlabel" x="124.0" y="82.0">12</text><text class="dlabel" x="140.0" y="122.5">16</text></svg></figure><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="L40 · n = 8,192"><text class="ctitle" x="52" y="15">L40 · n = 8,192</text><line class="grid" x1="169.4" x2="169.4" y1="26" y2="210"/><text class="tick" x="169.4" y="223" text-anchor="middle">100</text><line class="grid" x1="310.2" x2="310.2" y1="26" y2="210"/><text class="tick" x="310.2" y="223" text-anchor="middle">1000</text><line class="grid" x1="52" x2="328" y1="210.0" y2="210.0"/><text class="tick" x="47" y="213.5" text-anchor="end">1e-18</text><line class="grid" x1="52" x2="328" y1="179.3" y2="179.3"/><text class="tick" x="47" y="182.8" text-anchor="end">1e-15</text><line class="grid" x1="52" x2="328" y1="148.7" y2="148.7"/><text class="tick" x="47" y="152.2" text-anchor="end">1e-12</text><line class="grid" x1="52" x2="328" y1="118.0" y2="118.0"/><text class="tick" x="47" y="121.5" text-anchor="end">1e-9</text><line class="grid" x1="52" x2="328" y1="87.3" y2="87.3"/><text class="tick" x="47" y="90.8" text-anchor="end">1e-6</text><line class="grid" x1="52" x2="328" y1="56.7" y2="56.7"/><text class="tick" x="47" y="60.2" text-anchor="end">1e-3</text><line class="grid" x1="52" x2="328" y1="26.0" y2="26.0"/><text class="tick" x="47" y="29.5" text-anchor="end">1</text><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">time (ms)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">max error ÷ (|A||B|)</text><polyline class="front s3" points="76.8,38.9 126.7,63.9 135.8,90.2 143.7,110.4 151.6,136.5 159.4,163.0 182.6,185.8"/><path class="mark s3" d="M303.2,165.3 L308.2,170.3 L303.2,175.3 L298.2,170.3 Z" data-tip="L40 · wide inputs · n=8,192
+native FP64
+891.89 ms, max error 7.6e-15"/><polyline class="line s1" points="76.8,38.9 126.7,63.9 135.8,90.2 143.7,110.4 151.6,136.5 159.4,163.0 182.6,185.8 205.5,185.8"/><circle class="mark s1" cx="76.8" cy="38.9" r="4" data-tip="L40 · wide inputs · n=8,192
+cuBLAS emulation, 23 bits
+22.02 ms, max error 5.5e-02"/><circle class="mark s1" cx="126.7" cy="63.9" r="4" data-tip="L40 · wide inputs · n=8,192
+cuBLAS emulation, 31 bits
+49.78 ms, max error 2.0e-04"/><circle class="mark s1" cx="135.8" cy="90.2" r="4" data-tip="L40 · wide inputs · n=8,192
+cuBLAS emulation, 39 bits
+57.76 ms, max error 5.3e-07"/><circle class="mark s1" cx="143.7" cy="110.4" r="4" data-tip="L40 · wide inputs · n=8,192
+cuBLAS emulation, 47 bits
+65.72 ms, max error 5.6e-09"/><circle class="mark s1" cx="151.6" cy="136.5" r="4" data-tip="L40 · wide inputs · n=8,192
+cuBLAS emulation, 55 bits
+74.81 ms, max error 1.5e-11"/><circle class="mark s1" cx="159.4" cy="163.0" r="4" data-tip="L40 · wide inputs · n=8,192
+cuBLAS emulation, 63 bits
+85.01 ms, max error 4.0e-14"/><circle class="mark s1" cx="182.6" cy="185.8" r="4" data-tip="L40 · wide inputs · n=8,192
+cuBLAS emulation, performant bits
+124.26 ms, max error 2.3e-16"/><circle class="mark s1" cx="205.5" cy="185.8" r="4" data-tip="L40 · wide inputs · n=8,192
+cuBLAS emulation, dynamic bits (retained 94)
+180.64 ms, max error 2.3e-16"/><text class="dlabel" x="133.7" y="67.4">31</text><text class="dlabel" x="150.7" y="113.9">47</text><text class="dlabel" x="158.6" y="140.0">55</text><text class="dlabel" x="212.5" y="189.3">dynamic</text><polyline class="line s2" points="117.7,38.2 130.8,60.9 136.6,29.5 141.1,86.2 147.1,109.5 155.5,132.3 161.7,154.7 168.4,154.7"/><rect class="mark s2" x="113.7" y="34.2" width="8" height="8" rx="1.5" data-tip="L40 · wide inputs · n=8,192
+Ozaki-II INT8, 8 moduli
+42.95 ms, max error 6.4e-02"/><rect class="mark s2" x="126.8" y="56.9" width="8" height="8" rx="1.5" data-tip="L40 · wide inputs · n=8,192
+Ozaki-II INT8, 10 moduli
+53.27 ms, max error 3.8e-04"/><rect class="mark s2" x="132.6" y="25.5" width="8" height="8" rx="1.5" data-tip="L40 · wide inputs · n=8,192
+Ozaki-II INT8, 6 moduli
+58.58 ms, max error 4.6e-01"/><rect class="mark s2" x="137.1" y="82.2" width="8" height="8" rx="1.5" data-tip="L40 · wide inputs · n=8,192
+Ozaki-II INT8, 12 moduli
+63.03 ms, max error 1.3e-06"/><rect class="mark s2" x="143.1" y="105.5" width="8" height="8" rx="1.5" data-tip="L40 · wide inputs · n=8,192
+Ozaki-II INT8, 14 moduli
+69.55 ms, max error 6.7e-09"/><rect class="mark s2" x="151.5" y="128.3" width="8" height="8" rx="1.5" data-tip="L40 · wide inputs · n=8,192
+Ozaki-II INT8, 16 moduli
+79.67 ms, max error 4.0e-11"/><rect class="mark s2" x="157.7" y="150.7" width="8" height="8" rx="1.5" data-tip="L40 · wide inputs · n=8,192
+Ozaki-II INT8, 18 moduli
+88.19 ms, max error 2.6e-13"/><rect class="mark s2" x="164.4" y="150.7" width="8" height="8" rx="1.5" data-tip="L40 · wide inputs · n=8,192
+Ozaki-II INT8, 20 moduli
+98.49 ms, max error 2.6e-13"/><text class="dlabel" x="124.7" y="41.7">8</text><text class="dlabel" x="148.1" y="89.7">12</text><text class="dlabel" x="162.5" y="135.8">16</text></svg></figure><figure class="panel"><svg class="chart" viewBox="0 0 340 250" role="img" aria-label="RTX PRO 6000 (1/4 MIG) · n = 8,192"><text class="ctitle" x="52" y="15">RTX PRO 6000 (1/4 MIG) · n = 8,192</text><line class="grid" x1="102.8" x2="102.8" y1="26" y2="210"/><text class="tick" x="102.8" y="223" text-anchor="middle">100</text><line class="grid" x1="239.6" x2="239.6" y1="26" y2="210"/><text class="tick" x="239.6" y="223" text-anchor="middle">1000</text><line class="grid" x1="52" x2="328" y1="210.0" y2="210.0"/><text class="tick" x="47" y="213.5" text-anchor="end">1e-18</text><line class="grid" x1="52" x2="328" y1="179.3" y2="179.3"/><text class="tick" x="47" y="182.8" text-anchor="end">1e-15</text><line class="grid" x1="52" x2="328" y1="148.7" y2="148.7"/><text class="tick" x="47" y="152.2" text-anchor="end">1e-12</text><line class="grid" x1="52" x2="328" y1="118.0" y2="118.0"/><text class="tick" x="47" y="121.5" text-anchor="end">1e-9</text><line class="grid" x1="52" x2="328" y1="87.3" y2="87.3"/><text class="tick" x="47" y="90.8" text-anchor="end">1e-6</text><line class="grid" x1="52" x2="328" y1="56.7" y2="56.7"/><text class="tick" x="47" y="60.2" text-anchor="end">1e-3</text><line class="grid" x1="52" x2="328" y1="26.0" y2="26.0"/><text class="tick" x="47" y="29.5" text-anchor="end">1</text><line class="axis" x1="52" x2="328" y1="210" y2="210"/><text class="alabel" x="190" y="244" text-anchor="middle">time (ms)</text><text class="alabel" transform="translate(12 118) rotate(-90)" text-anchor="middle">max error ÷ (|A||B|)</text><polyline class="front s3" points="76.1,38.2 93.7,46.8 99.2,69.6 106.7,91.4 113.3,116.8 118.3,139.3 126.4,164.3 155.7,186.2"/><path class="mark s3" d="M303.9,164.2 L308.9,169.2 L303.9,174.2 L298.9,169.2 Z" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+native FP64
+2955.33 ms, max error 9.8e-15"/><polyline class="line s1" points="76.1,38.2 99.2,69.6 106.7,91.4 113.3,116.8 118.3,139.3 126.4,164.3 155.7,186.2 158.5,186.2"/><circle class="mark s1" cx="76.1" cy="38.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+cuBLAS emulation, 23 bits
+63.80 ms, max error 6.3e-02"/><circle class="mark s1" cx="99.2" cy="69.6" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+cuBLAS emulation, 31 bits
+94.23 ms, max error 5.4e-05"/><circle class="mark s1" cx="106.7" cy="91.4" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+cuBLAS emulation, 39 bits
+106.85 ms, max error 4.0e-07"/><circle class="mark s1" cx="113.3" cy="116.8" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+cuBLAS emulation, 47 bits
+119.46 ms, max error 1.3e-09"/><circle class="mark s1" cx="118.3" cy="139.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+cuBLAS emulation, 55 bits
+129.77 ms, max error 8.3e-12"/><circle class="mark s1" cx="126.4" cy="164.3" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+cuBLAS emulation, 63 bits
+148.91 ms, max error 3.0e-14"/><circle class="mark s1" cx="155.7" cy="186.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+cuBLAS emulation, dynamic bits (retained 90)
+243.73 ms, max error 2.1e-16"/><circle class="mark s1" cx="158.5" cy="186.2" r="4" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+cuBLAS emulation, performant bits
+255.49 ms, max error 2.1e-16"/><text class="dlabel" x="106.2" y="73.1">31</text><text class="dlabel" x="120.3" y="120.3">47</text><text class="dlabel" x="125.3" y="142.8">55</text><text class="dlabel" x="162.7" y="189.7">dynamic</text><polyline class="line s2" points="80.2,28.1 93.7,46.8 104.9,68.3 112.5,90.6 120.5,114.7 127.8,137.4 133.5,156.0 147.0,156.0"/><rect class="mark s2" x="76.2" y="24.1" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+Ozaki-II INT8, 6 moduli
+68.37 ms, max error 6.2e-01"/><rect class="mark s2" x="89.7" y="42.8" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+Ozaki-II INT8, 8 moduli
+85.78 ms, max error 9.2e-03"/><rect class="mark s2" x="100.9" y="64.3" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+Ozaki-II INT8, 10 moduli
+103.59 ms, max error 7.3e-05"/><rect class="mark s2" x="108.5" y="86.6" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+Ozaki-II INT8, 12 moduli
+117.85 ms, max error 4.8e-07"/><rect class="mark s2" x="116.5" y="110.7" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+Ozaki-II INT8, 14 moduli
+134.66 ms, max error 2.1e-09"/><rect class="mark s2" x="123.8" y="133.4" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+Ozaki-II INT8, 16 moduli
+152.29 ms, max error 1.3e-11"/><rect class="mark s2" x="129.5" y="152.0" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+Ozaki-II INT8, 18 moduli
+167.62 ms, max error 1.9e-13"/><rect class="mark s2" x="143.0" y="152.0" width="8" height="8" rx="1.5" data-tip="RTX PRO 6000 (1/4 MIG) · wide inputs · n=8,192
+Ozaki-II INT8, 20 moduli
+210.64 ms, max error 1.9e-13"/><text class="dlabel" x="100.7" y="50.3">8</text><text class="dlabel" x="119.5" y="94.1">12</text><text class="dlabel" x="134.8" y="140.9">16</text></svg></figure></div>
+    <p class="fignote">Square n × n × n products at the largest size that fits every GPU's memory (n = 16,384 also fits the L40; see the table). Error: max |C − AB| ÷ (|A| |B|) over 256 sampled entries against correctly rounded dot products. Labels give the retained mantissa bits (cuBLAS) and moduli (Ozaki-II); the dashed line is the Pareto front over all methods.</p>
+    <div class="tablewrap"><table><thead><tr><th class="">GPU</th><th class="">Inputs</th><th class="num">n</th><th class="num">Native FP64</th><th class="num">Native error</th><th class="num">cuBLAS automatic</th><th class="num">cuBLAS, best bits</th><th class="num">Ozaki-II, best moduli</th></tr></thead><tbody><tr><td class="">RTX 4090</td><td class="">normal</td><td class="num">512</td><td class="num">230.1 µs</td><td class="num">1.9e-16</td><td class="num">1.6×</td><td class="num">3.4× <span class='dim'>55</span></td><td class="num">2.4× <span class='dim'>16</span></td></tr><tr><td class="">RTX 4090</td><td class="">normal</td><td class="num">1,024</td><td class="num">1.85 ms</td><td class="num">1.7e-16</td><td class="num">5.5×</td><td class="num">9.3× <span class='dim'>55</span></td><td class="num">5.1× <span class='dim'>16</span></td></tr><tr><td class="">RTX 4090</td><td class="">normal</td><td class="num">2,048</td><td class="num">14.52 ms</td><td class="num">2.6e-16</td><td class="num">8.8×</td><td class="num">12.2× <span class='dim'>55</span></td><td class="num">7.8× <span class='dim'>16</span></td></tr><tr><td class="">RTX 4090</td><td class="">normal</td><td class="num">4,096</td><td class="num">123.23 ms</td><td class="num">2.1e-16</td><td class="num">11.0×</td><td class="num">17.7× <span class='dim'>55</span></td><td class="num">14.0× <span class='dim'>16</span></td></tr><tr><td class="">RTX 4090</td><td class="">normal</td><td class="num">8,192</td><td class="num">925.30 ms</td><td class="num">3.2e-16</td><td class="num">14.6×</td><td class="num">20.4× <span class='dim'>55</span></td><td class="num">17.6× <span class='dim'>16</span></td></tr><tr><td class="">RTX 4090</td><td class="">wide</td><td class="num">512</td><td class="num">230.6 µs</td><td class="num">1.9e-15</td><td class="num">1.1×</td><td class="num">0.9× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">RTX 4090</td><td class="">wide</td><td class="num">1,024</td><td class="num">1.84 ms</td><td class="num">4.4e-15</td><td class="num">3.8×</td><td class="num">3.8× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">RTX 4090</td><td class="">wide</td><td class="num">2,048</td><td class="num">14.52 ms</td><td class="num">4.7e-15</td><td class="num">5.9×</td><td class="num">5.6× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">RTX 4090</td><td class="">wide</td><td class="num">4,096</td><td class="num">115.86 ms</td><td class="num">6.7e-15</td><td class="num">8.4×</td><td class="num">7.5× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">RTX 4090</td><td class="">wide</td><td class="num">8,192</td><td class="num">987.07 ms</td><td class="num">8.6e-15</td><td class="num">11.5×</td><td class="num">10.8× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">L40</td><td class="">normal</td><td class="num">512</td><td class="num">243.8 µs</td><td class="num">3.5e-16</td><td class="num">1.6×</td><td class="num">3.5× <span class='dim'>55</span></td><td class="num">2.5× <span class='dim'>16</span></td></tr><tr><td class="">L40</td><td class="">normal</td><td class="num">1,024</td><td class="num">1.93 ms</td><td class="num">2.0e-16</td><td class="num">5.6×</td><td class="num">9.2× <span class='dim'>55</span></td><td class="num">5.8× <span class='dim'>16</span></td></tr><tr><td class="">L40</td><td class="">normal</td><td class="num">2,048</td><td class="num">15.40 ms</td><td class="num">2.6e-16</td><td class="num">9.0×</td><td class="num">10.5× <span class='dim'>55</span></td><td class="num">7.1× <span class='dim'>16</span></td></tr><tr><td class="">L40</td><td class="">normal</td><td class="num">4,096</td><td class="num">111.57 ms</td><td class="num">2.1e-16</td><td class="num">8.9×</td><td class="num">10.3× <span class='dim'>55</span></td><td class="num">8.8× <span class='dim'>16</span></td></tr><tr><td class="">L40</td><td class="">normal</td><td class="num">8,192</td><td class="num">891.93 ms</td><td class="num">1.9e-16</td><td class="num">9.9×</td><td class="num">11.4× <span class='dim'>55</span></td><td class="num">11.1× <span class='dim'>16</span></td></tr><tr><td class="">L40</td><td class="">normal</td><td class="num">16,384</td><td class="num">7102.46 ms</td><td class="num">2.4e-16</td><td class="num">9.9×</td><td class="num">11.2× <span class='dim'>55</span></td><td class="num">11.9× <span class='dim'>16</span></td></tr><tr><td class="">L40</td><td class="">wide</td><td class="num">512</td><td class="num">243.8 µs</td><td class="num">3.1e-15</td><td class="num">1.1×</td><td class="num">1.1× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">L40</td><td class="">wide</td><td class="num">1,024</td><td class="num">1.93 ms</td><td class="num">2.6e-15</td><td class="num">3.8×</td><td class="num">3.8× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">L40</td><td class="">wide</td><td class="num">2,048</td><td class="num">15.40 ms</td><td class="num">3.4e-15</td><td class="num">5.8×</td><td class="num">5.7× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">L40</td><td class="">wide</td><td class="num">4,096</td><td class="num">111.58 ms</td><td class="num">6.0e-15</td><td class="num">6.5×</td><td class="num">6.1× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">L40</td><td class="">wide</td><td class="num">8,192</td><td class="num">891.89 ms</td><td class="num">7.6e-15</td><td class="num">7.2×</td><td class="num">4.9× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">L40</td><td class="">wide</td><td class="num">16,384</td><td class="num">7102.47 ms</td><td class="num">1.4e-14</td><td class="num">6.6×</td><td class="num">6.4× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">normal</td><td class="num">512</td><td class="num">744.1 µs</td><td class="num">2.0e-16</td><td class="num">1.0×</td><td class="num">5.6× <span class='dim'>55</span></td><td class="num">3.8× <span class='dim'>16</span></td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">normal</td><td class="num">1,024</td><td class="num">5.93 ms</td><td class="num">1.7e-16</td><td class="num">6.4×</td><td class="num">10.1× <span class='dim'>55</span></td><td class="num">5.9× <span class='dim'>16</span></td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">normal</td><td class="num">2,048</td><td class="num">44.45 ms</td><td class="num">2.0e-16</td><td class="num">9.5×</td><td class="num">13.8× <span class='dim'>55</span></td><td class="num">9.9× <span class='dim'>16</span></td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">normal</td><td class="num">4,096</td><td class="num">372.37 ms</td><td class="num">2.2e-16</td><td class="num">11.5×</td><td class="num">19.3× <span class='dim'>55</span></td><td class="num">15.0× <span class='dim'>16</span></td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">normal</td><td class="num">8,192</td><td class="num">2954.40 ms</td><td class="num">2.7e-16</td><td class="num">16.2×</td><td class="num">22.7× <span class='dim'>55</span></td><td class="num">19.7× <span class='dim'>16</span></td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">wide</td><td class="num">512</td><td class="num">780.5 µs</td><td class="num">3.6e-15</td><td class="num">1.0×</td><td class="num">1.9× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">wide</td><td class="num">1,024</td><td class="num">6.22 ms</td><td class="num">3.8e-15</td><td class="num">4.3×</td><td class="num">4.3× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">wide</td><td class="num">2,048</td><td class="num">46.64 ms</td><td class="num">5.7e-15</td><td class="num">6.7×</td><td class="num">6.6× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">wide</td><td class="num">4,096</td><td class="num">372.34 ms</td><td class="num">5.9e-15</td><td class="num">9.2×</td><td class="num">9.6× <span class='dim'>dynamic</span></td><td class="num">–</td></tr><tr><td class="">RTX PRO 6000 (1/4 MIG)</td><td class="">wide</td><td class="num">8,192</td><td class="num">2955.33 ms</td><td class="num">9.8e-15</td><td class="num">11.6×</td><td class="num">12.1× <span class='dim'>dynamic</span></td><td class="num">–</td></tr></tbody></table></div>
+    <p class="fignote">Speed-up over native FP64 at an error no larger than native FP64's. "cuBLAS automatic" is <code>CUBLAS_EMULATION_STRATEGY_PERFORMANT</code> with dynamic mantissa control, which decides per call whether and how much to emulate; the other columns pick the best fixed setting after the fact.</p>
+    <div class="col">
+<p><b>The Pareto fronts are almost entirely cuBLAS's emulation.</b> Every retained-bit setting from 31 to 63 is faster than
+native DGEMM from n = 512 on, and 55 bits already give lower error than native FP64 on normal inputs. Ozaki-II reaches
+the front only at a few intermediate accuracies and at n = 16,384 on the L40, where 16 moduli beat 55 bits by 6%.</p>
+<p><b>Wide dynamic range costs bits.</b> Fixed-point schemes scale each row and column by its largest entry, so small
+entries in the same row keep fewer bits: at 2²⁰ spread within rows, even 63 retained bits stay up to two orders of
+magnitude less accurate than native FP64. The dynamic and automatic modes detect this and retain more bits, reaching native accuracy at 6.6×–11.6×
+native speed for n ≥ 8,192.</p>
+<p><b>Small problems.</b> At n = 512 the automatic strategy runs 1.0×–1.6× native speed: the conversion work is a
+larger share there, and the strategy limits emulation accordingly. Smaller sizes were not measured.</p>
+</div>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>What to build into <code>warp_nn.linalg.gemm</code></h2>
+      
+<ul class="plain">
+<li><b>Default path unchanged:</b> cuBLASLt plans with <code>autotune=8</code> (already the case). Make the workspace
+per plan: query the heuristic with a large limit and allocate each plan's reported workspace size (bounded by free
+memory), instead of the fixed 32 MB, so that emulated and split-K algorithms are not filtered out.</li>
+<li><b>FP64:</b> for <code>float64</code> operands with M·N·K ≥ 2²⁷, build the plan with compute type
+<code>CUBLAS_COMPUTE_64F_EMULATED_FIXEDPOINT</code> and an emulation descriptor (strategy PERFORMANT, dynamic mantissa),
+with <code>fp64="native"</code> to opt out and <code>fp64_bits=N</code> to trade accuracy for speed. Graph capture and
+tape recording work as for any cuBLASLt plan.</li>
+<li><b>CUTLASS (optional, later):</b> only as extra autotuning candidates when <code>nvidia-cutlass-dsl</code> is installed,
+for M·N·K ≥ 2³¹ forward and input-gradient problems, with the kernels compiled per tile configuration on first use and
+checked against cuBLASLt's result before they are admitted.</li>
+<li><b>Not worth building now:</b> a size-based switch to CUTLASS for small problems (it loses there), the Ozaki-II code
+path (cuBLAS's emulation covers it), BF16×9 FP32 emulation on these GPUs.</li>
+</ul>
+
+    </div>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>Method and limits</h2>
+      
+<ul class="plain">
+<li>Every measurement is the median of 5 (RL) or more replays of a CUDA graph that calls the GEMM 20 times (fewer for
+calls over 10 ms; single event-timed calls for native FP64 at n ≥ 8,192), after the GPU reached its boost clock, with
+host overhead excluded as in a graph-captured training step.</li>
+<li>RL results are admitted only if their Frobenius-norm error against the exact product is below 2·10⁻² (16-bit) or
+10⁻⁵ (FP32); a first pass that checked only the error relative to |X||W| admitted an sm_120 kernel that returned zeros,
+and was discarded.</li>
+<li>CUTLASS means the CuTe DSL example kernels of CUTLASS 4.9.0 (Ampere tensor-core GEMM with configurable tiles,
+SIMT SGEMM, sm_120 dense GEMM), not the C++ library's kernel catalog with split-K and stream-K; a hand-tuned CUTLASS
+build could close the weight-gradient gap, at the cost of maintaining it. Tiles with bN &lt; bM compute wrong results in
+the tensor-core example and were left out.</li>
+<li>The Ozaki-II implementation is a first version: residue and reconstruction kernels are plain Warp kernels, and
+the INT8 GEMMs are cuBLASLt's. GEMMul8's tuned kernels or FP8/FP4 variants would be faster.</li>
+<li>n = 16,384 FP64 problems ran only where A, B, C and the work buffers fit (the L40). The RTX PRO 6000 numbers are
+for one quarter of the GPU.</li>
+<li>Code, raw results and this report's generator: <code>gemm-bench/</code> in the warp-rl-benchmarks repository.</li>
+</ul>
+
+    </div>
+  </section>
+</main>
+<div class="tip" hidden></div>
+<script>
+(function () {
+  var tip = document.querySelector(".tip");
+  function place(e) {
+    var x = e.clientX + 14, y = e.clientY + 14, r = tip.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) x = e.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = e.clientY - r.height - 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  document.addEventListener("mouseover", function (e) {
+    var t = e.target.closest && e.target.closest("[data-tip]");
+    if (!t) return;
+    tip.textContent = t.getAttribute("data-tip"); tip.hidden = false; place(e);
+  });
+  document.addEventListener("mousemove", function (e) { if (!tip.hidden) place(e); });
+  document.addEventListener("mouseout", function (e) {
+    var t = e.target.closest && e.target.closest("[data-tip]");
+    if (t) tip.hidden = true;
+  });
+})();
+</script>

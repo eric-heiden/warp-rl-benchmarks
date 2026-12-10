@@ -1,0 +1,165 @@
+<title>Warp-NN GEMM Backends</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column with full-width chart grids; a technical report, quiet chrome, data first. */
+:root {
+  --bg: #f7f8fa; --surface: #ffffff; --fg: #17191d; --muted: #5d6470; --rule: #dde1e7; --grid: #e8ebf0;
+  --accent: #2f5fb3; --note-bg: #eef3fb;
+  --s1: #257de0; --s2: #f47230; --s3: #00a07f; --s4: #c48a00;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121417; --surface: #1a1d22; --fg: #e9ecf1; --muted: #a0a8b4; --rule: #2e333b; --grid: #262a31;
+  --accent: #7aa7f0; --note-bg: #1b2433;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121417; --surface: #1a1d22; --fg: #e9ecf1; --muted: #a0a8b4; --rule: #2e333b; --grid: #262a31;
+  --accent: #7aa7f0; --note-bg: #1b2433;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 1120px; margin: 0 auto; padding-block: 40px 64px; display: flex; flex-direction: column; gap: 36px; }
+.col { max-width: 72ch; display: flex; flex-direction: column; gap: 12px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: 2.1rem; line-height: 1.15; }
+h2 { font-size: 1.4rem; padding-top: 8px; border-top: 1px solid var(--rule); }
+h3 { font-size: 1.05rem; }
+p { margin: 0; }
+.eyebrow { font: 500 0.75rem var(--font-mono); text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.lede { font-size: 1.08rem; color: var(--fg); }
+.dim { color: var(--muted); }
+code { font: 0.88em var(--font-mono); }
+.recs { background: var(--note-bg); border: 1px solid var(--rule); border-radius: 8px; padding: 18px 22px; max-width: 80ch; }
+.recs ol { margin: 8px 0 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+figure.panel { margin: 0; background: var(--surface); border: 1px solid var(--rule); border-radius: 6px; padding: 8px 6px 2px; min-width: 0; }
+svg.chart { width: 100%; height: auto; display: block; }
+.ctitle { font: 600 12px var(--font-body); fill: var(--fg); }
+.tick { font: 10px var(--font-mono); fill: var(--muted); }
+.alabel { font: 11px var(--font-body); fill: var(--muted); }
+.dlabel { font: 10px var(--font-mono); fill: var(--fg); }
+.grid line, line.grid { stroke: var(--grid); stroke-width: 1; }
+line.axis { stroke: var(--muted); stroke-width: 1; }
+line.ref { stroke: var(--fg); stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.55; }
+.mark { stroke: var(--surface); stroke-width: 1.5; }
+.mark.s1 { fill: var(--s1); } .mark.s2 { fill: var(--s2); } .mark.s3 { fill: var(--s3); } .mark.s4 { fill: var(--s4); }
+polyline.line { fill: none; stroke-width: 2; }
+polyline.line.s1, line.line.s1 { stroke: var(--s1); } polyline.line.s2, line.line.s2 { stroke: var(--s2); }
+polyline.line.s3, line.line.s3 { stroke: var(--s3); } polyline.line.s4, line.line.s4 { stroke: var(--s4); }
+line.line { stroke-width: 2; }
+polyline.front { fill: none; stroke: var(--fg); stroke-width: 1.2; stroke-dasharray: 3 3; opacity: 0.6; }
+.mark[data-tip]:hover { stroke: var(--fg); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 0.85rem; color: var(--muted); }
+.lg { display: inline-flex; align-items: center; gap: 6px; }
+.lg svg { overflow: visible; }
+.fignote { font-size: 0.85rem; color: var(--muted); max-width: 90ch; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 0.86rem; }
+th, td { padding: 6px 10px; text-align: left; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: 0.78rem; background: var(--bg); position: sticky; top: 0; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+tbody tr:last-child td { border-bottom: none; }
+.tip { position: fixed; z-index: 20; pointer-events: none; background: var(--surface); color: var(--fg); border: 1px solid var(--rule);
+  border-radius: 6px; padding: 7px 9px; font: 12px/1.45 var(--font-mono); white-space: pre; box-shadow: 0 4px 14px rgba(0,0,0,0.14); }
+ul.plain { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+section { display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 480px) { h1 { font-size: 1.6rem; } .recs { padding: 14px 16px; } }
+</style>
+
+<main>
+  <header class="col">
+    <span class="eyebrow">Warp-NN · linalg.gemm · four GPUs</span>
+    <h1>Warp-NN GEMM Backends</h1>
+    <p class="lede">{{LEDE}}</p>
+  </header>
+
+  <div class="recs">
+    <h3>Recommendations</h3>
+    <ol>{{RECS}}</ol>
+  </div>
+
+  <section>
+    <h2>Machines</h2>
+    {{MACHINES}}
+    <p class="fignote">{{MACHINE_NOTE}}</p>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>CUTLASS against cuBLASLt for RL-sized layers</h2>
+      {{RL_TEXT}}
+    </div>
+    {{RL_LEGEND}}
+    <div class="grid">{{RL_PANELS}}</div>
+    <p class="fignote">BF16 operands, FP32 accumulation, BF16 output. Each point is one GEMM of a linear layer K → N over M rows (M from 256 to 65,536; layers 64→256, 256→256, 512→512, 1024→1024, 256→16): the fastest CUTLASS kernel divided by the fastest cuBLASLt candidate. Below the dashed line CUTLASS is faster. Times are medians of 5 replays of a CUDA graph of 20 calls. Hover a point for the shape, the times and the CUTLASS tile.</p>
+    {{POLICY}}
+    <p class="fignote">"Autotuning saves": total time of cuBLASLt's top heuristic algorithm against the best of its candidates (at most 8 were offered, so <code>linalg.gemm</code>'s default <code>autotune=8</code> covers them all). The CUTLASS columns are relative to autotuned cuBLASLt: geometric-mean time ratio on small problems (under 2·10⁸ FLOP) and on weight gradients, count of problems where CUTLASS is at least 5% faster, and the share of total time saved by picking CUTLASS where it is faster (oracle) or by the rule "add CUTLASS candidates when M·N·K ≥ 2³¹, except for weight gradients".</p>
+    <div class="col">{{RL_TEXT2}}</div>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>Precision against time for one RL layer</h2>
+      {{PREC_TEXT}}
+    </div>
+    {{PREC_LEGEND}}
+    <div class="grid">{{PREC_PANELS}}</div>
+    <p class="fignote">Forward GEMM of a 1024 → 1024 layer over 16,384 rows from FP32 operands (16-bit methods start from rounded copies; rounding is part of their error, conversion is not timed). Error: max |C − X W| ÷ (|X| |W|) against the exact product. The dashed line is the Pareto front.</p>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>FP64 on integer tensor cores</h2>
+      {{FP64_TEXT}}
+    </div>
+    {{FP64_LEGEND}}
+    <h3>Normal inputs (N(0, 1) entries)</h3>
+    <div class="grid">{{FP64_NORMAL}}</div>
+    <h3>Wide dynamic range (N(0, 1) · e<sup>4 N(0, 1)</sup>, about 2²⁰ within a row)</h3>
+    <div class="grid">{{FP64_WIDE}}</div>
+    <p class="fignote">Square n × n × n products at the largest size that fits every GPU's memory (n = 16,384 also fits the L40; see the table). Error: max |C − AB| ÷ (|A| |B|) over 256 sampled entries against correctly rounded dot products. Labels give the retained mantissa bits (cuBLAS) and moduli (Ozaki-II); the dashed line is the Pareto front over all methods.</p>
+    {{SPEED}}
+    <p class="fignote">Speed-up over native FP64 at an error no larger than native FP64's. "cuBLAS automatic" is <code>CUBLAS_EMULATION_STRATEGY_PERFORMANT</code> with dynamic mantissa control, which decides per call whether and how much to emulate; the other columns pick the best fixed setting after the fact.</p>
+    <div class="col">{{FP64_TEXT2}}</div>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>What to build into <code>warp_nn.linalg.gemm</code></h2>
+      {{DESIGN}}
+    </div>
+  </section>
+
+  <section>
+    <div class="col">
+      <h2>Method and limits</h2>
+      {{METHOD}}
+    </div>
+  </section>
+</main>
+<div class="tip" hidden></div>
+<script>
+(function () {
+  var tip = document.querySelector(".tip");
+  function place(e) {
+    var x = e.clientX + 14, y = e.clientY + 14, r = tip.getBoundingClientRect();
+    if (x + r.width > window.innerWidth - 8) x = e.clientX - r.width - 14;
+    if (y + r.height > window.innerHeight - 8) y = e.clientY - r.height - 14;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  document.addEventListener("mouseover", function (e) {
+    var t = e.target.closest && e.target.closest("[data-tip]");
+    if (!t) return;
+    tip.textContent = t.getAttribute("data-tip"); tip.hidden = false; place(e);
+  });
+  document.addEventListener("mousemove", function (e) { if (!tip.hidden) place(e); });
+  document.addEventListener("mouseout", function (e) {
+    var t = e.target.closest && e.target.closest("[data-tip]");
+    if (t) tip.hidden = true;
+  });
+})();
+</script>
